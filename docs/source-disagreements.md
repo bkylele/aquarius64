@@ -83,3 +83,29 @@ Tests cover an uninitialized destination, equality and mismatch. The runnable
 Appendix C model remains a thesis reference for these instructions; these
 new 1.0 cases are checked against the original lowering, not claimed as
 Appendix C differential matches. No original source or oracle was changed.
+
+## 4. Negative-count left shift (awaiting developer decision)
+
+The signed runnable Appendix C `arith_operation(sll,VA,VB,VC)` computes
+`VC is VA<<VB`. With the developer-approved sign-preserving operand decoding,
+`sll(-1,-5)` evaluates to -1: a negative count reverses direction using an
+arithmetic right shift. Reproduced with:
+
+```
+nix develop -c swipl --traditional -q -s tests/llvm_suite/reference/load.pl -g "bam_reference:run([procedure(test/0),move(-1,r(0)),sll(r(0),-5,r(0)),return],Rs),bam_reference:get(Rs,r(0),V),writeln(V)" -t halt
+```
+
+The 1.0 `back_end/sources/Prolog/arithmetic.cpp`, MIPS `sll(ti,...)`
+(lines 2091–2155), explicitly negates a negative count and emits `srl`,
+not `sra`, on the decoded signed native word. For -1 and count -5 this
+produces 134217727 on its original 32-bit word. Applying the same lowering
+to the selected 64-bit word produces 576460752303423487 (`2^59-1`), which
+fits the 60-bit integer payload. It does not produce -1.
+
+This appears intentional (the SPARC path also uses `srl`), not an obvious
+1.0 bug fix. The standing permission to prefer clear fixes does not settle
+it, and the earlier request to preserve arithmetic signs makes choosing
+silently inappropriate. No shift lowering or reference change has been made.
+Decision requested: preserve the signed-reference result, or follow the
+1.0 logical reverse-shift behavior? This blocks claiming full checkpoint C;
+do not narrow C or start stage 2 to bypass it.

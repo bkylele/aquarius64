@@ -32,6 +32,7 @@ Tests explicitly adapt their Appendix C fixtures to this dialect.
 | `unify_atomic/3` | `unification.cpp` MIPS `unify_atomic` | Untrailed store through a variable operand, otherwise atomic comparison; does not read an uninitialized cell |
 | `ord/3`, `val/3`, `val/4` | `arithmetic.cpp` MIPS `ord_register`, `val` | Signed integer payload, unsigned atom ordinal and arity extraction; integer/atom construction from raw ordinals |
 | `queue_sda/2`, `step` | `unification.cpp` MIPS clauses | Queue untagged target/value pairs; apply in order with conditional old-value trailing, then reset queue |
+| `add/sub/mul/div` (`tf`), float `jump/5`, `i2f/2`, `f2i/2` | `arithmetic.cpp`, `conditional.cpp` MIPS; manager `support.cpp` `single_to_29` | IEEE double arithmetic, immediate ties-to-even boxing, signed/truncating conversions; invalid conversion exits with embedding error status pending fatal-signal port |
 
 All BAM registers used by this slice are in the original offboard slots
 (`include/memory.h`). SSA temporaries are confined to each function;
@@ -41,8 +42,8 @@ real entry/exit and C-service gateway.
 IR has no target triple, target data layout, inline assembly or target intrinsics.
 
 Still unsupported (rejected, never silently omitted): other switch/hash forms,
-floating-point conversions, division/remainder,
-shifts, floating-point operations and user instructions. Addressing is also
+integer division/remainder, shifts, checked arithmetic and user instructions.
+Floating exception handling remains partial; see `numeric-lowering.md`. Addressing is also
 partial (no atom/system-table references).
 
 `control.pl` computes split points from procedures, continuations, retry labels,

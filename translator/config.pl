@@ -1,4 +1,4 @@
-:- module(bam_config, [parameter/2, word_type/1, word_bytes/1]).
+:- module(bam_config, [parameter/2, word_type/1, word_bytes/1, float_type/1]).
 :- set_prolog_flag(double_quotes, string).
 :- use_module(library(readutil)).
 :- dynamic parameter/2.
@@ -17,6 +17,8 @@ load_parameters :-
 :- initialization(load_parameters).
 
 word_type(Type) :- parameter('AQ_WORD_BITS', Bits), format(atom(Type), 'i~d', [Bits]).
+float_type(double) :- parameter('AQ_WORD_BITS',64),!.
+float_type(float) :- parameter('AQ_WORD_BITS',32).
 word_bytes(Bytes) :-
     parameter('AQ_WORD_BITS', Bits), parameter('AQ_BYTE_BITS', ByteBits),
     Bytes is Bits // ByteBits.

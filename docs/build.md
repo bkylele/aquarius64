@@ -35,7 +35,9 @@ There is not yet a Prolog-to-executable package.
 The single representation header is `runtime/include/representation.h`.
 The Prolog translator reads its literal parameters, and C includes it.
 It defines pointer-sized words, tag widths and the original offboard slots.
-Float rounding and the full compiler configuration remain to be implemented.
+Float rounding follows the original ties-to-even routine; see
+`numeric-lowering.md`. Full numeric/exception support and the compiler
+configuration remain unfinished.
 The required unoptimized test builds disable only Nix's fortify options,
 because glibc explicitly rejects fortify with `-O0`; compiler diagnostics
 including pointer truncation remain errors.

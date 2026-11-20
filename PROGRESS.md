@@ -273,3 +273,35 @@ allocator/collector, reference and million-transfer tests remain passing.
 The immutable-source check verified all 1,027 original files. Whitespace
 checks passed. This is a validated implementation increment, not a claim
 that write/1, is/2 or setof/3 work or that checkpoint C is complete.
+
+## Numeric slice and pending shift semantics (2026-11-19)
+
+Committed the closed-library increment as `c2514c0`, then continued as
+requested rather than stopping at that commit. Added basic immediate-double
+arithmetic, float comparisons, signed integer-to-float and truncating
+float-to-integer conversion. A single transparent LLVM boxing helper follows
+the original `single_to_29` ties-to-even rule, widened to the configured
+double format. Invalid float-to-integer conversion is guarded before LLVM
+fptosi and currently returns embedding error 2; the original fatal SIGFPE
+diagnostics/checked language errors remain unported. Native tests cover
+negative values, halfway rounding, arithmetic and NaN/infinity/out-of-range
+conversion guards. See docs/numeric-lowering.md.
+
+While auditing the remaining shifts, found an unresolved behavioral conflict:
+the sign-corrected Appendix C gives sll(-1,-5)=-1, while the 1.0 MIPS/SPARC
+lowering uses logical right shift for negative left-shift counts. Widened
+to the selected native word, that yields 2^59-1. Reproduced the signed
+reference result and recorded the exact original lowering in
+docs/source-disagreements.md item 4. This is not clearly a bug fix.
+Under the prompt's semantic-disagreement rule, pause for the developer's
+decision; shift lowering remains unimplemented. C is not complete and
+stage 2 has not started. The earlier optional C-scope question does not
+override this concrete semantic gate or authorize narrowing the milestone.
+
+Numeric increment validation: all six flake checks passed. The native matrix
+now has 52 cases at O0/O2, normally and with ASan/UBSan (208 native runs),
+including explicit NaN/infinity conversion guards. Original sources, all
+existing differential/control/allocator tests and the million-operation
+constant-stack cases remain passing. Whitespace checks pass. Pausing at the
+required semantic-decision gate, not because a commit was made or a smaller
+checkpoint was substituted.

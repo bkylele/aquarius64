@@ -6,11 +6,14 @@
 #define AQ_REPRESENTATION_H
 #include <stdint.h>
 #include <limits.h>
+#include <float.h>
 
 #define AQ_WORD_BITS 64
 #define AQ_BYTE_BITS 8
 #define AQ_POINTER_TAG_BITS 2
 #define AQ_FLOAT_TAG_BITS 3
+#define AQ_FLOAT_EXPONENT_BITS 11
+#define AQ_FLOAT_FRACTION_BITS 52
 #define AQ_ATOMIC_TAG_BITS 4
 #define AQ_SYMBOL_ARITY_BITS 8
 #define AQ_TVAR 0
@@ -58,6 +61,13 @@ typedef uintptr_t word;
 typedef word *location;
 _Static_assert(sizeof(word) * CHAR_BIT == AQ_WORD_BITS, "word must match process ABI");
 _Static_assert(CHAR_BIT == AQ_BYTE_BITS, "byte width must match representation");
+_Static_assert(AQ_FLOAT_EXPONENT_BITS + AQ_FLOAT_FRACTION_BITS + 1 == AQ_WORD_BITS,
+               "float layout must fit an immediate word");
+#if AQ_WORD_BITS == 64
+_Static_assert(DBL_MANT_DIG == AQ_FLOAT_FRACTION_BITS + 1, "IEEE double required");
+#else
+_Static_assert(FLT_MANT_DIG == AQ_FLOAT_FRACTION_BITS + 1, "IEEE single required");
+#endif
 #define AQ_WORD_BYTES (AQ_WORD_BITS / CHAR_BIT)
 #define AQ_INTEGER_BITS (AQ_WORD_BITS - AQ_ATOMIC_TAG_BITS)
 #define AQ_POINTER_MASK (((word)1 << AQ_POINTER_TAG_BITS) - 1)

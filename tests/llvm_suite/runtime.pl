@@ -16,6 +16,31 @@ runtime_case(ord_arity,0,255,
 runtime_case(val_atom_adds,0,235,
  [procedure(test/0),val(tatm,234,256,r(1)),ord(atom,r(1),r(2)),
   val(tint,r(2),r(0)),return]).
+runtime_case(float_signed_conversion,0,-42,
+ [procedure(test/0),i2f(tint^(-42),r(1)),f2i(r(1),r(0)),return]).
+runtime_case(float_raw_integer_conversion,0,0,
+ [procedure(test/0),i2f(7,r(1)),f2i(r(1),r(0)),return]).
+runtime_case(float_division_truncates,0,-4,
+ [procedure(test/0),div(tf,tflt^(-9.0),tflt^2.0,r(1)),f2i(r(1),r(0)),return]).
+runtime_case(float_arithmetic,0,-12,
+ [procedure(test/0),add(tf,tflt^(-1.5),tflt^2.25,r(1)),
+  sub(tf,r(1),tflt^4.0,r(1)),mul(tf,r(1),tflt^4.0,r(1)),
+  add(tf,r(1),tflt^1.0,r(1)),f2i(r(1),r(0)),return]).
+runtime_case(float_comparison,0,42,
+ [procedure(test/0),move(tint^0,r(0)),jump(tf,ges,tflt^(-2.0),tflt^1.0,fail),
+  jump(tf,ne,tflt^2.0,tflt^2.0,fail),move(tint^42,r(0)),return]).
+runtime_case(float_bad_conversion,2,0,
+ [procedure(test/0),move(tint^0,r(0)),f2i(tflt^1.0e30,r(1)),return]).
+runtime_case(float_nan_conversion,2,0,
+ [procedure(test/0),move(tint^0,r(0)),f2i(NaN,r(1)),return]) :-
+    float_special_word(1,NaN).
+runtime_case(float_inf_conversion,2,0,
+ [procedure(test/0),move(tint^0,r(0)),f2i(Inf,r(1)),return]) :-
+    float_special_word(0,Inf).
+runtime_case(float_round_even,0,1,Program) :- float_round_program(4,0,1,Program).
+runtime_case(float_round_odd,0,1,Program) :- float_round_program(12,16,1,Program).
+runtime_case(float_round_negative,0,1,Program) :- float_round_program(12,16,-1,Program).
+runtime_case(float_round_above,0,1,Program) :- float_round_program(5,8,1,Program).
 runtime_case(unify_updates_register,0,42,
  [procedure(test/0),move(tvar^r(h),r(0)),push(tvar^r(h),r(h),1),
   move(tint^42,r(1)),unify(r(0),r(1),any,nonvar,fail),test(ne,tint,r(0),fail),return]).
@@ -85,6 +110,16 @@ runtime_case(overflow_growth,0,10000,
   move(r(2),r(0)),sub(ti,r(1),tint^1,r(1)),jump(ti,ne,r(1),tint^0,l(test/0,1)),
   label(l(test/0,2)),move([r(0)+1],r(0)),add(ti,r(1),tint^1,r(1)),
   equal(r(0),tint^0,l(test/0,2)),move(r(1),r(0)),return]).
+
+float_round_program(Offset,Rounded,Sign,
+ [procedure(test/0),move(tflt^Input,r(1)),equal(r(1),tflt^Expected,fail),
+  move(tint^1,r(0)),return]) :-
+    parameter('AQ_FLOAT_FRACTION_BITS',F),ULP is 2.0**(-F),
+    Input is Sign*(1.0+Offset*ULP),Expected is Sign*(1.0+Rounded*ULP).
+float_special_word(Mantissa,Word) :-
+    parameter('AQ_FLOAT_EXPONENT_BITS',E),parameter('AQ_FLOAT_FRACTION_BITS',F),
+    parameter('AQ_FLOAT_TAG_BITS',B),parameter('AQ_TFLT',Tag),
+    Word is (((1<<E)-1)<<F) \/ (Mantissa<<B) \/ Tag.
 
 runtime_generate(Dir) :-
     make_directory_path(Dir),

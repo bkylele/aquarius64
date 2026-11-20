@@ -28,8 +28,9 @@ validate_instruction(I) :-
                     adda/3,nop/0,pragma/1,allocate/1,deallocate/1,choice/3,
                     cut/1,trail/1,trail_bda/1,entry/2,test/4,hash/3,
                     switch/5,unify/5,unify_atomic/3,ord/3,val/3,val/4,
-                    queue_sda/2,step/0]) -> true
+                    queue_sda/2,step/0,i2f/2,f2i/2]) -> true
     ; I=..[Op,ti,_,_,_],arithmetic_opcode(Op,_) -> true
+    ; I=..[Op,tf,_,_,_],float_opcode(Op,_) -> true
     ; I=not(ti,_,_) -> true
     ; throw(error(unsupported_bam(I),_)) ).
 
@@ -38,6 +39,7 @@ emit_module(Plan) :-
     format('; Aquarius BAM continuation-passing LLVM~n'),
     format('declare i32 @aq_runtime_service(ptr, ~w, i32)~n',[W]),
     deref_helper(W, Align),
+    float_box_helper,
     fail_helper,
     forall((split(Plan,I,S),I < -1),format('declare tailcc void @~w(ptr)~n',[S])),
     forall((split(Plan,Entry,Symbol),Entry>=0),emit_function(Plan,Entry,Symbol)).
@@ -74,6 +76,12 @@ control_instruction(call(Label),I,Plan) :- emit_call(cp,Label,I,Plan).
 control_instruction(simple_call(Label),I,Plan) :- emit_call(tmp_cp,Label,I,Plan).
 control_instruction(jump(Label),_,Plan) :-
     target(Plan,Label,I), format('  br label %b~d~n',[I]).
+control_instruction(jump(tf,Condition,A,B,Label),I,Plan) :- !,
+    float_value(A,X),float_value(B,Y),float_comparison(Condition,Op),
+    float_type(F),fresh(Test),
+    format('  ~w = fcmp ~w ~w ~w, ~w~n',[Test,Op,F,X,Y]),
+    target(Plan,Label,To),Next is I+1,
+    format('  br i1 ~w, label %b~d, label %b~d~n',[Test,To,Next]).
 control_instruction(jump(Type,Condition,A,B,Label),I,Plan) :-
     comparison_operand(Type,A,X), comparison_operand(Type,B,Y),
     comparison(Condition,Op), compare_words(Op,X,Y,Test), target(Plan,Label,To),
@@ -180,6 +188,29 @@ instruction(val(tatm,S,A,D)) :-
     parameter('AQ_ATOMIC_TAG_BITS',T),parameter('AQ_TATM',Tag),
     binary(shl,V,Bits,N),binary(add,N,Arity,F),binary(shl,F,T,U),
     binary(or,U,Tag,R),store(D,R).
+instruction(i2f(S,D)) :-
+    value(S,Tagged),parameter('AQ_ATOMIC_TAG_BITS',Bits),binary(ashr,Tagged,Bits,V),
+    fresh(FV),word_type(W),float_type(F),
+    format('  ~w = sitofp ~w ~w to ~w~n',[FV,W,V,F]),box_float(FV,T),store(D,T).
+% MIPS f2i uses trunc.w.s, then tags the native signed word. Guard the
+% conversion before fptosi: LLVM's out-of-range/NaN poison is never allowed
+% to become a BAM value. Invalid conversion uses the embedding error exit
+% until the original fatal arithmetic signal/reporting path is ported.
+instruction(f2i(S,D)) :-
+    float_value(S,V),float_type(F),word_type(W),parameter('AQ_WORD_BITS',Bits),
+    Limit is float(1<<(Bits-1)),Low is -Limit,
+    format(atom(HiText),'~17e',[Limit]),format(atom(LoText),'~17e',[Low]),
+    fresh(Above),fresh(Below),fresh(Valid),fresh_label(Ok),fresh_label(Error),
+    format('  ~w = fcmp oge ~w ~w, ~w~n',[Above,F,V,LoText]),
+    format('  ~w = fcmp olt ~w ~w, ~w~n',[Below,F,V,HiText]),
+    format('  ~w = and i1 ~w, ~w~n',[Valid,Above,Below]),
+    format('  br i1 ~w, label %~w, label %~w~n~w:~n',[Valid,Ok,Error,Error]),
+    fresh(Exit),format('  ~w = call i32 @aq_runtime_service(ptr %regs, ~w 2, i32 5)~n  ret void~n~w:~n',[Exit,W,Ok]),
+    fresh(N),format('  ~w = fptosi ~w ~w to ~w~n',[N,F,V,W]),encode_integer(N,T),store(D,T).
+instruction(Instruction) :-
+    Instruction=..[Op,tf,A,B,D],float_opcode(Op,LLVM),
+    float_value(A,X),float_value(B,Y),fresh(R),float_type(F),
+    format('  ~w = ~w ~w ~w, ~w~n',[R,LLVM,F,X,Y]),box_float(R,T),store(D,T).
 instruction(deref(Source, Destination)) :-
     value(Source, V), fresh(R), word_type(W),
     format('  ~w = call ~w @aq_deref(~w ~w)~n', [R,W,W,V]), store(Destination,R).
@@ -328,6 +359,16 @@ arithmetic_opcode(mul,mul).
 arithmetic_opcode(and,and).
 arithmetic_opcode(or,or).
 arithmetic_opcode(xor,xor).
+float_opcode(add,fadd).
+float_opcode(sub,fsub).
+float_opcode(mul,fmul).
+float_opcode(div,fdiv).
+float_comparison(eq,oeq).
+float_comparison(ne,une).
+float_comparison(lts,olt).
+float_comparison(les,ole).
+float_comparison(gts,ogt).
+float_comparison(ges,oge).
 % Division and shifts await checked lowering: LLVM poison must not leak
 % into BAM semantics for exceptional divisors or out-of-range shift counts.
 
@@ -369,6 +410,8 @@ value(&(Label),V) :- !,
     current_plan(Plan), target(Plan,Label,I), split(Plan,I,Symbol), code_word(Symbol,V).
 value([Source],V) :- !, value(Source,A), pointer(A,P), load_pointer(P,V).
 value(tint^N,V) :- !, must_be(integer,N), tagged_constant(N,V).
+value(tflt^N,V) :- !,
+    must_be(number,N),Float is float(N),format(atom(Text),'~17e',[Float]),box_float(Text,V).
 value(N,N) :- integer(N), !.
 value(Tag^(r(Reg)+Offset),V) :-
     integer(Offset), !, value(Tag^r(Reg),P), word_bytes(Bytes),
@@ -390,6 +433,30 @@ encode_integer(N,T) :-
 tagged_constant(N,V) :-
     parameter('AQ_ATOMIC_TAG_BITS',Bits), parameter('AQ_WORD_BITS',Width),
     parameter('AQ_TINT',Tag), V is ((N<<Bits) \/ Tag) /\ ((1<<Width)-1).
+
+float_value(Source,FV) :-
+    value(Source,V),parameter('AQ_FLOAT_TAG_BITS',Bits),Mask is -(1<<Bits),
+    binary(and,V,Mask,Raw),fresh(FV),word_type(W),float_type(F),
+    format('  ~w = bitcast ~w ~w to ~w~n',[FV,W,Raw,F]).
+box_float(FV,V) :-
+    fresh(V),word_type(W),float_type(F),
+    format('  ~w = call ~w @aq_box_float(~w ~w)~n',[V,W,F,FV]).
+
+% manager/sources/Assembly/support.cpp single_to_29: round the low tag
+% bits to nearest, ties to even. Here IEEE doubles replace IEEE singles.
+% This is the one rounding definition for constants, conversion and arithmetic.
+float_box_helper :-
+    word_type(W),float_type(F),parameter('AQ_FLOAT_TAG_BITS',Bits),
+    parameter('AQ_TFLT',Tag),Unit is 1<<Bits,Mask is Unit-1,Keep is -Unit,Half is Unit>>1,
+    format('define internal ~w @aq_box_float(~w %number) alwaysinline {~nentry:~n',[W,F]),
+    format('  %raw = bitcast ~w %number to ~w~n',[F,W]),
+    format('  %low = and ~w %raw, ~d~n  %base = and ~w %raw, ~d~n',[W,Mask,W,Keep]),
+    format('  %above = icmp ugt ~w %low, ~d~n  %tie = icmp eq ~w %low, ~d~n',[W,Half,W,Half]),
+    format('  %last = and ~w %raw, ~d~n  %odd = icmp ne ~w %last, 0~n',[W,Unit,W]),
+    format('  %tieup = and i1 %tie, %odd~n  %up = or i1 %above, %tieup~n'),
+    format('  %delta = select i1 %up, ~w ~d, ~w 0~n',[W,Unit,W]),
+    format('  %rounded = add ~w %base, %delta~n  %tagged = or ~w %rounded, ~d~n',[W,W,Tag]),
+    format('  ret ~w %tagged~n}~n',[W]).
 
 % Transparent, pure-memory helper kept recognizable and available to LLVM
 % for inlining/dereference elimination (Appendix C deref_rtn/2).

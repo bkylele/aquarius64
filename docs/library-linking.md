@@ -33,8 +33,9 @@ This is not full-library support. In the shipped BAM, each of `write/1`,
 instructions through error handling. That closure also needs 34 assembly
 entries outside `library.b.Z`: compiled meta-call, term comparison, database
 access, copying, I/O, foreign conversions/marshalling, collection and abort.
-The currently implemented translator still lacks floating-point operations,
-division/remainder and shifts. Production atom/system/firm images,
+Basic float operations/conversions have since been added (see
+`numeric-lowering.md`); integer division/remainder, shifts and checked
+arithmetic remain missing. Production atom/system/firm images,
 initializers, foreign-workspace roots and chain output remain required.
 
 The new reader alone does not claim those dependencies are implemented.
