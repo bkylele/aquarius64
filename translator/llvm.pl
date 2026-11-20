@@ -16,10 +16,11 @@ translate(Instructions, Externals, Path) :-
     % A backtrackable global: b_getval/2 returns the plan without copying it
     % (a database fact would copy the whole plan on every access).
     b_setval(aq_current_plan,Plan),
-    with_output_to(string(Text),emit_module(Plan)),
-    assert_local_values(Text),
+    % Emit straight to the file and check it by streaming: modules of
+    % millions of lines must not be held in memory.
     setup_call_cleanup(open(Path, write, Stream),
-        format(Stream,'~s',[Text]), close(Stream)).
+        with_output_to(Stream, emit_module(Plan)), close(Stream)),
+    catch(assert_local_values_file(Path), E, (delete_file(Path), throw(E))).
 
 validate_instruction(I) :-
     must_be(ground,I),functor(I,F,A),

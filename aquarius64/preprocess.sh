@@ -44,6 +44,9 @@ lib=$src/library/sources/Prolog
 cat $lib/{comparison,databases,input_output,sets,terms}_modal_entry.pl > "$out/library/modal_entries.pl"
 install -m 644 $src/apc/sources/misc/init_directives "$out/library/init_directives.cpp"
 pp $src/apc/sources/misc/init_directives > "$out/library/init_directives"
+# top_level/sources/misc/Makefile.m4: the top level.
+mkdir -p "$out/top_level"
+pp $src/top_level/sources/Prolog/top_level.cpp > "$out/top_level/top_level.pl"
 # library/sources/misc/Makefile.m4 include_as(...): hand-written runtime files.
 mkdir -p "$out/assembly"
 for f in $src/library/sources/Assembly/*.cpp; do

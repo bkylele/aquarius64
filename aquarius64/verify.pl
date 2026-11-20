@@ -6,7 +6,7 @@
 % - verify_library/3: the compiled library equals the shipped library.b.Z as
 %   Prolog terms, except for the differences listed in
 %   aquarius64/library_differences.pl, each of which must still occur.
-:- module(aq_verify, [verify_expansion/2, verify_library/3]).
+:- module(aq_verify, [verify_expansion/2, verify_library/3, verify_identical/2]).
 :- use_module(compat).
 :- use_module(compiler, [compiler_clauses/2]).
 :- use_module(library(assoc)).
@@ -105,3 +105,9 @@ same_comment([_,_|X], [_,_|Y], U0, U) :-
       aq_diffs:unreadable_shipped_comment(N/Ar) -> U is U0+1
     ; throw(error(unexplained_unreadable_comment(X), _)) ).
 term_codes(T, Codes) :- atom_codes(A, Codes), term_to_atom(T, A).
+
+% Two BAM files equal as terms (no listed differences).
+verify_identical(Shipped, Ours) :-
+    aq_syntax, read_all(Shipped, A), read_all(Ours, B),
+    ( A == B -> length(A, N), format("~w: ~d terms equal to the shipped BAM~n", [Ours, N])
+    ; throw(error(bam_differs(Ours), _)) ).

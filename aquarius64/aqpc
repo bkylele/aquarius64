@@ -3,7 +3,7 @@
 # apc). Pipeline: modal entries + init directives + program through the 1.0
 # compiler under SWI-Prolog (BAM), the BAM -> LLVM translator linked against
 # the 64-bit library, and clang with the prebuilt runtime and library.
-# Usage: aqpc [-O0|-O2] [-sanitize] [-keep DIR] [-o OUT] FILE.pl
+# Usage: aqpc [-O0|-O2] [-sanitize] [-keep DIR] [-o OUT] FILE.pl|FILE.b (BAM: skip the compiler)
 # Environment: AQ64_ROOT (sources: translator/, aquarius64/, runtime/),
 # AQ64_BUILD (build_library.sh output). Both default to this checkout.
 set -euo pipefail
@@ -17,14 +17,14 @@ while (( $# )); do
     -sanitize) sanitize=yes ;;
     -keep) shift; keep=$1 ;;
     -o) shift; out=$1 ;;
-    *.pl) src=$1 ;;
+    *.pl|*.b) src=$1 ;;
     *) echo "aqpc: unknown argument $1" >&2; exit 2 ;;
   esac
   shift
 done
 [[ -n $src ]] || { echo "usage: aqpc [-O0|-O2] [-sanitize] [-keep DIR] [-o OUT] FILE.pl" >&2; exit 2; }
 src=$(realpath "$src")
-out=$(realpath -m "${out:-${src%.pl}}")
+out=$(realpath -m "${out:-${src%.*}}")
 objects=$build/objects-O$opt-$sanitize
 [[ -d $objects ]] || { echo "aqpc: no prebuilt objects in $objects" >&2; exit 2; }
 work=${keep:-$(mktemp -d)}
@@ -32,10 +32,14 @@ mkdir -p "$work"
 [[ -n $keep ]] || trap 'rm -rf "$work"' EXIT
 lib=$build/lib
 cd "$root"
-cat "$lib/modal_entries.pl" "$lib/init_directives" "$src" |
-  swipl --traditional -q -g "use_module('aquarius64/compiler'), load_compiler('$build/build'), main" \
-    -t halt > "$work/program.b"
-swipl --traditional -q -g "use_module('translator/link'), use_module('translator/library'), \
+if [[ $src == *.b ]]; then
+  cp "$src" "$work/program.b"
+else
+  cat "$lib/modal_entries.pl" "$lib/init_directives" "$src" |
+    swipl --traditional --stack_limit=8g -q -g "use_module('aquarius64/compiler'), load_compiler('$build/build'), main" \
+      -t halt > "$work/program.b"
+fi
+swipl --traditional --stack_limit=8g -q -g "use_module('translator/link'), use_module('translator/library'), \
   read_bam('$work/program.b', P), \
   program_module('$lib', P, '$work/program.ll', '$work/tables.ll', _)" -t halt
 flags=(-O"$opt" -Wno-override-module -Wno-unused-command-line-argument)

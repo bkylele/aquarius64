@@ -57,9 +57,15 @@ one() {
     local base=$t
     [[ $i == /dev/null ]] || base=$(basename "$i" .input)
     rm -f "$dir/$base".output*
+    # check_engine.cpp compares output files only. Exit status 1 is Aquarius
+    # global failure (also the result of abort without a top level), so it
+    # is accepted; a timeout, signal or runtime error (status 2) is not.
+    local rc=0
     ( cd "$dir"; ulimit -s 8192
-      timeout "$timeout" "./$t" > "$base.output" 2> "$base.stderr" < "$i" ) || {
-      echo "FAIL $t $set (exit $? input $(basename "$i"))"; status=fail; continue; }
+      timeout "$timeout" "./$t" > "$base.output" 2> "$base.stderr" < "$i" ) || rc=$?
+    if (( rc > 1 )); then
+      echo "FAIL $t $set (exit $rc input $(basename "$i"))"; status=fail; continue
+    fi
     for e in "$suite"/Output/"$base".output*; do
       local name=$(basename "$e") want=$e
       [[ -e $expected64/$name ]] && want=$expected64/$name

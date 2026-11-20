@@ -20,7 +20,8 @@ cmp "$work/library/modal_entries.pl" $src/library/preliminary/MIPS,ULTRIX/modal_
 for b in "$work"/assembly/*.b; do
   cmp "$b" "$src/library/preliminary/MIPS,ULTRIX/$(basename "$b")"; count=$((count+1))
 done
-echo "preprocessing: $count compiler and hand-written files, library.pl and modal_entries.pl identical"
+cmp "$work/top_level/top_level.pl" "$src/top_level/preliminary/top_level.MIPS,ULTRIX,AQUARIUS.pl"
+echo "preprocessing: $count compiler and hand-written files, library.pl, modal_entries.pl and top_level.pl identical"
 
 # 2. Grammar and EDCG expansion equals the shipped compiler.pl.
 swipl --traditional -q -g "use_module('aquarius64/verify'), \
@@ -44,4 +45,12 @@ gzip -dc $src/library/preliminary/MIPS,ULTRIX/library.b.Z > "$work/library/shipp
 swipl --traditional -q -g "use_module('aquarius64/verify'), \
   verify_library('$work/library/shipped.b','$work/library/library.b', \
                  'aquarius64/library_differences.pl')" -t halt
-echo 'Stage 2: 1.0 compiler under SWI-Prolog reproduces the shipped MIPS library'
+# 5. The top level, compiled as apc -tb did, equals the shipped BAM.
+cat "$work/library/modal_entries.pl" "$work/library/init_directives" \
+    "$work/top_level/top_level.pl" |
+  swipl --traditional -q -g "use_module('aquarius64/compiler'), load_compiler('$work'), main" \
+    -t halt > "$work/top_level/top_level.b"
+swipl --traditional -q -g "use_module('aquarius64/verify'), \
+  verify_identical('$src/top_level/preliminary/top_level.MIPS,ULTRIX,AQUARIUS.b', \
+                   '$work/top_level/top_level.b')" -t halt
+echo 'Stage 2: 1.0 compiler under SWI-Prolog reproduces the shipped MIPS library and top level'

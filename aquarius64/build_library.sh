@@ -19,6 +19,11 @@ cp "$out"/build/assembly/*.b "$lib/"
 cp "$out/build/library/modal_entries.pl" "$out/build/library/init_directives" "$lib/"
 swipl --traditional -q -g "use_module('translator/link'), build_library('$lib'), \
   library_module('$lib', '$lib/library.ll')" -t halt
+# The top level (top_level/sources/misc/Makefile.m4), with the 64-bit banner
+# (aquarius64/top_level.pl).
+cat "$lib/modal_entries.pl" "$lib/init_directives" aquarius64/top_level.pl |
+  swipl --traditional -q -g "use_module('aquarius64/compiler'), load_compiler('$out/build'), main" \
+    -t halt > "$lib/top_level.b"
 echo "64-bit library: $lib"
 # Prebuilt objects for the driver: runtime C, entry/exit glue and the
 # library, per optimization level, normally and with ASan/UBSan.
