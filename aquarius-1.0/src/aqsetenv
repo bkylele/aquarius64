@@ -1,0 +1,285 @@
+#! /bin/csh -f
+
+# aqsetenv is part of Aquarius Prolog.
+#
+# Copyright (C) 1992-3 Yang Xu, Thomas W. Getzinger.
+
+# script to set up environmental variables
+
+###############################################################################
+# Handle engine processor and OS (machine)
+
+echo ""
+echo "Please enter your choices or press <RETURN> for the default"
+
+echo ""
+echo "Engine machine selection is performed automatically.  You must be logged"
+echo "on to one of the supported machine types."
+echo ""
+if ( {(hp9000s300>&/dev/null)} || {(hp9000s400>&/dev/null)} ) then
+  setenv AQ_ENGINE_PROC MC68020
+  setenv AQ_ENGINE_OS   HPUX
+else if ( {(hp9000s700>&/dev/null)} || {(hp9000s800>&/dev/null)} ) then
+  setenv AQ_ENGINE_PROC PARISC
+  setenv AQ_ENGINE_OS   HPUX
+else if ( {(/usr/bin/sun>&/dev/null)} ) then
+  if ( `arch` == "sun3" ) then
+    setenv AQ_ENGINE_PROC MC68020
+    setenv AQ_ENGINE_OS   SUNOS
+  else if ( `arch` == "sun4" ) then
+    setenv AQ_ENGINE_PROC SPARC
+    setenv AQ_ENGINE_OS   SUNOS
+  else
+    echo "You are not on a supported machine type."
+    exit
+  endif
+else if ( {(mips>&/dev/null)} ) then
+  setenv AQ_ENGINE_PROC MIPS
+  setenv AQ_ENGINE_OS   RISCOS
+else if ( `machine` == "mips" ) then
+  setenv AQ_ENGINE_PROC MIPS
+  setenv AQ_ENGINE_OS   ULTRIX
+else
+  echo "You are not on a supported machine type."
+  exit
+endif
+
+echo "AQ_ENGINE_PROC = $AQ_ENGINE_PROC"
+echo "AQ_ENGINE_OS   = $AQ_ENGINE_OS"
+
+###############################################################################
+# Handle engine Prolog
+
+if ( ! $?AQ_ENGINE_PROLOG ) then
+  if ( $AQ_ENGINE_PROC == "PARISC" ) then
+    set default = 3
+  else
+    set default = 1
+  endif
+else
+  if ( $AQ_ENGINE_PROLOG == "AQUARIUS" ) then
+    set default = 1
+  else if ( $AQ_ENGINE_PROLOG == "QUINTUS2" ) then
+    set default = 2
+  else if ( $AQ_ENGINE_PROLOG == "QUINTUS3" ) then
+    set default = 3
+  else if ( $AQ_ENGINE_PROC == "PARISC" ) then
+    set default = 3
+  else
+    set default = 1
+  endif
+endif
+
+select_engine_prolog:
+echo ""
+echo "Select choice for engine Prolog"
+echo ""
+echo "    1: Engine is running stand-alone (Aquarius-based)"
+echo "    2: Engine was compiled under Quintus version 2.X"
+echo "    3: Engine was compiled under Quintus version 3.X"
+echo ""
+echo -n "Enter choice [$default]: "
+set choice = $<
+if ( $choice == "" ) set choice = $default
+if ( $choice == 1 ) then
+  setenv AQ_ENGINE_PROLOG AQUARIUS
+else if ( $choice == 2 ) then
+  setenv AQ_ENGINE_PROLOG QUINTUS2
+else if ( $choice == 3 ) then
+  setenv AQ_ENGINE_PROLOG QUINTUS3
+else
+  echo "Invalid choice"
+  goto select_engine_prolog
+endif
+
+###############################################################################
+# Handle engine version
+
+if ( $?AQ_ENGINE_VERSION ) then
+  set default = $AQ_ENGINE_VERSION
+else
+  set default = installed
+endif
+
+select_engine_version:
+echo ""
+echo "Select choice for engine version"
+echo ""
+echo "    preliminary: This is a test version of Aquarius"
+echo "    installed:   This is the tested, installed version"
+echo "    Other site-dependent choices may be available"
+echo ""
+echo -n "Enter choice [$default]: "
+set choice = $<
+if ( $choice == "" ) set choice = $default
+#if ( -d apc/$choice ) then
+  setenv AQ_ENGINE_VERSION $choice
+#else
+#  echo "Invalid choice"
+#  goto select_engine_version
+#endif
+
+###############################################################################
+# Handle target machine
+
+if ( $?AQ_TARGET_PROC && $?AQ_TARGET_OS ) then
+  if ( $AQ_TARGET_PROC == "SPARC" && $AQ_TARGET_OS == "SUNOS" ) then
+    set default = 1
+  else if ( $AQ_TARGET_PROC == "MC68020" && $AQ_TARGET_OS == "SUNOS" ) then
+    set default = 2
+  else if ( $AQ_TARGET_PROC == "MC68020" && $AQ_TARGET_OS == "HPUX" ) then
+    set default = 3
+  else if ( $AQ_TARGET_PROC == "MIPS" && $AQ_TARGET_OS == "RISCOS" ) then
+    set default = 4
+  else if ( $AQ_TARGET_PROC == "MIPS" && $AQ_TARGET_OS == "ULTRIX" ) then
+    set default = 5
+  else if ( $AQ_TARGET_PROC == "PARISC" && $AQ_TARGET_PROC == "HPUX" ) then
+    set default = 6
+  else if ( $AQ_ENGINE_PROC == "SPARC" && $AQ_ENGINE_OS == "SUNOS" ) then
+    set default = 1
+  else if ( $AQ_ENGINE_PROC == "MC68020" && $AQ_ENGINE_OS == "SUNOS" ) then
+    set default = 2
+  else if ( $AQ_ENGINE_PROC == "MC68020" && $AQ_ENGINE_OS == "HPUX" ) then
+    set default = 3
+  else if ( $AQ_ENGINE_PROC == "MIPS" && $AQ_ENGINE_OS == "RISCOS" ) then
+    set default = 4
+  else if ( $AQ_ENGINE_PROC == "MIPS" && $AQ_ENGINE_OS == "ULTRIX" ) then
+    set default = 5
+  else if ( $AQ_ENGINE_PROC == "PARISC" && $AQ_ENGINE_PROC == "HPUX" ) then
+    set default = 6
+  else
+    set default = ""
+  endif
+else
+  if ( $AQ_ENGINE_PROC == "SPARC" && $AQ_ENGINE_OS == "SUNOS" ) then
+    set default = 1
+  else if ( $AQ_ENGINE_PROC == "MC68020" && $AQ_ENGINE_OS == "SUNOS" ) then
+    set default = 2
+  else if ( $AQ_ENGINE_PROC == "MC68020" && $AQ_ENGINE_OS == "HPUX" ) then
+    set default = 3
+  else if ( $AQ_ENGINE_PROC == "MIPS" && $AQ_ENGINE_OS == "RISCOS" ) then
+    set default = 4
+  else if ( $AQ_ENGINE_PROC == "MIPS" && $AQ_ENGINE_OS == "ULTRIX" ) then
+    set default = 5
+  else if ( $AQ_ENGINE_PROC == "PARISC" && $AQ_ENGINE_PROC == "HPUX" ) then
+    set default = 6
+  else
+    set default = ""
+  endif
+endif
+
+select_target_machine:
+echo ""
+echo "Select choice for target machine"
+echo ""
+echo "    1: SPARC, SunOS (Sun-4)"
+echo "    2: MC68020, SunOS (Sun-3)"
+echo "    3: MC68020, HP-UX (HP 9000/300 or 400)"
+echo "    4: MIPS, RISC/os (M/2000)"
+echo "    5: MIPS, ULTRIX (DECstation)"
+echo "    6: PA-RISC, HP-UX (HP 9000/700 or 800)"
+echo ""
+echo -n "Enter choice [$default]: "
+set choice = $<
+if ( $choice == "" ) set choice = $default
+if ( $choice == 1 ) then
+  setenv AQ_TARGET_PROC SPARC
+  setenv AQ_TARGET_OS   SUNOS
+else if ( $choice == 2 ) then
+  setenv AQ_TARGET_PROC MC68020
+  setenv AQ_TARGET_OS   SUNOS
+else if ( $choice == 3 ) then
+  setenv AQ_TARGET_PROC MC68020
+  setenv AQ_TARGET_OS   HPUX
+else if ( $choice == 4 ) then
+  setenv AQ_TARGET_PROC MIPS
+  setenv AQ_TARGET_OS   RISCOS
+else if ( $choice == 5 ) then
+  setenv AQ_TARGET_PROC MIPS
+  setenv AQ_TARGET_OS   ULTRIX
+else if ( $choice == 6 ) then
+  setenv AQ_TARGET_PROC PARISC
+  setenv AQ_TARGET_OS   HPUX
+else
+  echo "Invalid choice"
+  goto select_target_machine
+endif
+
+###############################################################################
+# Handle target Prolog
+
+if ( $?AQ_TARGET_PROLOG ) then
+  if ( $AQ_TARGET_PROLOG == "AQUARIUS" ) then
+    set default = 1
+  else if ( $AQ_TARGET_PROLOG == "QUINTUS2" ) then
+    set default = 2
+  else if ( $AQ_TARGET_PROLOG == "QUINTUS3" ) then
+    set default = 3
+  else
+    set default = 1
+  endif
+else
+  set default = 1
+endif
+
+select_target_prolog:
+echo ""
+echo "Select choice for target Prolog"
+echo ""
+echo "    1: Build a stand-alone (Aquarius-based) version of Aquarius"
+echo "    2: Build a version of Aquarius running under Quintus version 2.X"
+echo "    3: Build a version of Aquarius running under Quintus version 3.X"
+echo ""
+echo -n "Enter choice [$default]: "
+set choice = $<
+if ( $choice == "" ) set choice = $default
+if ( $choice == 1 ) then
+  setenv AQ_TARGET_PROLOG AQUARIUS
+else if ( $choice == 2 ) then
+  setenv AQ_TARGET_PROLOG QUINTUS2
+else if ( $choice == 3 ) then
+  setenv AQ_TARGET_PROLOG QUINTUS3
+else
+  echo "Invalid choice"
+  goto select_target_prolog
+endif
+
+###############################################################################
+# Handle target version
+
+if ( $?AQ_TARGET_VERSION ) then
+  set default = $AQ_TARGET_VERSION
+else
+  set default = preliminary
+endif
+
+select_target_version:
+echo ""
+echo "Select choice for target version"
+echo ""
+echo "    preliminary: This is a test version of Aquarius"
+echo "    Other site-dependent choices may be available"
+echo ""
+echo -n "Enter choice [$default]: "
+set choice = $<
+if ( $choice == "" ) set choice = $default
+if ( $choice == "installed" ) then
+  echo "I'll do that if you want, but I suggest building Aquarius in a"
+  echo "test directory (e.g., preliminary) first"
+endif
+setenv AQ_TARGET_VERSION $choice
+
+###############################################################################
+# Handle target version
+
+echo ""
+echo "The new settings for the Aquarius environment variables are:"
+echo ""
+echo "    AQ_ENGINE_PROC    = $AQ_ENGINE_PROC"
+echo "    AQ_ENGINE_OS      = $AQ_ENGINE_OS"
+echo "    AQ_ENGINE_PROLOG  = $AQ_ENGINE_PROLOG"
+echo "    AQ_ENGINE_VERSION = $AQ_ENGINE_VERSION"
+echo "    AQ_TARGET_PROC    = $AQ_TARGET_PROC"
+echo "    AQ_TARGET_OS      = $AQ_TARGET_OS"
+echo "    AQ_TARGET_PROLOG  = $AQ_TARGET_PROLOG"
+echo "    AQ_TARGET_VERSION = $AQ_TARGET_VERSION"

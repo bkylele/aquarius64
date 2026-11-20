@@ -1,0 +1,98 @@
+head     1.2;
+branch   ;
+access   rhaygood;
+symbols  ;
+locks    ; strict;
+comment  @@;
+
+
+1.2
+date     93.02.13.13.31.37;  author tgetzing;  state Exp;
+branches ;
+next     1.1;
+
+1.1
+date     93.02.12.13.59.48;  author tgetzing;  state Exp;
+branches ;
+next     ;
+
+
+desc
+@@
+
+
+1.2
+log
+@Committed to some BAM changes.
+@
+text
+@/*
+ * library/sources/Prolog/comparison_macros.cpp is part of Aquarius Prolog.
+ *
+ * Copyright (C) 1992 Ralph Clarke Haygood.
+ */
+
+#include "config.h"
+
+% '# compare_addresses'(+Address1, +Address2, -Relation)
+:- mode('# compare_addresses'(A,B,C),(deref(A),deref(B),uninit_reg(C)),true,
+	(atom(C),deref(C)),y).
+:- macro(('# compare_addresses'(A,B,C) :-
+	jump(nt,leu,A,B,L1),
+	move(tatm^(>),C),
+	jump(L3),
+label(L1),
+	jump(nt,eq,A,B,L2),
+	move(tatm^(<),C),
+	jump(L3),
+label(L2),
+	move(tatm^(=),C),
+label(L3))).
+
+% '# compare_vars'(+Var1, +Var2, -Relation)
+:- mode('# compare_vars'(A,B,C),(deref(A),deref(B),uninit_reg(C)),true,
+	(atom(C),deref(C)),y).
+:- macro(('# compare_vars'(A,B,C) :-
+	jump(nt,leu,A,B,L1),
+	move(tatm^(>),C),
+	jump(L3),
+label(L1),
+	jump(nt,eq,A,B,L2),
+	move(tatm^(<),C),
+	jump(L3),
+label(L2),
+	move(tatm^(=),C),
+label(L3))).
+@
+
+
+1.1
+log
+@Initial revision
+@
+text
+@a12 1
+#if BAM_MODS
+a13 3
+#else
+	jump_nt(leu,A,B,L1),
+#endif
+a16 1
+#if BAM_MODS
+a17 3
+#else
+	jump_nt(eq,A,B,L2),
+#endif
+a27 1
+#if BAM_MODS
+a28 3
+#else
+	jump_nt(leu,A,B,L1),
+#endif
+a31 1
+#if BAM_MODS
+a32 3
+#else
+	jump_nt(eq,A,B,L2),
+#endif
+@

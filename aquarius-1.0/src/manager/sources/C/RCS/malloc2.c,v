@@ -1,0 +1,68 @@
+head     1.1;
+branch   ;
+access   rhaygood;
+symbols  ;
+locks    ; strict;
+comment  @ * @;
+
+
+1.1
+date     93.02.12.14.19.06;  author tgetzing;  state Exp;
+branches ;
+next     ;
+
+
+desc
+@@
+
+
+
+1.1
+log
+@Initial revision
+@
+text
+@From rhaygood@@thebe.usc.edu Fri Sep  4 17:37:31 1992
+Return-Path: <rhaygood@@thebe.usc.edu>
+Received: from thebe.usc.edu by xanthus.usc.edu (4.1/SMI-3.0DEV3) id AA08720; 
+                Fri, 4 Sep 92 17:37:31 PDT
+Received: by thebe.usc.edu (4.1/SMI-3.0DEV3) id AA11900; 
+                Fri, 4 Sep 92 17:37:32 PDT
+Date: Fri, 4 Sep 92 17:37:32 PDT
+From: rhaygood@@thebe.usc.edu (Ralph Haygood)
+Message-Id: <9209050037.AA11900@@thebe.usc.edu>
+To: tgetzing@@thebe.usc.edu
+Subject: malloc
+Status: R
+
+/* BEGIN MALLOC KLUDGE */
+#include <stdio.h>
+
+static char workSpace[1000000], *workSpaceNext = workSpace;
+static unsigned workSpaceLeft = 1000000;
+
+char *malloc(size)
+unsigned size;
+{
+  char *block;
+
+  if (workSpaceLeft >= size) {
+    block = workSpaceNext;
+    workSpaceNext += size;
+    workSpaceLeft -= size;
+    return block;
+  } else {
+    fprintf(stderr,
+    "[DISASTER: malloc work space overflow]\n");
+    exit(-1);
+  }
+}
+
+free(ptr)
+void *ptr;
+{
+  return 0;
+}
+/* END MALLOC KLUDGE */
+
+@

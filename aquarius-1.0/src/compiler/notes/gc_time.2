@@ -1,0 +1,31 @@
+Ralph and Peter,
+    Here's the results of using the assert-fail-retract trick between stree
+compilations (I still wonder why compiling mutex2/4 required ~800 GCs) and
+keeping names in the firm heap (my mods, not Ralph's).
+
+Place:       % of total   runtime  overflow  %time    # of      heap gc
+                runtime                time  oflwing  heap gc's time
+old:
+before analysis   0.18%    193.80     60.52  31.23%         9      53.90
+analysis         39.39%  42155.11  38349.11  90.97%      3403   38294.72
+code generation  60.43%  64667.74  38725.25  59.88%      2573   38046.76
+
+new:
+before analysis   0.40%    188.39     53.04  28.15%         7      47.34
+analysis         17.54%   8248.91   5772.04  69.97%       526    5747.48
+code generation  60.43%  38583.19  14283.64  37.02%       911   13563.13
+
+So, the program (non-overflow) runtimes have stayed about the same (analysis
+time went down, since it didn't need to do so much list copying).  Garbage
+collection time went down significantly.  Our total runtime is now
+comparable with Quintus, although we spent a lot more time garbage
+collecting (20 times as much).  If we could get that down (by not generating
+garbage so fast), we would do even better than Quintus (twice as fast).
+
+It still seems the worst problem is in the analyzer (70% of the time GCing).
+I thought I had added stats calls between the major pieces of the analyzer,
+but I didn't.  I'll do that and run it again.  BTW, we now spent about
+600 seconds GCing the firm heap.  I don't know what it used to be, but that
+is still much less than the 20K seconds for the heap.
+
+Tom

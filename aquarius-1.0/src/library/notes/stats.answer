@@ -1,0 +1,94 @@
+Ralph,
+
+    I'll do a little to clean up the output for statistics/0, but it's not
+worth it to me to spent the time to make it look pretty.  So, whatever I
+can do easily, I'll do.  The rest will have to wait until we have more
+complete formatting.
+
+    We looked into getting SICStus Prolog, and was told it was 3000 SEK
+(around $500), so we decided we didn't really need it.  If it really is only
+$75, we'll get it for sure.
+
+    The reason I did no error checking on statistics/2 is because Quintus did
+none; it just fails if the arguments are wrong.  What error checking do you
+suggest?  Making sure the first argument is either unbound or a valid term?
+Making sure the second argument is a list of either unbound values or integer
+values?
+
+    The reason I added statistics to garbage_collect.cpp is because Quintus
+includes statistics with garbage collection.  They talk about gc/0, nogc/0,
+garbage_collect/0, trimcore/0, statistics/[0,2], and parts of prolog_flag/3
+all together, under the heading of memory usage and garbage collection.
+As a side note, if we had gc/0 and nogc/0, we could use these in things
+like write to ensure variable names don't change in the middle of writing
+a large term.  What do you think?  Are there other places where garbage
+collection might screw us up?
+
+I propose the following things be returned by statistics/2:
+
+X = runtime,
+Y = [ CPU time used by Prolog,
+      CPU time since last call to statistics/[0,2] ]
+
+Times are user times in Quintus, as well.  I'm inclined to leave it this way,
+especially since my intention is to be able to compare with Quintus.  In
+Quintus all user time is included in this time (just as you said SICStus
+does).  The 2nd argument returns the delta since the last time we requested
+runtime, not just any statistics call.
+
+X = memory or core,
+Y = [ total virtual memory in use,
+      0 ]
+
+I agree.  "in use" should be computed from the break.  Q2.X always returns
+zero for the second argument.  I am guessing that Q3.X grabs memory in big
+chunks, then gives them to regions as needed (since it allows split regions).
+Therefore, it reports how much is still available before it has to extend
+the break.  We should just return zero.
+
+X = memory(Section),
+Y = [ memory in use,
+      memory free ]
+
+Section would be one of: firm_heap, system_heap, atom_table, heap, trail, or
+stack, i.e., one of the dynamic regions.  I suppose we could allow access to
+the static regions, but it would only be for this statistics, with free
+always being 0 and in use always being the initial value.  I favor this
+approach over Quintus' approach of having keywords because we have so
+many.  Also, this is more consistent with the following.
+
+X = garbage_collection(Section),
+Y = [ # of GCs,
+      bytes freed,
+      time spent ]
+
+This would operate as you indicated, except time spent would only be
+user time.
+
+X = overflow(Section),
+Y = [ # of overflows,
+      time spent ]
+
+I'm still not happy with the description for this.  If we are going to
+have separate statistics for each section, they really should reflect each
+section.  # of overflows could be the number of times overflow() returns
+true for a given section (making sure we only count it once per section) or
+it could be the # of times expandDynamicSection() returns non-zero (i.e.,
+the number of times we have an overflow which isn't handled by GC).  As you
+said, since GC counts are available separately, it doesn't matter much which
+we return, but I suggest the latter.  For time spent, we should consider how
+to handle the (unlikely) event that two sections overflow simultaneously.  The
+problem is that the time spent shifting consists of updating pointers in all
+static and dynamic sections which point into the dynamic sections being shifted
+as well as actually shifting the sections.  Obviously the shifting time belongs
+to individual sections, but how do we separate the pointer updating?  I don't
+want to separate it into individual references.  We could count it towards
+the section whose pointers we're updating, but what do we do with the
+static sections, then?  We could provide two times, the first being the
+time actually spent shifting a given section and the second being what
+you suggested (all time spent in overflow handling).  I think this is
+best, because it's easy and gives the most information.  We can then try
+it on some large programs and see if it is worthwhile information.
+
+Tom
+

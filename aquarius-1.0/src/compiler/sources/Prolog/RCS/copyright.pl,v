@@ -1,0 +1,36 @@
+head     1.1;
+branch   ;
+access   rhaygood;
+symbols  ;
+locks    ; strict;
+comment  @% @;
+
+
+1.1
+date     93.02.12.11.08.00;  author tgetzing;  state Exp;
+branches ;
+next     ;
+
+
+desc
+@This file spits out the Compiler's copyright notice.
+@
+
+
+
+1.1
+log
+@Initial revision
+@
+text
+@%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+copyright(1,'Aquarius Prolog compiler').
+copyright(2,'Copyright (C) 1989-92 Peter Van Roy').
+copyright(3,'All rights reserved.').
+
+% This program may be freely used and modified for non-commercial purposes
+% provided this notice is kept unchanged and proper credit is given.
+% Written by Peter Van Roy in the Aquarius Project.
+
+@

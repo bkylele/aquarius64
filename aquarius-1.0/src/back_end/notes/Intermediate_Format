@@ -1,0 +1,113 @@
+/*
+ * back_end/notes/Intermediate_Format is part of Aquarius Prolog.
+ *
+ * Copyright (C) 1993  Thomas W. Getzinger
+ */
+
+This file documents the format of back-end intermediate files.  The
+purpose of these files is to provide a mechanism for writing target
+assembly code which has a Prolog/BAM feel to it.  That is, you can
+talk about registers, memory references, and immediate values
+abstractly.
+
+Intermediate files and BAM files look very similar.  They consist of a
+number of directives and what look like Prolog facts.  These facts are
+actually BAM and target assembly instructions.
+
+The legal directives are as follows:
+
+    :- bam_input.
+
+	This indicates the beginning of a stream of BAM instructions.  This
+	is the default condition of the back-end.
+
+    :- intermediate_input.
+
+	This indicates the beginning of a stream of intermediate instructions.
+	When giving a ".i" file to the back-end, this is not required;  the
+	compilation script (apc) handles it for you.
+
+    :- verbose.
+    :- noverbose.
+
+	These control whether or not the back-end is operating in "verbose"
+	mode.  In this mode, it simulates Chris Mierzwa.
+
+We will only talk about the assembly instructions.  As previously
+mentioned, they appear as Prolog facts.  The functor is the mnemonic
+that should appear in the assembly source file.  The arguments have a
+syntax which is independent of the target.  There is a different
+syntax for each type of argument.  The back-end deals with formatting
+these correctly for the assembler.  The types of arguments are
+described below.
+
+    Register, e.g., r(3), t(3), zero, h, b, e
+
+	This is an abstract reference to a processor register.  The set of
+	registers available on each processor varies.  The file
+	include/registers.h lists the registers for each processor, as well as 
+	their mapping to physical (assembler) register names.
+
+    Double registers, e.g., r(3)/t(2)
+
+	This specifies two registers when they appear together.  This
+	happens, for example, on a double register load or store.
+
+    Immediate, e.g., 5, tint^3, tatm^joe, tflt^3.14159, word(7), tint
+
+	This is an immediate value.  The range of immediate values which are
+	legal for each target is specified in include/cpu.h.  word(X)
+	refers to a word offset; basically, the value in the parentheses
+	is multiplied by the number of memory addresses per word (1 on a
+	word-addressed machine, 4 on a byte-addressed machine).  Tags
+	can be specified by name (tint, tatm, etc.).
+
+    Memory reference, e.g., [r(3)], [r(3)-word(2)], [&(p(2))], [&(r(7))],
+				[&(clock)]
+
+	This is a reference to some word in memory.  Whether the memory
+	reference has brackets around it or not depends on the target
+	assembly language.  The presence or absence of brackets follows
+	the requirements of the target assembler (and may vary between
+	different classes of instructions on a given target).  I have
+	included brackets on all examples.  The examples show the
+	three ways this may appear.  In the first example, the address of
+	the accessed word is given in a register (r(3)).  In the second, it
+	is computed by subtracting a word offset of 2 from the value in
+	register r(3).  The third example shows how permanent registers,
+	that is, words in the current environment, may be accessed without
+	having to know the structure of an environment.  The fourth and
+	fifth examples show references to offboard registers.  The third
+	example shows a reference to an argument register which is not kept
+	onboard (or the offboard copy of an onboard argument register). 
+	The last example shows a reference to a "special", named offboard
+	register.  The file include/memory.h defines the layout of the
+	offboard registers memory section; this identifies the names of
+	the offset registers.
+
+	For machines with auto-incrementing or auto-decrementing, the
+	memory reference may include an operator to specify this.  For
+	example:
+
+	    [post_increment(e)]
+	    [pre_decrement(r(3))]
+
+    Address reference, e.g., l(joe/3,2), joe/3
+
+	This is a reference to an address, given by an expression containing
+	labels and offsets.  The labels can be procedure labels (joe/3), one of
+	several types of local labels (l(<Procedure>,<Number>),
+	i(<Procedure,<Number>), t(<Procedure,<Number>),
+	s(<Procedure,<Number>)), or numeric labels (1/f, 3/b).  Numeric
+	labels are defined as "label(3)". The references indicate whether
+	to search forward (3/f) or backward (3/b) for the first numeric
+	label with a matching number.  The offsets can be integers or
+	"word(Integer)", to specify a word offset.  For assemblers that
+	need for addresses to be broken into smaller pieces to fit into
+	the immediate field of instructions (like on the SPARC), all or
+	part of an address reference can appear within a lo() or hi()
+	specifier.  For example, lo(joe/3+tlst) refers to the lower bits
+	of the address of label "joe/3" plus the tag "tlst".  In some
+	instructions, an address reference can be relative to a register.
+	In that case, it looks like "r(3)+..." or "zero-..."
+

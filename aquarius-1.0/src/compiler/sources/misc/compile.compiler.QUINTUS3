@@ -1,0 +1,10 @@
+/*
+ * compiler/sources/misc/compile.compiler.QUINTUS3 is part of Aquarius Prolog.
+ *
+ * Copyright (C) 1992 Thomas W. Getzinger.
+ */
+
+unix( argv([Source,Output]) ),
+compile( Source ),
+create( Output ),
+halt.

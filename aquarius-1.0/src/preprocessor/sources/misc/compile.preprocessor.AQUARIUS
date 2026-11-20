@@ -1,0 +1,49 @@
+/*
+ * compiler/sources/misc/compile.preprocessor.AQUARIUS is part of Aquarius
+ * Prolog.
+ *
+ * Copyright (C) 1992 Thomas W. Getzinger.
+ */
+
+:- option(float).
+:- option(analyze).
+:- notoption(comment).
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% Entry point for extended DCG expansion:
+:- entry((term_expansion(_,_) :- true)).
+
+% Entry points for correct dataflow analysis:
+% :- entry((op_table(_,_,_) :- true)).
+% :- entry((range(_,_,_) :- true)).
+% :- entry((test_arg(_,_) :- true)).
+% :- entry((a_head(_,_) :- true)).
+% :- entry((valid_testset(_,_,_,_,_,_,_,_,_,_) :- true)).
+% :- entry((entry_data(_) :- true)).
+
+% Operator declarations:
+% :- op(1200, xfx, ['-->>']).   % Same as ':-'.
+% :- op( 850, xfx, [':']).      % Slightly tighter than ',' and '\+'.
+% :- op( 700, xfx, ['\=']).
+% :- op( 500, yfx, [and,or,xor]).
+% :- op(1150,  fx, [(init_directive)]). % Same op declaration as 'dynamic'.
+
+% The dynamic predicates: (needed for Quintus only)
+:- dynamic(pass_info/1).
+:- dynamic(pass_info/2).
+:- dynamic(acc_info/5).
+:- dynamic(acc_info/7).
+:- dynamic(pred_info/3).
+
+% Top level loop:
+% main :- adefault, pipe.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Define Prolog Implementation-dependent predicates
+
+% get_cputime(0).
+
+% append(A, B, C) :- difflist(A, C, B).
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

@@ -1,0 +1,286 @@
+.so initialize.troff
+.bp
+.h1 "11." "Program State"
+.lP
+This chapter describes predicates that examine or modify the program state.
+.h2 "11-1." "\f(HBcurrent_atom(\|\f[HBI]\h'-.3'?Atom\f(HB)\f(NR"
+.lP
+\fHcurrent_atom(\|\f(HO\h'-.3'Atom\fH)\f(NR succeeds when
+\f(HOAtom\f(NR is an atom.  If \f(HOAtom\f(NR is not 
+instantiated, backtracking instantiates it successively to each
+known atom.  If \f(HOAtom\f(NR is instantiated to something other than an
+atom, \fHcurrent_atom(\|\f(HO\h'-.3'Atom\fH)\f(NR simply fails.
+.lP
+Note that a nondeterminate \fHcurrent_atom/1\f(NR goal generates atoms
+in arbitrary order and sees changes to the known atom ``database''
+immediately.
+.lP
+\fHcurrent_atom/1\f(NR has no associated error conditions.
+.h2 "11-2." "\f(HBcurrent_predicate(\|\f[HBI]\h'-.3'?Name\f(HB, \f[HBI]?Head\f(HB\|)\f(NR"
+.lP
+\fHcurrent_predicate(\|\f(HO\h'-.3'Name\fH, \f(HOHead\fH\|)\f(NR
+succeeds when \f(HOHead\f(NR unifies with a 
+skeletal specification for a user-defined predicate (dynamic or
+compiled) whose principal functor name unifies with \f(HOName\f(NR.  If
+\f(HOHead\f(NR is 
+not instantiated, backtracking generates every possible solution.
+If \f(HOName\f(NR is instantiated to something other than an atom or if
+\f(HOHead\f(NR is instantiated to something other than an atom or structure,
+\fHcurrent_predicate(\|\f(HO\h'-.3'Name\fH, \f(HOHead\fH\|)\f(NR
+simply fails.  For example:
+.lP
+.nf
+\fC| ?- consult(user).
+| foo(_).
+| foo.
+|
+
+yes
+| ?- current_predicate(foo, Head).
+
+Head = foo ;
+
+Head = foo(_88) ;
+
+no
+| ?-\f(NR
+.fi
+.lP
+The goal
+.lP
+.nf
+\fC| ?- current_predicate(_, Head).\f(NR
+.fi
+.lP
+may be used to backtrack through every user-defined predicate.
+.lP
+Note that a nondeterminate \fHcurrent_predicate/2\f(NR goal generates
+solutions in arbitrary order and sees changes to the clause
+database immediately.
+.lP
+\fHcurrent_predicate/2\f(NR has no associated error conditions.
+.h2 "11-3." "\f(HBpredicate_property(\|\f[HBI]\h'-.3'?Head\f(HB, \f[HBI]?Property\f(HB)\f(NR"
+.lP
+\fHpredicate_property(\|\f(HO\h'-.3'Head\fH, \f(HOProperty\fH)\f(NR
+succeeds when \f(HOHead\f(NR unifies with a skeletal 
+specification for a predicate (built-in or user-defined, dynamic or
+compiled) a property of which unifies with \f(HOProperty\f(NR.
+\f(HOProperty\f(NR is one of \fHbuilt_in\f(NR, \fHdynamic\f(NR,
+\fHinterpreted\f(NR or \fHcompiled\f(NR.  If 
+either \f(HOHead\f(NR or \f(HOProperty\f(NR 
+is not instantiated, backtracking generates every possible solution.
+For example:
+.lP
+.nf
+\fC| ?- predicate_property(predicate_property(_, _), Property).
+
+Property = built_in ;
+
+Property = compiled ;
+
+no
+| ?- consult(user).
+| foo.
+|
+
+yes
+| ?- predicate_property(foo, Property).
+
+Property = dynamic ;
+
+Property = interpreted ;
+
+no
+| ?-\f(NR
+.fi
+.lP
+The goal
+.lP
+.nf
+\fC| ?- predicate_property(Head, (dynamic)).\f(NR
+.fi
+.lP
+may be used to backtrack through every dynamic predicate.
+.tm index('dynamic predicates',\n%).
+The atom \fHdynamic\f(NR must be enclosed in parentheses because
+it is a prefix operator of precedence greater than 1000.
+.lP
+Note that a nondeterminate \fHpredicate_property/2\f(NR goal generates
+solutions in arbitrary order and sees changes to the clause
+database immediately.
+.lP
+The \fHdynamic\f(NR and \fHinterpreted\f(NR properties are equivalent
+in Aquarius 
+Prolog, but both are recognized for Quintus Prolog compatibility.
+Note that Quintus Prolog also recognizes the \fHmultifile\f(NR,
+\fHforeign\f(NR, 
+\fHexported\f(NR and \fHimported_from(_)\f(NR properties, which Aquarius Prolog
+does not.
+.lP
+If \f(HOHead\f(NR is instantiated to something other than a legal
+clause head or 
+if \f(HOProperty\f(NR is instantiated to something other than
+\fHbuilt_in\f(NR, \fHdynamic\f(NR, \fHinterpreted\f(NR or
+\fHcompiled\f(NR, a type failure occurs.  
+.br     \" by-hand format fix
+.sv 1.5 \" "
+.h2 "11-4." "\f(HBlisting\f(NR"
+.lP
+\fHlisting\f(NR writes every clause of every dynamic predicate
+.tm index('dynamic predicates',\n%).
+to the
+current output stream.
+.lP
+Note that \fHlisting/0\f(NR does not work on compiled predicates.
+.lP
+\fHlisting/0\f(NR has no associated error conditions.
+.br     \" by-hand format fix
+.sv 1.5 \" "
+.h2 "11-5." "\f(HBlisting(\|\f[HBI]\h'-.3'?Predicates\f(HB)\f(NR"
+.lP
+\fHlisting(\|\f(HO\h'-.3'Predicates\fH)\f(NR writes every clause of
+the dynamic predicates 
+.tm index('dynamic predicates',\n%).
+specified by \f(HOPredicates\f(NR to the current output stream.
+\f(HOPredicates\f(NR may be: 
+.ip "\(bu" .2i
+an atom \f(HOName\f(NR, specifying all dynamic predicates whose
+principal functor name is \f(HOName\f(NR\|;
+.ip "\(bu" .2i
+a \f(HOName\fH\|/\f(HOArity\f(NR pair, specifying the dynamic
+predicate whose principal functor name is \f(HOName\f(NR
+with \f(HOArity\f(NR arguments;
+.ip "\(bu" .2i
+a list \fH[\f(HOPredicate1\fH, ..., \f(HOPredicateN\fH\|]\f(NR of
+predicate specifications in 
+either of the above forms, specifying all dynamic predicates
+specified by any of \f(HOPredicate1\f(NR through \f(HOPredicateN\f(NR.
+.lP
+If any of \f(HOName\f(NR, \f(HOArity\f(NR and \f(HOPredicate1\f(NR
+through \f(HOPredicateN\f(NR is uninstantiated, 
+all dynamic predicates
+.tm index('dynamic predicates',\n%).
+whose specifications unify with the given form
+are specified.
+.lP
+Note that \fHlisting/1\f(NR does not work on compiled predicates.
+.lP
+\fHlisting/1\f(NR has no associated error conditions.
+.h2 "11-6." "\f(HBprolog_flag(\|\f[HBI]\h'-.3'+Flag\f(HB, \f[HBI]-Old\f(HB, \f[HBI]+New\f(HB\|)\f(NR"
+.lP
+\fHprolog_flag(\|\f(HO\h'-.3'Flag\fH, \f(HOOld\fH, \f(HONew\fH\|)\f(NR
+unifies \f(HOOld\f(NR with the current value of flag 
+\f(HOFlag\f(NR and sets the value of this flag to \f(HONew\f(NR.  The
+following flags and 
+values are recognized, where the first value listed for each flag is
+the default:
+.iP "\fHarithmetic_expansion\f(NR" 1.5i
+\fHon\f(NR | \fHoff\f(NR
+.sp .3
+Enable or disable subgoal generation for arithmetic expressions (section 9-1)
+in code loaded using \fHconsult/1\f(NR and company.
+.iP "\fHcharacter_escapes\f(NR" 1.5i
+\fHoff\f(NR | \fHon\f(NR
+.sp .3
+Disable or enable character escaping in quoted atoms, strings and
+character codes.
+.iP "\fHunknown_predicate\f(NR" 1.5i
+\fHwarning\f(NR | \fHfail\f(NR
+.sp .3
+Enable or disable the writing of a warning message on a call to an
+unknown predicate.
+.iP "\fHunknown\f(NR" 1.5i
+\fHtrace\f(NR | \fHfail\f(NR
+.sp .3
+\fHunknown\f(NR is a synonym for \fHunknown_predicate\f(NR included for Quintus
+Prolog compatibility.  Since Aquarius Prolog has no trace mode,
+\fHtrace\f(NR does not indicate trace mode as it would in the Quintus Prolog
+development system.  Instead, it is a synonym for \fHwarning\f(NR, the
+same effect it would have in the Quintus Prolog run-time kernel.
+.iP "\fHtype_failure\f(NR" 1.5i
+\fHwarning\f(NR | \fHfail\f(NR
+.sp .3
+Enable or disable the writing of a warning message when an argument
+to a built-in predicate is inappropriately instantiated.
+.iP "\fHfile_error\f(NR" 1.5i
+\fHerror\f(NR | \fHfail\f(NR
+.sp .3
+Enable or disable the entering of an I/O error condition when an
+attempt is made to open a file that cannot be opened.
+.iP "\fHfileerrors\f(NR" 1.5i
+\fHon\f(NR | \fHoff\f(NR
+.sp .3
+\fHfileerrors\f(NR is a synonym for \fHfile_error\f(NR included for
+Quintus Prolog 
+compatibility.  \fHon\f(NR and \fHoff\f(NR are synonyms for
+\fHerror\f(NR and \fHfail\f(NR, respectively. 
+.lP
+To inspect the value of a flag without changing it, use
+\fHprolog_flag/2\f(NR or the goal
+.lP
+.nf
+\fC| ?- prolog_flag(Flag, Value, Value)\f(NR
+.fi
+.lP
+where \f(HOFlag\f(NR is bound to one of the flags listed above.
+.lP
+Note that Quintus Prolog also provides the \fHdebugging\f(NR,
+\fHgc\f(NR, \fHgc_margin\f(NR, 
+\fHgc_trace\f(NR and \fHmodule\f(NR flags, which Aquarius Prolog does not.
+.lP
+If \f(HOFlag\f(NR is not instantiated or if \f(HONew\f(NR is a
+variable distinct from \f(HOOld\f(NR, 
+an instantiation fault occurs.  If \f(HOFlag\f(NR is instantiated to something
+other than a recognized flag or if \f(HONew\f(NR is instantiated to something
+other than a recognized value of flag \f(HOFlag\f(NR, a type failure occurs.
+.h2 "11-7." "\f(HBprolog_flag(\|\f[HBI]\h'-.3'?Flag\f(HB, \f[HBI]-Value\f(HB)\f(NR"
+.lP
+\fHprolog_flag(\|\f(HO\h'-.3'Flag\fH, \f(HOValue\fH)\f(NR is
+equivalent to \fHprolog_flag(\|\f(HO\h'-.3'Flag\fH,
+\f(HOValue\fH, \f(HOValue\fH)\f(NR, except that if \f(HOFlag\f(NR is not
+instantiated, backtracking instantiates it successively to each recognized
+flag.
+.lP
+If \f(HOFlag\f(NR is instantiated to something
+other than a recognized flag, a type failure occurs.
+.h2 "11-8." "\f(HBunknown(\|\f[HBI]\h'-.3'-Old\f(HB, \f[HBI]+New\f(HB\|)\f(NR"
+.lP
+\fHunknown(\|\f(HO\h'-.3'Old\fH, \f(HONew\fH\|)\f(NR unifies
+\f(HOOld\f(NR with the current value of the \fHunknown\f(NR 
+flag and sets the value of the \fHunknown\f(NR flag to \f(HONew\f(NR.
+It then writes 
+a message to the standard output stream indicating what will happen
+on subsequent calls to unknown predicates.  Note that
+.lP
+.nf
+\fC| ?- unknown(Value, Value).\f(NR
+.fi
+.lP
+returns \f(HOValue\f(NR without changing the \fHunknown\f(NR flag.
+.lP
+\fHunknown/2\f(NR is a special case of \fHprolog_flag/3\f(NR included for
+Quintus Prolog compatibility.
+.lP
+If \f(HONew\f(NR is a variable distinct from \f(HOOld\f(NR, an
+instantiation fault occurs. 
+If \f(HONew\f(NR is instantiated to something other than \fHtrace\f(NR
+or \fHfail\f(NR, the two 
+legal values of the \fHunknown\f(NR flag, a type failure occurs.
+.bp \" by-hand format fix
+.h2 "11-9." "\f(HBfileerrors\f(NR"
+.lP
+\fHfileerrors\f(NR sets the value of the \fHfileerrors\f(NR flag to \fHon\f(NR.
+.lP
+\fHfileerrors/0\f(NR is a special case of \fHprolog_flag/3\f(NR included for
+Quintus Prolog compatibility.
+.lP
+\fHfileerrors/0\f(NR has no associated error conditions.
+.h2 "11-10." "\f(HBnofileerrors\f(NR"
+.lP
+\fHnofileerrors\f(NR sets the value of the \fHfileerrors\f(NR flag to
+\fHoff\f(NR. 
+.lP
+\fHnofileerrors/0\f(NR is a special case of \fHprolog_flag/3\f(NR included for
+Quintus Prolog compatibility.
+.lP
+\fHnofileerrors/0\f(NR has no associated error conditions.

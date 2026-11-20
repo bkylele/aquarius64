@@ -1,0 +1,4 @@
+2not(zerop(2))
+1and(not(zerop(1)),or(zerop(2),not(equal(2,1))))
+1remainder(A,1)
+2quotient(2,3)

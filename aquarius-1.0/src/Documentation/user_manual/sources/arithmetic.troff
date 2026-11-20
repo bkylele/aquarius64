@@ -1,0 +1,254 @@
+.so initialize.troff
+.bp
+.h1 "9." "Arithmetic"
+.lP
+This chapter describes predicates that take arithmetic
+expressions as arguments and evaluate them to integers or floating
+point numbers (floats).
+.h2 "9-1." "Arithmetic Expressions"
+.lP
+Arithmetic evaluation and comparison predicates (\fHis/2\f(NR,
+\fH< /2\f(NR, \fH=< /2\f(NR,
+\fH> /2\f(NR, \fH>= /2\f(NR, \fH=:= /2\f(NR, \fH=\e= /2\f(NR) take arithmetic
+expressions as arguments.
+Arithmetic expressions are terms built from numbers and variables
+combined into compound terms that represent arithmetic operations.
+Such expressions can be evaluated to yield numerical results that may
+be integers or floats.  The type is determined by rules specified
+below.
+.lP
+At evaluation time, an arithmetic expression must be a ground term,
+that is, each variable in the expression must be instantiated, or an
+instantiation fault occurs.  Each such variable must be instantiated
+to a number, or a type failure occurs.  Note in particular that such
+a variable may not be instantiated to another arithmetic expression.
+There is one exception to this type requirement.  If the expression
+is an argument of a goal passed to \fHcall/1\f(NR, it may contain variables
+instantiated to other arithmetic expressions.  For example:
+.lP
+.nf
+\fC| ?- X = 2+1, Y is 3+X.
+[WARNING: 2+1 is not a number:
+ '$ add'(3,2+1,_10)]
+
+no
+| ?- X = 2+1, call(Y is 3+X).
+
+X = 2+1,
+Y = 6
+
+| ?-\f(NR
+.fi
+.lP
+The first goal elicits an error message that mentions a goal
+\&\fH'$\ add'(3,2+1,_0)\f(NR.  This is an internally-generated subgoal that
+attempts to carry out part of the user-level goal \f(HOY\fH is
+3+\f(HOX\f(NR.  Such 
+subgoals are generated at load or compile time in an effort to
+maximize the speed of arithmetic operations and, in the Aquarius
+Prolog compiler, to promote determinacy detection.  The speed of an
+arithmetic operation is usually considerably greater when the operation
+is handled ``in-line'' rather than by an explicit call to an
+evaluation or comparison predicate.  Goals passed to \fHcall/1\f(NR are
+not subjected to subgoal generation.  Subgoal generation for arithmetic
+expressions in code loaded using \fHconsult/1\f(NR and company can be disabled
+by setting the \fHarithmetic_expansion\f(NR flag to \fHoff\f(NR (section 11-6).
+.lP
+In the rest of this section, \f(HOX\f(NR and \f(HOY\f(NR represent general
+arithmetic
+expressions.  The following compound terms are allowed in arithmetic
+expressions:
+.iP "\fH\(mi\f(HOX\f(NR" 1i
+evaluates to the negative of \f(HOX\f(NR.  The type of the result is the
+type of \f(HOX\f(NR.
+.iP "\f(HOX\fH\ +\ \f(HOY\f(NR" 1i
+evaluates to the sum of \f(HOX\f(NR and \f(HOY\f(NR.  If both operands are
+integers, the result is an integer; otherwise, it is a float.
+.iP "\f(HOX\fH\ \(mi\ \f(HOY\f(NR" 1i
+evaluates to the difference of \f(HOX\f(NR and \f(HOY\f(NR.  If both
+operands are integers, the result is an integer; otherwise, it is a
+float.
+.iP "\f(HOX\fH\ \(**\ \f(HOY\f(NR" 1i
+evaluates to the product of \f(HOX\f(NR and \f(HOY\f(NR.  If both operands
+are integers, the result is an integer; otherwise, it is a float.
+.iP "\f(HOX\fH\ /\ \f(HOY\f(NR" 1i
+evaluates to the quotient of \f(HOX\f(NR and \f(HOY\f(NR.  The result is
+always a float, regardless of the types of \f(HOX\f(NR and \f(HOY\f(NR.
+.iP "\f(HOX\fH\ //\ \f(HOY\f(NR" 1i
+evaluates to the integer quotient of \f(HOX\f(NR and \f(HOY\f(NR.
+\f(HOX\f(NR and \f(HOY\f(NR must both be integers.  The result is the
+quotient of \f(HOX\f(NR and \f(HOY\f(NR truncated to the nearest integer
+between it and 0.
+.iP "\f(HOX\fH\ mod\ \f(HOY\f(NR" 1i
+evaluates to the remainder after the integer division of \f(HOX\f(NR and
+\f(HOY\f(NR.  \f(HOX\f(NR and \f(HOY\f(NR must both be integers.  The result
+has the same sign as \f(HOX\f(NR.
+.iP "\fHinteger(\f(HOX\fH\|)\f(NR" 1i
+evaluates to \f(HOX\f(NR if \f(HOX\f(NR is an integer or to the nearest
+integer between \f(HOX\f(NR and 0 if \f(HOX\f(NR is a float.
+.iP "\fHfloat(\f(HOX\fH\|)\f(NR" 1i
+evaluates to \f(HOX\f(NR if \f(HOX\f(NR is a float or to the float
+equivalent of \f(HOX\f(NR is \f(HOX\f(NR is an integer.
+.lP
+The following bit-vector operations are allowed only with integer
+operands:
+.iP "\fH\e(\f(HOX\fH\|)\f(NR" 1i
+evaluates to the bit-wise complement of \f(HOX\f(NR.
+.iP "\f(HOX\fH\ /\e\ \f(HOY\f(NR" 1i
+evaluates to the bit-wise conjunction of \f(HOX\f(NR and \f(HOY\f(NR.
+.iP "\f(HOX\fH\ \e/\ \f(HOY\f(NR" 1i
+evaluates to the bit-wise disjunction of \f(HOX\f(NR and \f(HOY\f(NR.
+.iP "\f(HOX\fH\ <<\ \f(HOY\f(NR" 1i
+evaluates to \f(HOX\f(NR shifted left \f(HOY\f(NR places.
+.iP "\f(HOX\fH\ >>\ \f(HOY\f(NR" 1i
+evaluates to \f(HOX\f(NR shifted right \f(HOY\f(NR places with sign
+extension.
+.lP
+The following operation is included for compatibility with earlier Prolog
+implementations:
+.iP "\fH[\f(HOX\fH\|]\f(NR" 1i
+evaluates to \f(HOX\f(NR.  The type of the result is the type of
+\f(HOX\f(NR. This is for doing arithmetic with character codes, as
+in
+.bp \" by-hand format fix
+\f(HOLetter\fH is \f(HON\fH \(mi 10 + "A"\f(NR
+.sp .75
+which is equivalent to
+.sp .75
+\f(HOLetter\fH is \f(HON\fH \(mi 10 + [65].\f(NR
+.sp .75
+A cleaner way to do this is
+.sp .75
+\f(HOLetter\fH is \f(HON\fH \(mi 10 + 0'A.\f(NR
+.br       \" by-hand format fix
+.sv -1.35 \" "
+.h2 "9-2." "\f[HBI]-X\f(HB is \f[HBI]+Expression\f(NR"
+.lP
+\f(HOX\fH is \f(HOExpression\f(NR evaluates \f(HOExpression\f(NR as an
+arithmetic expression and
+unifies the result with \f(HOX\f(NR.
+.lP
+If \f(HOExpression\f(NR is not a ground term, an instantiation fault
+occurs.  If \f(HOExpression\f(NR is
+instantiated to something other than an expression that evaluates to
+a number, a type failure occurs.  Note that \f(HOExpression\f(NR may
+not contain
+variables that are instantiated to arithmetic expressions other than
+numbers.
+.br       \" by-hand format fix
+.sv -1.35 \" "
+.h2 "9-3." "\f[HBI]+X\f(HB =:= \f[HBI]+Y\f(NR"
+.lP
+\f(HOX\fH =:= \f(HOY\f(NR evaluates \f(HOX\f(NR and \f(HOY\f(NR as
+arithmetic expressions and succeeds if 
+the results are equal.  If one of \f(HOX\f(NR or \f(HOY\f(NR evaluates
+to an integer and 
+the other to a float, the integer is converted to a float before the
+comparison is made.
+.lP
+If \f(HOX\f(NR or \f(HOY\f(NR is not a ground term, an instantiation
+fault occurs.  If 
+\f(HOX\f(NR or \f(HOY\f(NR is instantiated to something other than an
+expression that 
+evaluates to a number, a type failure occurs.  Note that \f(HOX\f(NR
+and \f(HOY\f(NR may 
+not contain variables that are instantiated to arithmetic expressions
+other than numbers.
+.br       \" by-hand format fix
+.sv -1.35 \" "
+.h2 "9-4." "\f[HBI]+X\f(HB =\e= \f[HBI]+Y\f(NR"
+.lP
+\f(HOX\fH =\e= \f(HOY\f(NR evaluates \f(HOX\f(NR and \f(HOY\f(NR as
+arithmetic expressions and succeeds if 
+the results are not equal.  If one of \f(HOX\f(NR or \f(HOY\f(NR
+evaluates to an integer 
+and the other to a float, the integer is converted to a float before
+the comparison is made.
+.lP
+If \f(HOX\f(NR or \f(HOY\f(NR is not a ground term, an instantiation
+fault occurs.  If 
+\f(HOX\f(NR or \f(HOY\f(NR is instantiated to something other than an
+expression that 
+evaluates to a number, a type failure occurs.  Note that \f(HOX\f(NR
+and \f(HOY\f(NR may 
+not contain variables that are instantiated to arithmetic expressions
+other than numbers.
+.h2 "9-5." "\f[HBI]+X\f(HB < \f[HBI]+Y\f(NR"
+.lP
+\f(HOX\fH < \f(HOY\f(NR evaluates \f(HOX\f(NR and \f(HOY\f(NR as
+arithmetic expressions and succeeds if 
+the result of evaluating \f(HOX\f(NR is strictly less than the result of 
+evaluating \f(HOY\f(NR.  If one of \f(HOX\f(NR or \f(HOY\f(NR
+evaluates to an integer and the 
+other to a float, the integer is converted to a float before the
+comparison is made.
+.lP
+If \f(HOX\f(NR or \f(HOY\f(NR is not a ground term, an instantiation
+fault occurs.  If 
+\f(HOX\f(NR or \f(HOY\f(NR is instantiated to something other than an
+expression that 
+evaluates to a number, a type failure occurs.  Note that \f(HOX\f(NR
+and \f(HOY\f(NR may 
+not contain variables that are instantiated to arithmetic expressions
+other than numbers.
+.br   \" by-hand format fix
+.sv 1 \" "
+.h2 "9-6." "\f[HBI]+X\f(HB >= \f[HBI]+Y\f(NR"
+.lP
+\f(HOX\fH >= \f(HOY\f(NR evaluates \f(HOX\f(NR and \f(HOY\f(NR as
+arithmetic expressions and succeeds if 
+the result of evaluating \f(HOX\f(NR is greater than or equal to the result
+of evaluating \f(HOY\f(NR.  If one of \f(HOX\f(NR or \f(HOY\f(NR
+evaluates to an integer and the 
+other to a float, the integer is converted to a float before the
+comparison is made.
+.lP
+If \f(HOX\f(NR or \f(HOY\f(NR is not a ground term, an instantiation
+fault occurs.  If 
+\f(HOX\f(NR or \f(HOY\f(NR is instantiated to something other than an
+expression that 
+evaluates to a number, a type failure occurs.  Note that \f(HOX\f(NR
+and \f(HOY\f(NR may 
+not contain variables that are instantiated to arithmetic expressions
+other than numbers.
+.br   \" by-hand format fix
+.sv 1 \" "
+.h2 "9-7." "\f[HBI]+X\f(HB > \f[HBI]+Y\f(NR"
+.lP
+\f(HOX\fH > \f(HOY\f(NR evaluates \f(HOX\f(NR and \f(HOY\f(NR as
+arithmetic expressions and succeeds if 
+the result of evaluating \f(HOX\f(NR is strictly greater than the result of 
+evaluating \f(HOY\f(NR.  If one of \f(HOX\f(NR or \f(HOY\f(NR
+evaluates to an integer and the 
+other to a float, the integer is converted to a float before the
+comparison is made.
+.lP
+If \f(HOX\f(NR or \f(HOY\f(NR is not a ground term, an instantiation
+fault occurs.  If 
+\f(HOX\f(NR or \f(HOY\f(NR is instantiated to something other than an
+expression that 
+evaluates to a number, a type failure occurs.  Note that \f(HOX\f(NR
+and \f(HOY\f(NR may 
+not contain variables that are instantiated to arithmetic expressions
+other than numbers.
+.bp \" by-hand format fix
+.h2 "9-8." "\f[HBI]+X\f(HB =< \f[HBI]+Y\f(NR"
+.lP
+\f(HOX\fH =< \f(HOY\f(NR evaluates \f(HOX\f(NR and \f(HOY\f(NR as
+arithmetic expressions and succeeds if 
+the result of evaluating \f(HOX\f(NR is less than or equal to the result
+of evaluating \f(HOY\f(NR.  If one of \f(HOX\f(NR or \f(HOY\f(NR
+evaluates to an integer and the 
+other to a float, the integer is converted to a float before the
+comparison is made.
+.lP
+If \f(HOX\f(NR or \f(HOY\f(NR is not a ground term, an instantiation
+fault occurs.  If 
+\f(HOX\f(NR or \f(HOY\f(NR is instantiated to something other than an
+expression that 
+evaluates to a number, a type failure occurs.  Note that \f(HOX\f(NR
+and \f(HOY\f(NR may 
+not contain variables that are instantiated to arithmetic expressions
+other than numbers.
+.bp \" by-hand format fix
+\&

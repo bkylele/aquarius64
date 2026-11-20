@@ -1,0 +1,649 @@
+INTRODUCTION
+------------
+
+Aquarius Prolog is a high-performance, portable Prolog implementation
+developed since 1989 by the Aquarius Project at the University of
+California, Berkeley, the Advanced Computer Architecture
+Laboratory at the University of Southern California, and at Digital Equipment
+Corporation's Paris Research Laboratory.  Aquarius Prolog includes:
+
+   - a state-of-the-art Prolog compiler.  The compiler is built around an
+     execution model for Prolog, the Berkeley Abstract Machine (BAM), that
+     retains desirable features of the Warren Abstract Machine (WAM), a
+     standard execution model for Prolog, but allows for significant
+     further optimizations and is easier to map onto actual
+     general-purpose machines;
+
+   - a back-end that maps the BAM onto various actual general-purpose
+     machines;
+
+   - a run-time system offering substantially the same built-in predicates
+     and memory management as Quintus Prolog, a leading commercial system,
+     with additions, such as two kinds of destructive assignment;
+
+   - an interpreter for program development;
+
+   - documentation (e.g., a user manual found in the directory
+     Documentation/user_manual (see below)); and
+
+   - source code and notes.  It is hoped these will stimulate and support
+     experiments and extensions.
+
+The main user interface for the Aquarius system consists of two
+commands, apc and api, that give access to the Aquarius compiler and
+interpreter, respectively.  The installation script (see below)
+creates these two programs on your machine.  See the user manual for
+details about how to use Aquarius Prolog.  The rest of this file
+describes:
+
+   - platforms for which Aquarius Prolog is available and how to install
+     it on them;
+
+   - the Aquarius Prolog directory structure, file name and makefile
+     scheme;
+
+   - major components of Aquarius Prolog;
+
+   - known problems and deficiencies with Aquarius Prolog;
+
+   - where to send questions, comments and bug reports.
+
+
+
+PLATFORMS AND INSTALLATION
+--------------------------
+
+Aquarius Prolog executes as a stand-alone system for five platforms,
+that is, processor/operating system combinations:
+
+   - MIPS R3000, ULTRIX, that is, DECstations running ULTRIX.  This
+     implementation has been tested on a DECstation 3100 running ULTRIX-32
+     release 3.1.  It is denoted MIPS,ULTRIX in file and directory names.
+
+   - MIPS R3000, RISC/os, that is, MIPS machines running RISC/os.  This
+     implementation has been tested on an M/2000-8 machine running RISC/os
+     release 4.52.  It is denoted MIPS,RISCOS in file and directory names.
+
+   - SPARC, SunOS, that is, Sun 4s running SunOS.  This implementation has
+     been tested on Sun 4/65s and IPCs running SunOS release 4.1 and 4.1.1.
+     It is denoted SPARC,SUNOS in file and directory names.
+
+   - MC68020 (or higher), HP-UX, that is, Hewlett-Packard HP 9000 Series
+     300 and 400 machines with MC68020, MC68030 or MC68040 processors and
+     running HP-UX.  Earlier machines with MC68010 processors will not work.
+     This implementation has been tested on HP 9000/425T machines running HP-UX
+     release 7.05.  It is denoted MC68020,HPUX in file and directory names.
+
+   - MC68020 (or higher), SunOS, that is, Sun 3s running SunOS.  This
+     implementation has been tested on Sun 3/50s and Sun 3/60s running
+     SunOS release 4.1 and 4.1.1, respectively.  It is denoted MC68020,
+     SUNOS in file and directory names.
+
+The Aquarius tar files contains materials for all five stand-alone
+implementations.  Besides what is here, you should have the following
+standard utilities:
+
+   - the C-shell, assumed to be /bin/csh.  Aquarius Prolog scripts are
+     C-shell scripts;
+
+   - the Bourne shell, assumed to be /bin/sh.  This is convenient in
+     Makefiles, so Aquarius Prolog Makefiles use it;
+
+   - make, no path assumed.  An effort has been made to keep the Makefiles
+     simple enough that almost any make of make should do;
+
+   - a C preprocessor, assumed to be /lib/cpp.  This is used on various non-C
+     files, all named with the .cpp suffix.  It can be an old-fashioned
+     model, that is, not one of the new-fangled ones that handles #elif,
+     for example; the HP-UX standard cpp is such an old-fashioned model;
+
+   - the m4 macro language preprocessor, assumed to be m4;
+
+   - the standard C compiler for your platform, assumed to be cc;
+
+   - the standard assembler for your platform, assumed to be as;
+
+   - compress, uncompress, pwd, chmod, wc, cat, mv and rm,
+     no paths assumed.
+
+To install Aquarius Prolog on a platform, obtain a copy of the
+Aquarius common tar file (Aquarius.Full.Common.tar.Z), as well as tar
+files for the desired platforms (e.g., Aquarius.Full.SPARC,SUNOS.tar.Z),
+uncompress then, untar them, and execute the installation script.
+Once they are untarred, you can install Aquarius on any of the
+available platforms by logging in to an appropriate machine and
+executing the installation script. You will need approximately 80
+megabytes of disk to install Aquarius for a single platform, and 40 more
+for each additional platform.  Following are the commands to install
+Aquarius Prolog:
+
+    cd <root directory for Aquarius Prolog>
+    zcat Aquarius.Full.Common.tar.Z | tar -xvf -
+    zcat Aquarius.Full.SPARC,SUNOS.tar.Z | tar -xvf -
+    (at this point you can remove Aquarius.Full.*.tar.Z)
+    (edit aqsetup to change the Aquarius root directory path)
+    aqinst_full
+
+The installation script may take a while to run (anywhere from a few
+minutes to a few hours, depending on your machine), so please be
+patient.  It will tell you what it is doing as it is doing it.  When
+it completes building Aquarius, it will ask if you want to set up
+symbolic links to access the compiler and interpreter.  This makes
+Aquarius easier to use, but can best be done by root (who can install
+the links in a standard directory, like /usr/local/bin).  This
+installation procedure is used to install the released versions of
+Aquarius.  To modify and rebuild Aquarius, or to build a
+cross-compiling version, see the next section.
+
+A simple way to test the installation is to invoke the interpreter and
+execute some simple commands.  For example:
+
+   <Aquarius root dir>/top_level/preliminary/top_level.SPARC,SUNOS,AQUARIUS
+   write('Hello, world!'), nl.
+   halt.
+
+You should get output that look like:
+
+   Aquarius Prolog version 1.0 top-level (SPARC, SunOS)
+
+   | ?- write('Hello, world!'), nl.
+   Hello, world!
+
+   yes
+   | ?- halt.
+
+
+
+DIRECTORY STRUCTURE, FILE NAMES AND MAKEFILE SCHEME
+---------------------------------------------------
+
+This section describes, in detail, the internal organization of the
+Aquarius Prolog directory structure, how to rebuild its different
+parts, and how to build compilers and cross-compilers for the
+platforms it supports.  The rebuilding is automated at several levels;
+this section describes the top-most (easiest) way to rebuild, as well
+as access to some of the lower levels of the rebuild process.  Before
+changing the system, a developer should have read and understood this
+section well.
+
+The Aquarius directory structure contains a subdirectory for each major
+component of Aquarius Prolog:
+
+    - apc
+    - compiler
+    - back_end
+    - library
+    - manager
+    - top_level
+    - preprocessor
+
+See below under "Major Components" for a discussion of each major
+component.  There are also a few other subdirectories:
+
+    - include: This directory contains include files relevant to more
+      than one major component.
+
+    - Documentation: This directory contains Aquarius documentation, such
+      as a user manual and implementation notes.
+
+    - tests: This directory contains test programs and scripts to test
+      Aquarius with these test programs.  You may delete these if you want.
+
+Each file meant to be read by humans begins with a comment giving its
+name, including the path with respect to the Aquarius root directory.
+The rest of this file adheres to this convention too.  For example,
+the source file of apc (the Aquarius Prolog compilation script) is
+known as apc/sources/misc/apc.cpp.
+
+Under each component directory, there are a number of subdirectories.
+Most have the following subdirectories: sources, preliminary, release,
+install.  The sources directory contains the source code for the
+component, further divided based on the language (e.g., C, Prolog, or
+Assembly).  Under each source subdirectory is an RCS (Revision Control
+System) directory.  If you don't have, or don't wish to use, RCS, you
+can delete the RCS directories and their contents; Aquarius will build
+using the source files.  The preliminary directory is the directory
+into which test versions of Aquarius are built.  The release directory
+contains the (compressed) object code for the released version of
+Aquarius on each supported platform.  It is from this and the C source
+that Aquarius is installed, into the install directory.  After
+installing Aquarius on all desired platforms, you may delete the
+release directory to conserve on space.
+
+In general, Aquarius can be built as a cross-compiler, running on one
+platform, called the engine, and generating code for another platform,
+called the target.  The directory structure is set up to deal with
+this complexity.
+
+For some components (compiler, back_end, library, manager, apc), the
+preliminary, release, and install directories have subdirectories for
+each target platform.  The interpreter (top_level) and the
+preprocessor run on an engine and do not deal with a target.  The
+names of files appearing in the bottom level directories include the
+name of the engine platform.  For example, the compilation script for
+running on the Sun 4 and generating code for a DECstation is:
+
+    apc/install/MIPS,ULTRIX/apc.SPARC,SUNOS,AQUARIUS
+
+In the Aquarius root directory, there is a script names "aqsetup".
+Edit this script to set the environment variable, AQ_ROOT_DIR, to the
+path for the Aquarius root directory.  This script should be source'd
+before working on or modifying Aquarius (it isn't needed for accessing
+Aquarius, once it is installed).  A good way to do this is to add the
+following line to your .cshrc:
+	source <Aquarius root directory>/aqsetup
+
+This script defines a number of things:
+
+    - AQ_ROOT_DIR: The Aquarius root directory.  This is used to access
+      the various files and programs within Aquarius.
+
+    - aqsetenv: This is an alias which executes the "aqsetenv" script,
+      described later.  This script defines a number of environment
+      variables which control Aquairius maintenance tasks.
+
+    - aqmaint: This is an alias which executes the "aqmaint" script,
+      described later.
+
+    - workon: This is an alias which defines a command for preparing to
+      modifying Aquarius source files under RCS.  It established the
+      source directory that you are going to be working on (modifying
+      files in).  Type "workon" with no arguments to get a description
+      of its use.
+
+    - apc: This is an alias for accessing an Aquarius Prolog compilation
+      script, as established by aqsetenv.
+
+    - api: This is an alias for accessing an Aquarius Prolog interpreter
+      (top_level), as established by aqsetenv.
+
+There is a Makefile in the root directory of Aquarius, as well as
+Makefiles for each component.  The Makefiles for the components are
+generated using the m4 macro preprocessor.  This is done when the root
+Makefile is executed.  This results in up to four Makefiles, in the
+component directories:
+
+    - Makefile: This is the standard makefile.  It is used to build
+      native (engine=target) versions of Aquarius, running either stand-alone
+      or hosted on some other Prolog system (for bootstrapping the Aquarius
+      system).  Currently, Quintus Prolog is the only Prolog system which
+      can be used to bootstrap Aquarius.
+
+    - Makefile.check: This makefile is used to determine what parts of
+      a component need to be rebuilt.  Normally, this would be done using
+      'make -n', but because of the complexity of the Aquarius makefiles,
+      this doesn't work.  Instead, type 'make check', which uses this
+      makefile to determine what needs building.  (Note: this isn't
+      fully functional, yet).
+
+    - Makefile.target: This makefile is used to build a version of the
+      current component, on the current engine, which runs on the current
+      target (and generates code for that target).  In order to use this,
+      you must have built a cross-compiling version (from the engine to
+      the target) already.  Do not use this makefile directly;  instead,
+      type 'make target', or see the following description of 'aqmaint'.
+
+    - Makefile.source: This makefile is used to make the source files
+      current to what's in RCS.  Keeping this separate from the normal
+      build process allows you to delete the RCS directories and work
+      directly in the source directories.  It also allows people using
+      RCS to make a number of changes and commit all the changes at
+      one time.  Do not use this makefile directly;  instead, type
+      'make source', or see the following description of 'aqmaint'.
+
+These Makefiles are parameterized via a number of C-shell environment
+variables, described below:
+
+    - AQ_ENGINE_PROC and AQ_ENGINE_OS: These specify the processor and
+      operating system (platform) of the engine.  For example, set
+      AQ_ENGINE_PROC to SPARC and AQ_ENGINE_OS to SUNOS for the Sun 4.
+
+    - AQ_ENGINE_VERSION: This specifies what "version" of Aquarius will
+      be used on the engine.  This can be "preliminary", "installed", or
+      the name of some custom version.
+
+    - AQ_ENGINE_PROLOG: This specifies the Prolog run-time system under
+      which the version of Aquarius Prolog on the engine will be run.
+      This can be AQUARIUS, for a stand-alone version, or QUINTUS2 or
+      QUINTUS3, for version 2.X or 3.X, respectively, of Quintus Prolog.
+
+    - AQ_TARGET_PROC and AQ_TARGET_OS: These specify the processor and
+      operating system (platform) of the target.  For example, set
+      AQ_TARGET_PROC to SPARC and AQ_TARGET_OS to SUNOS for the Sun 4.
+
+    - AQ_TARGET_VERSION: This specifies what "version" of Aquarius is being
+      built for the target.  This can be "preliminary", "installed", or
+      the name of some custom version.
+
+    - AQ_TARGET_PROLOG: This specifies the Prolog run-time system under
+      which the version of Aquarius Prolog being built for the target will
+      be run.  This can be AQUARIUS, for a stand-alone version, or QUINTUS2 or
+      QUINTUS3, for bootstrapping with version 2.X or 3.X, respectively, of
+      Quintus Prolog.
+
+Although these makefiles can be used directly, many of the common maintenance
+tasks have been automated, with the 'aqmaint' script, found in the Aquarius
+root directory.  This script will prompt for, then perform, a maintenance task.
+The possible tasks are:
+
+    s - Set the Aquarius environment variables.  This must be done
+        in order to specify information about the engine and target.
+
+    e - Build Aquarius, hosted on the current engine, generating code
+        for the current target.  If the target is the same as the engine,
+        a complete native system is built.  Otherwise, it builds a cross-
+        compiling system and generates the assembly code files for the
+        run-time library.  To bootstrap Aquarius, perform this task with
+        both the engine and target prologs set to QUINTUS2 or QUINTUS3.
+
+    t - Build Aquarius, hosted on the current target, generating code
+        for the current target.  Since this assumes the engine is
+        different from the target (otherwise, you would have performed
+        the previous task), this can only go as far as generating assembly
+        files.
+
+    l - Build Aquarius libraries for the current target.  This is used
+        after task "e", when the target is different from the engine,
+        in order to finish building the run-time libraries.  The target
+        and the engine must be the same.
+
+    r - Release the current test version of Aquarius for the current target.
+        This moves the appropriate files from the directory given by
+        AQ_TARGET_VERSION (e.g., preliminary) into the release directory.
+        This is done after that version is tested.  The Aquarius developers
+        use this for configuration management; end-users may use it if they
+        wish.
+
+    i - Install the current test version of Aquarius for the current target.
+        This moves the appropriate files from the directory given by
+        AQ_TARGET_VERSION (e.g., preliminary) into the install directory.
+        This is done after that version is tested.  End users may use this
+        to install their changes.
+
+    f - Install Aquarius from the released version.  This moves the
+	appropriate files from the release directory into the install
+	directory.
+
+    c - Make the source files current, with respect to the RCS versions.
+
+Following are some example situations, showing how to use the aqmaint script,
+and the aqsetenv script (for setting environment variables).
+
+1) Quintus-based Aquarius for the current engine
+------------------------------------------------
+
+To begin using Aquarius Prolog on a system to which it hasn't yet been ported
+(e.g., the HP 9000/700), it is necessary to have access to some other Prolog
+system, to bootstrap Aquarius.  Currently, version 3.X and 2.X of Quintus
+Prolog can be used for this purpose.  First, it is necessary to update the
+source code for Aquarius Prolog to support the new machine.  We will
+show an example of building a Quintus-based version of Aquarius for the
+Sun-4 (SPARC).  This is done with the following (or see Example.1.*):
+
+    /* log in to a Sun-4 machine with Quintus Prolog */
+    source <Aquarius root directory>/aqsetup
+    aqsetenv
+    2		/* Use Quintus version 2.X to build Aquarius */
+    preliminary	/* Use the preliminary version */
+    <return>	/* We are targetting for the current engine (Sun-4) */
+    2		/* running under Quintus 2.X */
+    <return>	/* We're building a preliminary version */
+    aqmaint e	/* Build Quintus-based Aquarius for the engine */
+
+    /* Now, you can test this version */
+
+    aqmaint i	/* Install the preliminary version */
+
+2) Quintus-based Aquarius where target and engine are different
+---------------------------------------------------------------
+
+Another common desire is building Aquarius under Quintus to run on one
+machine, but compile code for another machine.  This can be used to port
+Aquarius to a machine that has neither Quintus nor Aquarius Prolog.  We will
+show an example where the engine is the Sun-4 and the target is the
+HP 9000/400.  This is done with the following (or see Example.2.*):
+
+    /* log in to a Sun-4 machine with Quintus Prolog */
+    source <Aquarius root directory>/aqsetup
+    aqsetenv
+    2		/* Use Quintus version 2.X to build Aquarius */
+    preliminary	/* Use the preliminary version */
+    3		/* We are targetting for the HP 9000/400 */
+    2		/* running under Quintus 2.X */
+    <return>	/* We're building a preliminary version */
+    aqmaint e	/* Build Quintus-based Aquarius for the engine */
+
+    /* log in to an HP 9000/400 */
+    source <Aquarius root directory>/aqsetup
+    aqsetenv
+    <return>	/* Now we'll use Aquarius directly */
+    preliminary /* We're still using the preliminary version */
+    <return>	/* We are using the current engine (HP 9000/400) */
+    <return>	/* We are generating Aquarius */
+    <return>	/* We're building a preliminary version */
+    aqmaint l	/* Finish building the runtime (libraries) on the DECstation */
+
+    /* Now, you can test this version */
+
+    /* And, back to the Sun-4 */
+    source <Aquarius root directory>/aqsetup
+    aqmaint i	/* Install the preliminary version */
+
+3) Stand-alone Aquarius for the current engine
+----------------------------------------------
+
+Once we have a Quintus-based version of Aquarius (from example 1), we can use
+this to build a stand-alone version.  We will show an example of building
+stand-alone Aquarius for the Sun-4 (SPARC), on the same machine on which we
+did example 1.  This is done with the following:
+
+    /* log in to the Sun-4 machine from example 1 */
+    source <Aquarius root directory>/aqsetup
+    aqsetenv
+    2		/* Use Quintus version 2.X to build Aquarius */
+    <return>	/* Use the installed version */
+    <return>	/* We are targetting for the current engine (Sun-4) */
+    <return>	/* running stand-alone */
+    <return>	/* We're building a preliminary version */
+    aqmaint e	/* Build stand-alone Aquarius for the engine */
+
+    /* Now, you can test this version */
+
+    aqmaint i	/* Install the preliminary version */
+
+4) Stand-alone Aquarius where target and engine are different
+-------------------------------------------------------------
+
+Next, we will build a stand-alone version of Aquarius to run on one
+machine, but generate code for another.  To do this, we first need a
+version of Aquarius for the engine (from either example 1 or example
+3).  We will assume we are using the result of example 1 on the Sun-4
+to generate a stand-alone version of Aquarius which generates code for
+the HP 9000/400.  This is done with the following (or see
+Example.4.*):
+
+    /* log in to the Sun-4 machine from example 1 */
+    source <Aquarius root directory>/aqsetup
+    aqsetenv
+    2		/* Use Quintus version 2.X to build Aquarius */
+    <return>	/* Use the installed version */
+    3		/* We are targetting for the HP 9000/400 */
+    <return>	/* running stand-alone */
+    <return>	/* We're building a preliminary version */
+    aqmaint e	/* Build stand-alone Aquarius for the engine */
+
+    /* log in to an HP 9000/400 */
+    source <Aquarius root directory>/aqsetup
+    aqsetenv
+    <return>	/* Now we'll use Aquarius directly */
+    preliminary /* We're still using the preliminary version */
+    <return>	/* We are using the current engine (HP 9000/400) */
+    <return>	/* We are generating Aquarius */
+    <return>	/* We're building a preliminary version */
+    aqmaint l	/* Finish building the runtime (libraries) on the HP */
+
+    /* Now, you can test this version */
+
+    /* And, back to the Sun-4 */
+    source <Aquarius root directory>/aqsetup
+    aqmaint i	/* Install the preliminary version */
+
+5) Stand-alone Aquarius for a different target than the engine
+--------------------------------------------------------------
+
+Last, we will build a stand-alone version of Aquarius to run on some
+machine from a different machine.  After example 2 or 4, we can
+compile programs on one machine to run on a different machine, but we
+still can't compile them on that machine.  This example will allow us
+to do that.  We will do this for an HP 9000/400, using the results of
+example 2.  This is done with the following (or see Example.5.*):
+
+    /* log in to the Sun-4 machine from example 2 */
+    source <Aquarius root directory>/aqsetup
+    aqsetenv
+    2		/* Use Quintus version 2.X to build Aquarius */
+    <return>	/* Use the installed version */
+    3		/* We are targetting for the HP 9000/400 */
+    <return>	/* running stand-alone */
+    <return>	/* We're building a preliminary version */
+    aqmaint t	/* Build stand-alone Aquarius for the target */
+
+    /* log in to a DECstation */
+    source <Aquarius root directory>/aqsetup
+    aqsetenv
+    <return>	/* Now we'll use Aquarius directly */
+    <return>	/* Use the installed version */
+    <return>	/* We are using the current engine (HP 9000/400) */
+    <return>	/* We are generating Aquarius */
+    <return>	/* We're building a preliminary version */
+    aqmaint l	/* Finish building the runtime (libraries) on the HP */
+    aqmaint e	/* Finish building the compile-time tools */
+
+    /* Now, you can test this version */
+
+    /* And, now install it */
+    aqmaint i	/* Install the preliminary version */
+
+
+MAJOR COMPONENTS
+----------------
+
+The following subsections summarize functions and structures of major
+components of Aquarius Prolog.  More detail may be found in the
+Implementation Notes, in the Documentation directory, and in the notes
+subdirectories of the major component directories.
+
+apc
+---
+
+apc, the Aquarius Prolog compilation script, is a C-shell script that
+invokes the compiler, back-end, assembler and linker to produce an
+executable file from Prolog source files.  It also is able to start or
+stop with files in several formats intermediate between Prolog and
+executable and to create libraries as well as stand-alone programs.
+Its capabilities are described and exemplified at length in the user
+manual, as it constitutes the main user interface to Aquarius Prolog.
+If it is run with no arguments, it will describe its usage.
+
+A separate version of apc for each platform is generated from the
+source file apc/sources/misc/apc.cpp using the C preprocessor.  As
+described in the user manual, apc generally splits large assembly code
+files into pieces before assembling them, to reduce assembly time by
+reducing paging and to evade large-file bugs in some assemblers and/or
+linkers.  This is done by a C program, split_input.
+
+compiler
+--------
+
+The compiler transforms Prolog into BAM code.  Briefly, the BAM could
+be said to consist approximately of WAM data structures, i.e., a heap
+of variables and compound terms, a stack of environments and choice
+points, a trail of bound variables etc., with a finer-grained set of
+operations on them.  This is not wholly accurate, but it conveys the
+spirit of the BAM.  The compiler incorporates numerous optimization
+techniques, many of which are not possible with the coarser-grained
+WAM instruction set.  Much of the effectiveness of these depends on a
+global dataflow analysis that determines information about arguments
+with which predicates are called and with which they exit.
+
+Compiler directives and options likely to be of general interest are
+described in the user manual.  Ordinarily, the compiler is run using
+the compilation script (apc), not accessed directly.
+
+back-end
+--------
+
+The back-end transforms BAM code into target assembly code.  A
+different back-end exists for each platform.  Again, this is run using
+the compilation script (apc), not accessed directly.
+
+library
+-------
+
+The library defines the extensive library of builtin predicates,
+providing support for such things as input/output, term manipulation,
+sorting, manipulating the Prolog database, etc.  The library is
+written mainly in Prolog, with some parts written in BAM or target
+assembly code for efficiency and some parts written in target assembly
+and C in order to interface with C and the operating system.
+
+manager
+-------
+
+The manager performs various management operations for the executing
+Prolog program, mainly having to do with memory management.  It is
+written primarily in C, with a small part written in target assembly
+code.  It initializes the Prolog environment (memory sections, etc.),
+provides an interface to the operating system for such things as I/O,
+and manages the various Prolog memory sections (as described in the
+implementation notes).
+
+top-level
+---------
+
+The top-level is a simple Prolog program which provides an interpretive
+execution environment for Aquarius Prolog.
+
+preprocessor
+------------
+
+The preprocessor is a Prolog preprocessor which extends the idea of
+definite clause grammars (DCGs) to include multiple hidden
+accumulators, with selectable accumulation functions, and hidden
+passed arguments.  This is used in the source code of the other
+components to aid in readability and maintainability.  This
+preprocessor, the EDCG (Extended Definite Clause Grammar) preprocessor
+is described in Peter Van Roy's dissertation.
+
+
+KNOWN PROBLEMS AND DEFICIENCIES
+-------------------------------
+
+Within the directory for each component, there is a notes directory,
+containing a file, BUGS, in which outstanding problems and suggestions
+for future improvements are documented.
+
+Currently, there are no known serious problems.  There are two main
+deficiencies, however.  Aquarius Prolog does not have a debugger.
+Also, it has no mechanism for creating a "saved state" of consulted
+code, like many Prolog systems do.
+
+
+QUESTIONS, COMMENTS AND BUG REPORTS
+-----------------------------------
+
+Please send all questions, comments, and bug reports to:
+
+    aquarius@acal-server.usc.edu
+
+Keep in mind, however, that Aquarius Prolog is a research tool, developed
+and maintained on a tight budget.
+
+ACKNOWLEDGEMENTS
+----------------
+
+Code for some built-in predicates of Aquarius Prolog derives from public domain
+code for the same predicates by Alan Mycroft, Richard A. O'Keefe, and David
+H. D. Warren.  We appreciate their making this code available to the logic
+programming community.  Also, we thank Michael Schroeder for contributing his
+implementation of malloc.

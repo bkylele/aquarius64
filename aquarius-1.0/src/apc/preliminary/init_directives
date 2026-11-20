@@ -1,0 +1,8 @@
+/*
+ * apc/sources/directives/init_directives is part of Aquarius Prolog.
+ *
+ * Copyright (C) 1992 Ralph Clarke Haygood.
+ */
+
+:- init_directive(op/3).
+:- init_directive(prolog_flag/3).

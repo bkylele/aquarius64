@@ -1,0 +1,143 @@
+.so initialize.troff
+.bp
+.h1 "14." "The Internal Database"
+.lP
+The internal database associates an ordered list of terms with each
+integer and nonnumeric principal functor, which constitutes the key
+under which the terms are recorded.  The built-in predicates that
+insert and inspect records include a key among their arguments.  Any
+Prolog term other than a float may be given as such an argument, but
+if a compound term is given, only its principal functor is
+significant; \fHfoo(0)\f(NR and \fHfoo(1)\f(NR designate the same
+key.  There is 
+no restriction on the terms that may be recorded under a key.
+.lP
+Note that various Aquarius Prolog built-in predicates use the internal
+database for their own purposes.  The keys they use
+are of the form \fH'$ \|...'\f(NR.  To avoid chaos, programs
+should avoid such keys. 
+.lP
+The internal database operates by linear search through the terms
+under a key; there is no indexing or other search acceleration
+mechanism.  This makes insertion faster but access slower for the
+internal database than for the clause database, which has first
+argument indexing.  For an application that needs to insert items
+into a database and then refer to them often, the clause database may
+be preferable, even if the items are not to be executed as dynamic
+predicates;
+.tm index('dynamic predicates',\n%).
+see chapter 13.
+.h2 "14-1." "\f(HBrecorda(\|\f[HBI]\h'-.3'+Key\f(HB, \f[HBI]?Term\f(HB, \f[HBI]-Ref\f(HB\|)\f(NR"
+.lP
+\fHrecorda(\|\f(HO\h'-.3'Key\fH, \f(HOTerm\fH, \f(HORef\fH\|)\f(NR
+adds \f(HOTerm\f(NR to the record database as the first 
+term under \f(HOKey\f(NR and returns a database reference to the newly-recorded
+term in \f(HORef\f(NR.  If \f(HOKey\f(NR is a compound term, only its
+principal functor 
+is significant.
+.lP
+If \f(HOKey\f(NR is not instantiated, an instantiation fault occurs.
+If \f(HOKey\f(NR is 
+instantiated to something other than an integer, atom or compound term
+or if \f(HORef\f(NR is instantiated to something other than a legal database
+reference, a type failure occurs.
+.h2 "14-2." "\f(HBrecordz(\|\f[HBI]\h'-.3'+Key\f(HB, \f[HBI]?Term\f(HB, \f[HBI]-Ref\f(HB\|)\f(NR"
+.lP
+\fHrecordz(\|\f(HO\h'-.3'Key\fH, \f(HOTerm\fH, \f(HORef\fH\|)\f(NR
+adds \f(HOTerm\f(NR to the record database as the last 
+term under \f(HOKey\f(NR and returns a database reference to the newly-recorded
+term in \f(HORef\f(NR.  If \f(HOKey\f(NR is a compound term, only its
+principal functor 
+is significant.
+.lP
+A newly-recorded term is not seen by goals that
+search the database (nondeterminate \fHrecorded/3\f(NR goals) and that were
+called before the \fHrecordz/3\f(NR goal.
+.lP
+If \f(HOKey\f(NR is not instantiated, an instantiation fault occurs.
+If \f(HOKey\f(NR is 
+instantiated to something other than an integer, atom or compound term
+or if \f(HORef\f(NR is instantiated to something other than a legal database
+reference, a type failure occurs.
+.br      \" by-hand format fix
+.sv -1.5 \" "
+.h2 "14-3." "\f(HBrecorded(\|\f[HBI]\h'-.3'?Key\f(HB, \f[HBI]?Term\f(HB, \f[HBI]?Ref\f(HB\|)\f(NR"
+.lP
+\fHrecorded(\|\f(HO\h'-.3'Key\fH, \f(HOTerm\fH, \f(HORef\fH\|)\f(NR
+searches the record database for a record 
+under \f(HOKey\f(NR whose term unifies with \f(HOTerm\f(NR and whose
+database reference 
+unifies with \f(HORef\f(NR.  If \f(HORef\f(NR is instantiated,
+\f(HOKey\f(NR and \f(HOTerm\f(NR are unified 
+with the key and term associated with \f(HORef\f(NR.  Otherwise,
+\f(HOTerm\f(NR is unified 
+successively with each term recorded under \f(HOKey\f(NR until a match is found
+or no more records remain.  Backtracking continues the search.  If
+\f(HOKey\f(NR
+is a compound term, only its principal functor is significant.
+.lP
+If both \f(HOKey\f(NR and \f(HORef\f(NR are not instantiated, an
+instantiation fault 
+occurs.  If \f(HOKey\f(NR is instantiated to something other than an integer,
+atom or compound term or if \f(HORef\f(NR is instantiated to something other
+than a legal database reference, a type failure occurs.
+.br      \" by-hand format fix
+.sv -1.5 \" "
+.h2 "14-4." "\f(HBcurrent_key(\|\f[HBI]\h'-.3'?KeyName\f(HB, \f[HBI]?KeyTerm\f(HB)\f(NR"
+.lP
+\fHcurrent_key(\|\f(HO\h'-.3'KeyName\fH, \f(HOKeyTerm\fH)\f(NR
+succeeds when \f(HOKeyTerm\f(NR unifies with a key 
+under which at least one record is currently recorded and whose
+principal functor name unifies with \f(HOKeyName\f(NR.  If
+\f(HOKeyTerm\f(NR is a compound term, only its 
+principal functor is significant.  If \f(HOKeyTerm\f(NR is not instantiated,
+backtracking generates every possible solution.  For example:
+.lP
+.nf
+\fC| ?- recorda(foo, a, _).
+
+yes
+| ?- recorda(foo(_), b, _).
+
+yes
+| ?- recorda(0, c, _).
+
+yes
+| ?- recorda([_], d, _).
+
+yes
+| ?- current_key(foo, KeyTerm).
+
+KeyTerm = foo ;
+
+KeyTerm = foo(_87) ;
+
+no
+| ?- current_key(KeyName, KeyTerm).
+
+KeyName = 0,
+KeyTerm = 0 ;
+
+KeyName = '.',
+KeyTerm = [_98|_99] ;
+
+KeyName = foo,
+KeyTerm = foo ;
+
+KeyName = foo,
+KeyTerm = foo(_99) ;
+
+no
+| ?-\f(NR
+.fi
+.lP
+Note that a nondeterminate
+\fHcurrent_key/2\f(NR goal generates solutions in arbitrary order and sees
+changes to the record database immediately.
+.lP
+If \f(HOKeyName\f(NR is instantiated to something other than an atomic term or
+if \f(HOKeyTerm\f(NR is instantiated to something other than an
+integer, atom or 
+compound term, a type failure occurs.
+.bp \" by-hand format fix
+\&

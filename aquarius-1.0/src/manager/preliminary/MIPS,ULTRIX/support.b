@@ -1,0 +1,376 @@
+:- intermediate_input.
+simple_procedure(general_unify).
+	beq(t(0), t(1), general_unify_match).
+	and(t(2), t(0), 3).
+	beq(t(2), tag(tstr), general_unify_str).
+	bne(t(2), tag(tlst), fail).
+label(general_unify_lst).
+	and(t(2),t(1),3).
+	bne(t(2),tag(tlst),fail).
+	noreorder.
+	bltu(b,e,1/f).
+	move(t(2),e).
+	reorder.
+	move(e,b).
+label(1).
+	sw(t(2),e+word(2)).
+	sw(cp,e+word(3)).
+	addu(e,word(4)).
+	sw(t(0),&(p(0))).
+	sw(t(1),&(p(1))).
+	lw(t(0),t(0)-tlst).
+label(2).
+	and(t(2),t(0),3).
+	bne(t(2),tag(tvar),3/f).
+	lw(t(2),t(0)-tvar).
+	noreorder.
+	bne(t(2),t(0),2/b).
+	move(t(0),t(2)).
+	reorder.
+label(3).
+	lw(t(1),t(1)-tlst).
+label(4).
+	and(t(2),t(1),3).
+	bne(t(2),tag(tvar),5/f).
+	lw(t(2),t(1)-tvar).
+	noreorder.
+	bne(t(2),t(1),4/b).
+	move(t(1),t(2)).
+	reorder.
+label(5).
+	jal(arg_general_unify).
+	lw(t(0),&(p(0))).
+	lw(t(0),t(0)+(word(1)-tlst)).
+label(6).
+	and(t(2),t(0),3).
+	bne(t(2),tag(tvar),7/f).
+	lw(t(2),t(0)-tvar).
+	noreorder.
+	bne(t(2),t(0),6/b).
+	move(t(0),t(2)).
+	reorder.
+label(7).
+	lw(t(1),&(p(1))).
+	lw(t(1),t(1)+(word(1)-tlst)).
+label(8).
+	and(t(2),t(1),3).
+	bne(t(2),tag(tvar),9/f).
+	lw(t(2),t(1)-tvar).
+	noreorder.
+	bne(t(2),t(1),8/b).
+	move(t(1),t(2)).
+	reorder.
+label(9).
+	jal(arg_general_unify).
+	lw(cp,e-word(1)).
+	lw(e,e-word(2)).
+label(general_unify_match).
+	j(tcp).
+label(general_unify_str).
+	and(t(2),t(1),3).
+	bne(t(2),tag(tstr),fail).
+	noreorder.
+	bltu(b,e,1/f).
+	move(t(2),e).
+	reorder.
+	move(e,b).
+label(1).
+	sw(t(2),e+word(3)).
+	sw(cp,e+word(4)).
+	addu(e,word(5)).
+	sw(t(0),&(p(0))).
+	sw(t(1),&(p(1))).
+	lw(t(0),t(0)-tstr).
+	lw(t(1),t(1)-tstr).
+	bne(t(0),t(1),fail).
+	and(t(2),t(0),4080).
+	srl(t(2),2).
+label(2).
+	sw(t(2),&(p(2))).
+	lw(t(0),&(p(0))).
+	addu(t(0),t(2)).
+	lw(t(0),t(0)-tstr).
+label(3).
+	and(t(2),t(0),3).
+	bne(t(2),tag(tvar),4/f).
+	lw(t(2),t(0)-tvar).
+	noreorder.
+	bne(t(2),t(0),3/b).
+	move(t(0),t(2)).
+	reorder.
+label(4).
+	lw(t(2),&(p(2))).
+	lw(t(1),&(p(1))).
+	addu(t(1),t(2)).
+	lw(t(1),t(1)-tstr).
+label(5).
+	and(t(2),t(1),3).
+	bne(t(2),tag(tvar),6/f).
+	lw(t(2),t(1)-tvar).
+	noreorder.
+	bne(t(2),t(1),5/b).
+	move(t(1),t(2)).
+	reorder.
+label(6).
+	jal(arg_general_unify).
+	lw(t(2),&(p(2))).
+	subu(t(2),word(1)).
+	bne(t(2),0,2/b).
+	lw(cp,e-word(1)).
+	lw(e,e-word(2)).
+	j(tcp).
+procedure(arg_general_unify).
+	beq(t(0), t(1), arg_general_unify_match).
+	and(t(2),t(0),3).
+	beq(t(2),tag(tstr),arg_general_unify_str).
+	beq(t(2),tag(tlst),arg_general_unify_lst).
+	beq(t(2),tag(tvar),arg_general_unify_var).
+	and(t(2),t(1),3).
+	bne(t(2),tag(tvar),fail).
+label(arg_general_unify_nonvar_var).
+	sw(t(0),t(1)-tvar).
+	bgeu(t(1),hb,1/f).
+	sw(t(1),tr+word(0)).
+	sw(t(1),tr+word(1)).
+	addu(tr,word(2)).
+label(1).
+label(arg_general_unify_match).
+	j(cp).
+label(arg_general_unify_str).
+	and(t(2),t(1),3).
+	beq(t(2),tag(tvar),arg_general_unify_nonvar_var).
+	bne(t(2),tag(tstr),fail).
+	noreorder.
+	bltu(b,e,1/f).
+	move(t(2),e).
+	reorder.
+	move(e,b).
+label(1).
+	sw(t(2),e+word(3)).
+	sw(cp,e+word(4)).
+	addu(e,word(5)).
+	sw(t(0),&(p(0))).
+	sw(t(1),&(p(1))).
+	lw(t(0),t(0)-tstr).
+	lw(t(1),t(1)-tstr).
+	bne(t(0),t(1),fail).
+	and(t(2),t(0),4080).
+	srl(t(2),2).
+label(2).
+	sw(t(2),&(p(2))).
+	lw(t(0),&(p(0))).
+	addu(t(0),t(2)).
+	lw(t(0),t(0)-tstr).
+label(3).
+	and(t(2),t(0),3).
+	bne(t(2),tag(tvar),4/f).
+	lw(t(2),t(0)-tvar).
+	noreorder.
+	bne(t(2),t(0),3/b).
+	move(t(0),t(2)).
+	reorder.
+label(4).
+	lw(t(2),&(p(2))).
+	lw(t(1),&(p(1))).
+	addu(t(1),t(2)).
+	lw(t(1),t(1)-tstr).
+label(5).
+	and(t(2),t(1),3).
+	bne(t(2),tag(tvar),6/f).
+	lw(t(2),t(1)-tvar).
+	noreorder.
+	bne(t(2),t(1),5/b).
+	move(t(1),t(2)).
+	reorder.
+label(6).
+	jal(arg_general_unify).
+	lw(t(2),&(p(2))).
+	subu(t(2),word(1)).
+	bne(t(2),0,2/b).
+	lw(cp,e-word(1)).
+	lw(e,e-word(2)).
+	j(cp).
+label(arg_general_unify_lst).
+	and(t(2),t(1),3).
+	beq(t(2),tag(tvar),arg_general_unify_nonvar_var).
+	bne(t(2),tag(tlst),fail).
+	noreorder.
+	bltu(b,e,1/f).
+	move(t(2),e).
+	reorder.
+	move(e,b).
+label(1).
+	sw(t(2),e+word(2)).
+	sw(cp,e+word(3)).
+	addu(e,word(4)).
+	sw(t(0),&(p(0))).
+	sw(t(1),&(p(1))).
+	lw(t(0),t(0)-tlst).
+label(2).
+	and(t(2),t(0),3).
+	bne(t(2),tag(tvar),3/f).
+	lw(t(2),t(0)-tvar).
+	noreorder.
+	bne(t(2),t(0),2/b).
+	move(t(0),t(2)).
+	reorder.
+label(3).
+	lw(t(1),t(1)-tlst).
+label(4).
+	and(t(2),t(1),3).
+	bne(t(2),tag(tvar),5/f).
+	lw(t(2),t(1)-tvar).
+	noreorder.
+	bne(t(2),t(1),4/b).
+	move(t(1),t(2)).
+	reorder.
+label(5).
+	jal(arg_general_unify).
+	lw(t(0),&(p(0))).
+	lw(t(0),t(0)+(word(1)-tlst)).
+label(6).
+	and(t(2),t(0),3).
+	bne(t(2),tag(tvar),7/f).
+	lw(t(2),t(0)-tvar).
+	noreorder.
+	bne(t(2),t(0),6/b).
+	move(t(0),t(2)).
+	reorder.
+label(7).
+	lw(t(1),&(p(1))).
+	lw(t(1),t(1)+(word(1)-tlst)).
+label(8).
+	and(t(2),t(1),3).
+	bne(t(2),tag(tvar),9/f).
+	lw(t(2),t(1)-tvar).
+	noreorder.
+	bne(t(2),t(1),8/b).
+	move(t(1),t(2)).
+	reorder.
+label(9).
+	jal(arg_general_unify).
+	lw(cp,e-word(1)).
+	lw(e,e-word(2)).
+	j(cp).
+label(arg_general_unify_var).
+	and(t(2),t(1),3).
+	bne(t(2),tag(tvar),arg_general_unify_var_nonvar).
+	bgeu(t(0),t(1),2/f).
+	sw(t(0),t(1)-tvar).
+	bgeu(t(1),hb,1/f).
+	sw(t(1),tr+word(0)).
+	sw(t(1),tr+word(1)).
+	addu(tr,word(2)).
+label(1).
+	j(cp).
+label(2).
+	sw(t(1),t(0)-tvar).
+	bgeu(t(0),hb,3/f).
+	sw(t(0),tr+word(0)).
+	sw(t(0),tr+word(1)).
+	addu(tr,word(2)).
+label(3).
+	j(cp).
+label(arg_general_unify_var_nonvar).
+	sw(t(1),t(0)-tvar).
+	bgeu(t(0),hb,1/f).
+	sw(t(0),tr+word(0)).
+	sw(t(0),tr+word(1)).
+	addu(tr,word(2)).
+label(1).
+	j(cp).
+:- intermediate_input.
+procedure(fail).
+	noreorder.
+	lw(t(0),b-word(5)).
+	lw(e,b-word(4)). % Restore the program state
+	beq(tr,t(0),2/f).		% Anything to detrail?
+	lw(cp,b-word(3)). % No, restore state and go on
+label(1).				% Yes, so let's do it
+	lw(t(1),tr-word(1)).		% Get the trailed addr (value for 1)
+	lw(t(2),tr-word(2)).		% Get the trailed address (for 1)
+	subu(tr,word(2)).		% Update the trail pointer
+	bne(tr,t(0),1/b).		% Continue as long as stuff to detrail
+	sw(t(1),t(2)-tvar).		% But first, restore the value
+label(2).
+	lw(t(2),b-word(1)).
+	lw(sda_queue_next,b-word(7)).
+	j(t(2)).
+	move(h,hb).
+	reorder.
+:- intermediate_input.
+simple_procedure(probe_hash_table).
+	noreorder.
+	noat.
+	addu(t(2), tcp, word(1)).
+	addu(t(1), t(2)).
+	lw(tcp,tcp+word(0)).
+	lw(t(2),t(1)+word(0)).
+label(1).
+	lw(at,t(1)+word(1)).
+	beq(t(2),t(0),2/f).		% if key match...1
+	addu(t(1),word(2)).
+	bne(t(2),0,1/b).		% if key null...2
+	lw(t(2),t(1)+word(0)).
+	j(tcp).				% 2...probe fails
+	nop.
+label(2).
+	j(at).				% 1...probe succeeds
+	nop.
+	at.
+	reorder.
+:- intermediate_input.
+simple_procedure(handle_overflows).
+	sw(hb,&(hb)).
+	sw(h,&(h)).
+	sw(sda_queue_next,&(sda_queue_next)).
+	sw(tr,&(tr)).
+	sw(e,&(e)).
+	sw(b,&(b)).
+	call_c(handleOverflows,[t(0)]).
+	lw(hb,&(hb)).
+	lw(h,&(h)).
+	lw(sda_queue_next,&(sda_queue_next)).
+	lw(tr,&(tr)).
+	lw(e,&(e)).
+	lw(b,&(b)).
+	j(tcp).
+:- intermediate_input.
+simple_procedure(trace_procedure).
+	sw(hb,&(hb)).
+	sw(h,&(h)).
+	sw(sda_queue_next,&(sda_queue_next)).
+	sw(tr,&(tr)).
+	sw(e,&(e)).
+	sw(b,&(b)).
+	call_c(traceProcedure,[t(0)]).
+	lw(hb,&(hb)).
+	lw(h,&(h)).
+	lw(sda_queue_next,&(sda_queue_next)).
+	lw(tr,&(tr)).
+	lw(e,&(e)).
+	lw(b,&(b)).
+	j(tcp).
+:- intermediate_input.
+simple_procedure(single_to_29).
+	noreorder.
+	and(t(1),t(0),4).
+	bne(t(1),0,1/f).		% bit 2 set?
+	and(t(1),t(0),3).
+	srl(t(0),3).
+	j(tcp).
+	sll(t(0),3).
+label(1).				% bit 2 set
+	bne(t(1),0,2/f).		% bit 0 set or bit 1 set?
+	srl(t(0),3).
+	and(t(1),t(0),1).
+	bne(t(1),0,3/f).		% bit 3 set?
+	sll(t(0),3).
+	j(tcp).
+	nop.
+label(2).				% round up
+	sll(t(0),3).
+label(3).
+	j(tcp).
+	addu(t(0),8).
+	reorder.

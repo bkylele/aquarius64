@@ -1,0 +1,34 @@
+head     1.1;
+branch   ;
+access   rhaygood tgetzing;
+symbols  ;
+locks    ; strict;
+comment  @# @;
+
+
+1.1
+date     93.02.12.13.02.20;  author tgetzing;  state Exp;
+branches ;
+next     ;
+
+
+desc
+@These directives precede any code given to the compiler.
+@
+
+
+
+1.1
+log
+@Initial revision
+@
+text
+@/*
+ * apc/sources/directives/init_directives is part of Aquarius Prolog.
+ *
+ * Copyright (C) 1992 Ralph Clarke Haygood.
+ */
+
+:- init_directive(op/3).
+:- init_directive(prolog_flag/3).
+@

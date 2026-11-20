@@ -1,0 +1,61 @@
+Peter and Ralph,
+    I've been rerunning the tests on the SPARC.  This is the first time I've
+checked the results of the files written by the large tests, in addition to
+the standard output.  Test_lg_001 (VLSI-BAM Diagnostic Generator by Peter
+Van Roy) and test_lg_002 (PLM compiler) show differences.  I don't know where
+the differences are coming from in test 2, yet.  In test 1, I believe it's
+because of integer overflow.  I have taken the random number generator and
+made it test_sm_155.  The code is:
+
+% This program tests integer overflow.
+
+main :-
+	r_init,
+	pick_ran(20).
+
+pick_ran(0) :- !.
+pick_ran(I) :-
+	ran(N),
+	write(N), nl,
+	I1 is I - 1,
+	pick_ran(I1).
+
+% For Quintus only:
+:- dynamic(r_seed/1).
+
+% Initialize random number generation:
+r_init :-
+	abolish(r_seed, 1),
+	assert(r_seed(2)).
+
+ran(N) :-
+	retract(r_seed(Seed)),
+	N is (Seed*601+66390) mod 314159,
+	assert(r_seed(N)).
+
+The results are as follows:
+
+Quintus	 Aquarius
+67592	 67592
+162671	 162671
+128212	 128212
+152847	 152847
+193009	 193009
+140128	 140128
+88706	 88706
+285825	 285825
+2242	 -141428
+157196	 -108908
+293486	 -42246
+208277	 -190736
+205585	 -212070
+158488	 -153285
+127501	 -9308
+39695	 -187015
+47001	 -174862
+39681	 -96566
+38587	 -164520
+9411	 -164204
+
+Since the code is doing weird things, I suppose this is to be expected,
+but I 

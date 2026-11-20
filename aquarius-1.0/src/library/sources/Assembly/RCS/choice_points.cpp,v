@@ -1,0 +1,221 @@
+head     1.4;
+branch   ;
+access   rhaygood;
+symbols  ;
+locks    ; strict;
+comment  @@;
+
+
+1.4
+date     93.02.23.16.54.26;  author crago;  state Exp;
+branches ;
+next     1.3;
+
+1.3
+date     93.02.22.21.42.54;  author crago;  state Exp;
+branches ;
+next     1.2;
+
+1.2
+date     93.02.20.15.13.51;  author tgetzing;  state Exp;
+branches ;
+next     1.1;
+
+1.1
+date     93.02.19.16.29.01;  author obenland;  state Exp;
+branches ;
+next     ;
+
+
+desc
+@@
+
+
+1.4
+log
+@Put instructions back in original order.  Assembler will take care of 
+delay slots.
+@
+text
+@/*
+ * library/sources/Assembly/choice_points.cpp is part of Aquarius Prolog.
+ *
+ * Copyright (C) 1992-3 Ralph Clarke Haygood, Thomas W. Getzinger.
+ */
+
+#include "config.h"
+#include "memory.h"
+
+% This file defines some low-level routines for manipulating choicepoints.
+% These routines should really be implemented as BAM macros.  This will be
+% more efficient, and it will be transportable.
+
+#if SPARC
+:- intermediate_input.
+
+% '@@ get_choice_point'(-ChoicePoint)
+% :- mode('@@ get_choice_point'(A),uninit_reg(A),true,(ground(A),rderef(A)),y).
+simple_procedure('@@ get_choice_point'/1).
+	jmp(tcp+word(2)).
+	mov(b, r(0)).
+
+% '@@ get_retry_address'(+ChoicePoint, -RetryAddress)
+% :- mode('@@ get_retry_address'(A,B),uninit_reg(B),(ground(A),rderef(A)),
+%	  (ground(B),rderef(B)),y).
+simple_procedure('@@ get_retry_address'/2).
+	jmp(tcp+word(2)).
+	ld([r(0)-word(CHOICE_POINT_RETRY_ADDRESS_OFFSET)], r(1)).
+#endif
+
+#if MC68020
+:- intermediate_input.
+
+% '@@ get_choice_point'(-ChoicePoint)
+% :- mode('@@ get_choice_point'(A),uninit_reg(A),true,(ground(A),rderef(A)),y).
+simple_procedure('@@ get_choice_point'/1).
+	movl(b,r(0)).
+	jmp([tcp]).
+
+% '@@ get_retry_address'(+ChoicePoint, -RetryAddress)
+% :- mode('@@ get_retry_address'(A,B),uninit_reg(B),(ground(A),rderef(A)),
+%	  (ground(B),rderef(B)),y).
+simple_procedure('@@ get_retry_address'/2).
+	movl([r(0)-word(CHOICE_POINT_RETRY_ADDRESS_OFFSET)],r(1)).
+	jmp([tcp]).
+#endif
+
+#if MIPS
+:- intermediate_input.
+
+% '@@ get_choice_point'(-ChoicePoint)
+% :- mode('@@ get_choice_point'(A),uninit_reg(A),true,(ground(A),rderef(A)),y).
+simple_procedure('@@ get_choice_point'/1).
+	move(r(0),b).
+	j(tcp).
+
+% '@@ get_retry_address'(+ChoicePoint, -RetryAddress)
+% :- mode('@@ get_retry_address'(A,B),uninit_reg(B),(ground(A),rderef(A)),
+%	  (ground(B),rderef(B)),y).
+simple_procedure('@@ get_retry_address'/2).
+	lw(r(1),r(0)-word(CHOICE_POINT_RETRY_ADDRESS_OFFSET)).
+	j(tcp).
+#endif
+
+#if PARISC
+:- intermediate_input.
+
+% '@@ get_choice_point'(-ChoicePoint)
+% :- mode('@@ get_choice_point'(A),uninit_reg(A),true,(ground(A),rderef(A)),y).
+simple_procedure('@@ get_choice_point'/1).
+	bv(tcp).
+	copy(b, r(0)).
+
+% '@@ get_retry_address'(+ChoicePoint, -RetryAddress)
+% :- mode('@@ get_retry_address'(A,B),uninit_reg(B),(ground(A),rderef(A)),
+%	  (ground(B),rderef(B)),y).
+simple_procedure('@@ get_retry_address'/2).
+	bv(tcp).
+	ldw([r(0)-word(CHOICE_POINT_RETRY_ADDRESS_OFFSET)],r(1)).
+#endif
+
+#if VLSI_BAM
+:- intermediate_input.
+
+% '@@ get_choice_point'(-ChoicePoint)
+% :- mode('@@ get_choice_point'(A),uninit_reg(A),true,(ground(A),rderef(A)),y).
+simple_procedure('@@ get_choice_point'/1).
+	mov(b, r(0)).
+	jmpr(tcp+word(2)).
+
+% '@@ get_retry_address'(+ChoicePoint, -RetryAddress)
+% :- mode('@@ get_retry_address'(A,B),uninit_reg(B),(ground(A),rderef(A)),
+%	  (ground(B),rderef(B)),y).
+simple_procedure('@@ get_retry_address'/2).
+	ld([r(0)-word(CHOICE_POINT_RETRY_ADDRESS_OFFSET)], r(1)).
+	jmpr(tcp+word(2)).
+
+#endif
+@
+
+
+1.3
+log
+@In SPARC code, changed offsets of 8 to word(2).
+In VLSI-BAM code, switched order of instructions (see comment) and
+added word() around offsets for clarity.
+@
+text
+@a84 4
+% Note: I switched the order of the instructions in these two procedures.
+% I think this is OK because the instruction following a jmpr is always
+% executed.  SPC -- 2/22/93
+
+d88 1
+a89 1
+	mov(b, r(0)).
+d95 1
+a96 1
+	ld([r(0)-word(CHOICE_POINT_RETRY_ADDRESS_OFFSET)], r(1)).
+@
+
+
+1.2
+log
+@Fixed typos.
+@
+text
+@d20 1
+a20 1
+	jmp(tcp+8).
+d27 1
+a27 1
+	jmp(tcp+8).
+d85 3
+a87 1
+% Note: this is a copy of the SPARC code
+d92 1
+a93 1
+	jmpr(tcp+2).
+d99 1
+a100 1
+	jmpr(tcp+2).
+a102 3
+
+
+
+@
+
+
+1.1
+log
+@Initial revision
+@
+text
+@d4 1
+a4 1
+ * Copyright (C) 1992 Ralph Clarke Haygood.
+a6 1
+#if SPARC
+d10 7
+d32 1
+a32 2
+#include "config.h"
+#include "memory.h"
+d49 1
+a49 2
+#include "config.h"
+#include "memory.h"
+d66 1
+a67 3
+#include "config.h"
+#include "memory.h"
+
+d83 1
+a83 3
+#include "config.h"
+#include "memory.h"
+/* Note: this is a copy of the SPARC code */
+d85 2
+a100 1
+
+@

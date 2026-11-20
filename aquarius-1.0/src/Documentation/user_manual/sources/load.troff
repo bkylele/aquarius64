@@ -1,0 +1,381 @@
+.so initialize.troff
+.bp
+.h1 "3." "Loading and Interpreting Prolog"
+.lP
+This chapter explains how to load and interpret programs in Aquarius
+Prolog, and it describes the Aquarius Prolog top-level, the context
+in which programs are loaded and interpreted most often.
+.br     \" by-hand format fix
+.sv 1.5 \" "
+.in \n($i
+.sz 16
+.sp 1.75
+\f(NB3-1.  \kx\f(HBconsult(\|\f[HBI]\h'-.3'+Files\f(HB), reconsult(\|\f[HBI]\h'-.3'+Files\f(HB),
+.br
+\h'|\nxu'[\f[HBI]+File\f(HB|\f[HBI]+Files\f(HB], ensure_loaded(\|\f[HBI]\h'-.3'+Files\f(HB)\f(NR
+.sp -.5
+.hl
+.sp -.9
+.(x
+3-1.  \f(HBconsult(\|\f[HBI]\h'-.3'+Files\f(HB)\f(NR, etc.
+.)x
+.lP
+Aquarius Prolog provides several built-in predicates for loading
+clauses from files at execution time.  Each file is loaded
+in one of two modes, consult or reconsult; the mode determines what
+happens to existing 
+clauses of predicates for which new clauses are encountered in the
+file.  In consult mode, the new clauses are appended to the existing
+clauses (as by \fHassertz/[1,2]\f(NR, section 13-3); in reconsult
+mode, the existing clauses
+are removed (as by \fHretractall/1\f(NR, section 13-6).
+\fHconsult/1\f(NR loads files in consult 
+mode, while \fHreconsult/1\f(NR loads files in reconsult mode; these two
+predicates are otherwise identical.  \fH'.'/2\f(NR and
+\fHensure_loaded/1\f(NR can
+load files in either mode, as explained below.
+.lP
+The argument \f(HOFiles\f(NR is either a file name or a list of file names,
+where a file name is one of
+.iP "\f(HOFileName\f(NR" 1.75i
+where \f(HOFileName\f(NR is an atom that is an absolute or relative
+file name;
+.iP "\fHlibrary(\f(HOLibraryName\fH)\f(NR" 1.75i
+where \f(HOLibraryName\f(NR is an
+atom that is a relative file name. 
+This file will be sought in the paths specified by the
+user-definable predicate \fHlibrary_directory/1\f(NR
+(section 3-2);
+.iP "\fHuser\f(NR" 1.75i
+where \fHuser\f(NR is considered the name of a
+pseudofile with which the standard input and output
+streams are permanently associated.
+.lP
+The standard input and output streams with which the pseudofile \fHuser\f(NR
+is associated are usually connected to the user's terminal.
+Under \fH'.'/2\f(NR and \fHensure_loaded/1\f(NR, each file specified by
+\f(HOFiles\f(NR is loaded in 
+consult mode unless the file name is preceded by
+\fH\(mi\f(NR, in which case the file is loaded in reconsult mode.
+.lP
+Thus:
+.bp \" by-hand format fix
+.iP "\(bu" .2i
+\fHconsult(\|\f(HO\h'-.3'Files\fH)\f(NR loads predicate clauses from
+each of \f(HOFiles\f(NR, extending 
+existing definitions of these predicates (if any).
+.iP "\(bu" .2i
+\fHreconsult(\|\f(HO\h'-.3'Files\fH)\f(NR loads predicate clauses from
+each of \f(HOFiles\f(NR, 
+removing existing definitions of these predicates (if any).
+.iP "\(bu" .2i
+\fH[\|\f(HO\h'-.3'File\fH|\f(HOFiles\fH]\f(NR, where \f(HOFile\f(NR is
+a file name optionally preceded by \fH\(mi\f(NR, is 
+shorthand for
+(\fHre\f(NR)\fHconsult([\|\f(HO\h'-.3'File\fH|\f(HOFiles\fH])\f(NR,
+where existing definitions  
+are extended by default or removed when a file name is
+preceded by \fH\(mi\f(NR.
+.iP "\(bu" .2i
+\fHensure_loaded(\|\f(HO\h'-.3'Files\fH)\f(NR loads clauses
+from each of \f(HOFiles\f(NR that 
+has not already been loaded, extending existing definitions by default
+or removing existing definitions when a file name is preceded by \fH\(mi\f(NR.
+.lP
+There are a number of differences between Aquarius Prolog and Quintus
+Prolog with respect to \fHconsult/1\f(NR and company.  In
+Aquarius Prolog, unlike Quintus Prolog:
+.iP "\(bu" .2i
+Files named with a \fH.pl\f(NR suffix are not automatically associated with
+their root names.
+.iP "\(bu" .2i
+No style checking is performed.
+.iP "\(bu" .2i
+Predicates defined using \fHconsult/1\f(NR and company are always dynamic.
+.tm index('dynamic predicates',\n%).
+.iP "\(bu" .2i
+No multifile declaration is necessary in order to load clauses
+for one predicate from more than one file.
+.iP "\(bu" .2i
+\fHconsult/1\f(NR extends rather than completely redefines predicates.
+.lP
+Note that Quintus Prolog does not provide \fHreconsult/1\f(NR; instead,
+Quintus \fHconsult/1\f(NR has the function of Aquarius
+\fHreconsult/1\f(NR, and there 
+is no Quintus built-in predicate that has the function of Aquarius
+\fHconsult/1\f(NR.  Also, Quintus Prolog does not support file names preceded
+by \fH\(mi\f(NR.  In both respects, Aquarius Prolog is like
+C-Prolog, a popular noncommercial system.
+.lP
+In a file processed by \fHconsult/1\f(NR and company, a term of the form
+.lP
+\fH:\(mi \f(HOX\fH.\f(NR
+.lP
+constitutes a compiler directive
+.tm index('compiler directives',\n%).
+or embedded command.
+.tm index('embedded commands',\n%).
+For compatibility with the Aquarius Prolog compiler, recognized compiler
+directives (section 2-2-1) are accepted but ignored except for
+dynamic declarations
+.tm index('dynamic declarations',\n%).
+and include directives.  If \f(HOX\f(NR is not a compiler directive, it is
+executed immediately, as by \fHcall/1\f(NR (section 6-7).
+Unlike the compiler, which
+recognizes only a few embedded commands, \fHconsult/1\f(NR and company permit
+any term as an embedded command.  Also, a term of the form
+.lP
+\fH?\(mi \f(HOX\fH.\f(NR
+.lP
+constitutes an embedded command for any term \f(HOX\f(NR; compiler directives
+must use \fH':\(mi'/1\f(NR.  If an embedded command fails, a warning message is
+written, but loading continues.
+.lP
+A dynamic declaration
+.tm index('dynamic declarations',\n%).
+.lP
+\fH:\(mi dynamic \f(HOPredicates\fH.\f(NR
+.lP
+declares the predicates specified by \f(HOPredicates\f(NR to be dynamic.
+.tm index('dynamic predicates',\n%).
+\f(HOPredicates\f(NR is a predicate specification of the form
+\f(HOName\fH\|/\f(HOArity\f(NR or a
+sequence of such predicate specifications separated by commas.  Note
+that \fHdynamic\f(NR is a built-in prefix operator, and
+\fHdynamic/1\f(NR is not a
+predicate, so this form makes sense only as a directive.  Predicates
+defined at execution time are always dynamic, so a dynamic declaration
+in a file processed by \fHconsult/1\f(NR and company is useful only in that a
+dynamic declaration is considered part of the definition of the
+specified predicates.  If you call a predicate that you
+have declared dynamic but for which you have not provided any clauses
+yet, you will not get an unknown predicate warning, even if the
+\fHunknown_predicate\f(NR flag is \fHwarning\f(NR (section 11-6),
+because the system regards predicates that have been declared dynamic as known.
+.lP
+An include directive
+.lP
+\fH:\(mi include(\f(HOFileName\fH)\f(NR
+.lP
+loads the file named \f(HOFileName\f(NR in the current mode, consult or
+reconsult.  \f(HOFileName\f(NR is an atom that is an absolute or relative file
+name.  At present, a relative file name is resolved with respect to
+the current working directory rather than the directory containing the
+file in which the directive is encountered.  This defect, in which
+Aquarius Prolog differs from Quintus Prolog, may eventually be
+corrected.
+.lP
+When a syntax error
+.tm index('syntax errors',\n%).
+is encountered, a message is written and loading
+continues, starting immediately after the full-stop that terminated
+the erroneous input.
+.lP
+If \f(HOFiles\f(NR is (or includes) \fHuser\f(NR, the standard input
+stream is read.  A 
+prompt \fH'|\|\ '\f(NR is written before each new clause is
+read, and if a clause
+occupies more than one line, another prompt \fH'\|\ \|\ \|\ \|\ \|\ '\f(NR
+(five spaces) is
+written before each new line is read.  When you finish
+typing in new clauses, type the end of file character
+(usually control-D) to exit the loading goal.
+.lP
+If \f(HOFiles\f(NR is not instantiated or if \f(HOFiles\f(NR is a list
+of which any 
+element is not instantiated, an instantiation fault occurs.  If \f(HOFiles\f(NR
+is instantiated to something other than a legal file name or list of
+file names as described above, a type failure occurs.  If a file
+specified by \f(HOFiles\f(NR cannot be opened for any reason, then if the
+\fHfile_error\f(NR flag is set to \fHerror\f(NR (section 11-6), an I/O error 
+occurs, or if the \fHfile_error\f(NR flag is set to \fHfail\f(NR, a
+simple failure 
+occurs.  An attempt to load a definition of a static
+.tm index('static predicates',\n%).
+or built-in predicate is a system restriction violation.  Other error
+conditions may arise from execution of embedded commands.
+.tm index('embedded commands',\n%).
+See chapter 5 for a
+discussion of error conditions.
+.bp \" by-hand format fix
+.h2 "3-2." "\f(HBlibrary_directory(\|\f[HBI]\h'-.3'?LibraryDirectory\f(HB)\f(NR"
+.lP
+You may define \fHlibrary_directory/1\f(NR to specify a sequence of
+file system paths to be searched when a file name of the
+form \fHlibrary(\|\f(HO\h'-.3'LibraryName\fH)\f(NR is given to a
+loading, input or 
+output predicate.  The paths, which should be atoms representing
+absolute or relative path names,
+are searched in the order in which they are returned by
+\fHlibrary_directory/1\f(NR.
+.lP
+\fHlibrary_directory/1\f(NR is not predefined; Aquarius
+Prolog differs from Quintus Prolog in this respect.
+.br      \" by-hand format fix
+.sv -.75 \" "
+.h2 "3-3." "\f(HBsource_file(\|\f[HBI]\h'-.3'?AbsoluteFile\f(HB)\f(NR"
+.lP
+\fHsource_file(\|\f(HO\h'-.3'AbsoluteFile\fH)\f(NR succeeds when
+\f(HOAbsoluteFile\f(NR is the absolute 
+name of a file from which predicate clauses have been loaded using
+\fHconsult/1\f(NR and company.  If \f(HOAbsoluteFile\f(NR is not instantiated,
+backtracking generates every possible solution.
+.lP
+If \f(HOAbsoluteFile\f(NR is instantiated to something other than an atom, a
+type failure occurs.
+.br      \" by-hand format fix
+.sv -.75 \" "
+.h2 "3-4." "\f(HBsource_file(\|\f[HBI]\h'-.3'?Head\f(HB, \f[HBI]?AbsoluteFile\f(HB)\f(NR"
+.lP
+\fHsource_file(\|\f(HO\h'-.3'Head\fH, \f(HOAbsoluteFile\fH)\f(NR
+succeeds when \f(HOAbsoluteFile\f(NR is the 
+absolute name of a file from which clauses of a predicate whose
+skeletal specification unifies with \f(HOHead\f(NR have been
+loaded using \fHconsult/1\f(NR 
+and company.  If either \f(HOHead\f(NR or \f(HOAbsoluteFile\f(NR is
+not instantiated, 
+backtracking generates every possible solution.
+.lP
+If \f(HOHead\f(NR is instantiated to something other than a legal
+clause head or 
+if \f(HOAbsoluteFile\f(NR is instantiated to something other than an atom, a
+type failure occurs.
+.br      \" by-hand format fix
+.sv -.75 \" "
+.h2 "3-5." "The Top-Level"
+.lP
+Aquarius Prolog comes with an executable
+.sp .75
+\f(HO<installation directory>\fH/top_level/installed/top_level.\f(HO<platform>\f(NR,AQUARIUS
+.sp .75
+The top-level is an interactive interface to the Aquarius
+Prolog interpreter.  To run it from most shells, simply enter
+the file name.  For example, if the current
+working directory is the Aquarius Prolog installation
+directory of a MIPS R3000, RISC/os machine, begin a session
+as follows:
+.bp \" by-hand format fix
+.lP
+.sz 9
+.nf
+\fC% top_level/installed/top_level.MIPS,RISCOS,AQUARIUS
+
+Aquarius Prolog version 1.0 (MIPS R3000, RISC/os)
+
+| ?-\f(NR
+.fi
+.br      \" by-hand format fix
+.sv -.15 \" "
+.lP
+The prompt \fH'|\|\ ?-\|\ '\f(NR
+indicates the interpreter is ready to accept input.  Any term you
+enter will be executed immediately, as by \fHcall/1\f(NR
+(section 6-7).  To run a program, invoke one of
+\fHconsult/1\f(NR and company to load it, and invoke the
+top-level predicate of the program to interpret it.  For example:
+.br      \" by-hand format fix
+.sv -.15 \" "
+.lP
+.sz 9
+.nf
+\fC| ?- consult(user).
+| hello :- write('hello, world'), nl.
+| ^D
+
+yes
+| ?- hello.
+hello, world
+
+yes
+| ?-\f(NR
+.fi
+.br      \" by-hand format fix
+.sv -.15 \" "
+.lP
+The top-level writes \fHyes\f(NR after each goal that succeeds and
+\fHno\f(NR after each goal that fails.  For example:
+.br      \" by-hand format fix
+.sv -.15 \" "
+.lP
+.sz 9
+.nf
+\fC| ?- 0 =:= 1.
+
+no
+| ?-\f(NR
+.fi
+.br      \" by-hand format fix
+.sv -.15 \" "
+.lP
+If a goal contains uninstantiated variables and the goal succeeds, the
+top-level writes the instantiations of the variables after the success.
+For example:
+.br      \" by-hand format fix
+.sv -.15 \" "
+.lP
+.sz 9
+.nf
+\fC| ?- length(List, Length).
+
+List = [],
+Length = 0\f(NR
+.fi
+.br      \" by-hand format fix
+.sv -.15 \" "
+.lP
+\fHlength/2\f(NR is a built-in predicate.  When invoked with neither
+argument instantiated, it generates longer and longer lists on
+backtracking.  The solution written is only the first of the sequence.
+To backtrack and see the second, type \fH;\f(NR\|:
+.br      \" by-hand format fix
+.sv -.15 \" "
+.lP
+.sz 9
+.nf
+\fC| ?- length(List, Length).
+
+List = [],
+Length = 0 ;
+
+List = [_1232],
+Length = 1\f(NR
+.fi
+.lP
+You could type \fH;\f(NR again to backtrack and see the third solution,
+and so on.  If you do not want to backtrack and see another solution, type
+a newline character, and you may proceed to something else:
+.bp \" by-hand format fix
+.lP
+.sz 9
+.nf
+\fC| ?- length(List, Length).
+
+List = [],
+Length = 0
+
+| ?-\f(NR
+.fi
+.lP
+If you type \fH;\f(NR to backtrack and no further solution exists, the
+top-level writes \fHno\f(NR, as after any other failure.  For example:
+.lP
+.sz 9
+.nf
+\fC| ?- X = foo.
+
+X = foo ;
+
+no
+| ?-\f(NR
+.fi
+.lP
+To end a session, type the end of file character (usually control-D).
+.lP
+Throughout the rest of the user manual, the behavior of built-in
+predicates is illustrated by means of their behavior under the
+top-level.  Behavior under the top-level should not differ from behavior
+in any other context, with one exception: \fHabort/0\f(NR (section 6-14)
+under the
+top-level returns to the top-level, which is convenient for program
+development, but \fHabort/0\f(NR in any other context terminates
+execution (with exit code \(mi1).

@@ -1,0 +1,11 @@
+/*
+ * compiler/qplrc.preprocessor.QUINTUS3.pl is part of Aquarius Prolog.
+ *
+ * Copyright (C) 1992 Thomas W. Getzinger.
+ */
+
+unix( argv([Accumulator,Preprocessor,Output]) ),
+compile( Accumulator ),
+compile( Preprocessor ),
+save_program( Output, main ),
+halt.

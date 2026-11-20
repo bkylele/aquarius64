@@ -1,0 +1,109 @@
+.so initialize.troff
+.bp
+.in \n($i
+.sz 18
+.sp 1.75
+\f(NBAppendix B.  Error Data\f(NR
+.sp -.5
+.hl
+.sp -.9
+.(x
+\&
+.)x _
+.(x
+Appendix B.  Error Data
+.)x
+.eh '%''Appendix B'
+.oh 'Appendix B''%'
+.lP
+See section 5-2 for the role of \fHerror_data/4\f(NR.  The
+following effective definition of \fHerror_data/4\f(NR is
+meant to constitute a catalog of Aquarius Prolog error
+conditions apart from system limit violations and syntax errors.
+.tm index('syntax errors',\n%).
+.lP
+.nf
+\fC% error_data/4
+
+% unknown predicate failure
+error_data(0, 'WARNING', "~q is unknown", fail).
+
+% type failures
+error_data(100, 'WARNING', "~q is not an integer", fail).
+error_data(105, 'WARNING', "~q does not evaluate to an integer", fail).
+error_data(110, 'WARNING', "~q is not a nonnegative integer", fail).
+error_data(120, 'WARNING', "~q is not a positive integer", fail).
+error_data(130, 'WARNING', "~q is not an ASCII character code", fail).
+error_data(135, 'WARNING', 
+           "~q does not evaluate to an ASCII character code", fail).
+error_data(140, 'WARNING', "~q is not a float", fail).
+error_data(150, 'WARNING', "~q is not a number", fail).
+error_data(155, 'WARNING', "~q does not evaluate to a number", fail).
+error_data(160, 'WARNING', "~q is not an atom", fail).
+error_data(165, 'WARNING', "~q is not an atomic term", fail).
+error_data(175, 'WARNING', "~q is not a list", fail).
+error_data(180, 'WARNING', "~q is not a nonempty list", fail).
+error_data(185, 'WARNING', "~q is not a proper list", fail).
+error_data(190, 'WARNING', "~q is not a list of ASCII character codes",
+           fail).
+error_data(195, 'WARNING',
+           "~q is not a proper list of ASCII character codes", fail).
+error_data(200, 'WARNING', "~q is a number", fail).
+error_data(210, 'WARNING', "~q is not <, > or =", fail).
+error_data(220, 'WARNING', "~q is not a proper list of Key-Value elements",
+           fail).
+error_data(230, 'WARNING', "~q is not a legal goal", fail).
+error_data(240, 'WARNING', "~q is not a legal clause head", fail).
+error_data(250, 'WARNING', "~q is not a legal predicate specifier", fail).
+error_data(260, 'WARNING', "~q is not an integer, atom or compound term",
+           fail).
+error_data(270, 'WARNING', "~q is not a legal database reference", fail).
+error_data(280, 'WARNING',
+           "~q is not built_in, dynamic, interpreted or compiled", fail).
+error_data(290, 'WARNING', "~q is not an integer between 0 and 1200",
+           fail).
+error_data(295, 'WARNING', "~q is not an integer between 1 and 1200",
+           fail).
+error_data(300, 'WARNING', "~q is not fx, fy, xfx, xfy, yfx, xf or yf",
+           fail).
+error_data(310, 'WARNING', "~s~*c is not a legal control option", fail).
+error_data(315, 'WARNING', "~d is not between 2 and 36", fail).
+error_data(320, 'WARNING', "too few arguments for control", fail).
+error_data(325, 'WARNING', "too many arguments for control", fail).
+error_data(330, 'WARNING', "~q is not a legal flag", fail).
+error_data(335, 'WARNING', "~q is not a legal value for the ~a flag",
+           fail).
+error_data(340, 'WARNING', "~q is not a legal file name", fail).
+error_data(345, 'WARNING', "~q is not a legal absolute file name", fail).
+error_data(350, 'WARNING', "~q is not a known library", fail).
+error_data(360, 'WARNING', "~q is not a legal stream object", fail).
+error_data(370, 'WARNING', "~q is not a legal file name or stream object",
+           fail).
+error_data(380, 'WARNING', "~q is not read, write or append", fail).
+error_data(390, 'WARNING', 
+           "~q is not the name of a file opened by see/1 or tell/1", true).
+error_data(400, 'WARNING', "~q fails", fail).
+error_data(410, 'WARNING', "~q is not a legal specifier", fail).
+
+% instantiation fault
+error_data(500, 'FAULT', "insufficient instantiation", abort).
+
+% representation fault
+error_data(510, 'FAULT', "arity ~d exceeds 255", abort).
+
+% I/O errors
+error_data(600, 'ERROR', "cannot open ~a", abort).
+error_data(610, 'ERROR', "cannot find ~a", abort).
+error_data(620, 'ERROR', "cannot read ~a", abort).
+error_data(630, 'ERROR', "cannot write ~a", abort).
+error_data(650, 'ERROR', "~q is not a current stream", abort).
+error_data(660, 'ERROR', "~q is not a current input stream", abort).
+error_data(670, 'ERROR', "~q is not a current output stream", abort).
+error_data(680, 'ERROR', "cannot read past end of file", abort).
+error_data(685, 'ERROR', "cannot read past end of file", halt).
+error_data(690, 'ERROR', "cannot change directory to ~a", abort).
+error_data(695, 'ERROR', "cannot expand ~a", abort).
+
+% system restriction violations
+error_data(700, 'ERROR', "~q is ~a", abort).\f(NR
+.fi

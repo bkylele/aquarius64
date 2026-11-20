@@ -1,0 +1,24 @@
+#! /bin/csh
+
+# This is a script that demonstrates building a stand-alone version of
+# Aquarius which runs on one machine (the engine), generating code for
+# another machine (the target).
+#
+# Currently, it is set up with the engine as a Sun-4, and the target as an
+# HP 9000/300 or 400.
+#
+# This script must be executed on the engine, first.  It builds the engine-
+# resident version of Aquarius.  After it completes, execute Example.4.2t
+# on the target.
+
+setenv AQ_ENGINE_PROC    SPARC
+setenv AQ_ENGINE_OS      SUNOS
+setenv AQ_ENGINE_PROLOG  QUINTUS2
+setenv AQ_ENGINE_VERSION installed
+
+setenv AQ_TARGET_PROC    MC68020
+setenv AQ_TARGET_OS      HPUX
+setenv AQ_TARGET_PROLOG  AQUARIUS
+setenv AQ_TARGET_VERSION preliminary
+
+aqmaint e

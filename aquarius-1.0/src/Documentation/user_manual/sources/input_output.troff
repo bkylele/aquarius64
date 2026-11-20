@@ -1,0 +1,1220 @@
+.so initialize.troff
+.bp
+.h1 "10." "Input and Output"
+.lP
+This chapter describes predicates that perform input and
+output.  These are of two types: those that handle general terms and
+those that handle individual characters.
+.lP
+Input and output occur with respect to streams associated
+with files and terminals.  At any time there is a current
+input stream and a current output stream.  Initially, these
+are the standard input stream and the standard output
+stream, which are usually connected to the user's
+terminal but may be reset in order to perform input or output elsewhere.
+In relation to streams, there are three types of input and
+output predicates: those that use the current input or
+output stream, those that use the standard input or output
+stream and those that take an argument to specify explicitly
+which stream to use.
+.lP
+The Aquarius Prolog top-level refers
+to the standard input and output streams, not the current
+input and output streams, if these are different.
+.h2 "10-1." "Input and Output of Terms"
+.h3 "10-1-1." "\f(HBread(\|\f[HBI]\h'-.3'-Term\f(HB)\f(NR"
+.lP
+\fHread(\|\f(HO\h'-.3'Term\fH)\f(NR reads the next term from
+the current input stream and 
+unifies it with \f(HOTerm\f(NR.  The term is read with respect to current
+operator definitions, and character escape sequences are recognized in
+quoted atoms, strings and character codes when the
+\fHcharacter_escapes\f(NR flag is \fHon\f(NR (section 11-6).
+The term must be followed by a
+full-stop (a period followed by a layout character such as newline),
+which is consumed from the stream but is not part of the term.
+.lP
+\fHread/1\f(NR continues to seek characters from the current input stream
+until a full-stop or an end of file is encountered.  When an end of
+file is encountered, \f(HOTerm\f(NR is unified with the atom
+\fHend_of_file\f(NR.  Once this occurs, it is an error to
+attempt to read from the stream again.
+.lP
+When a syntax error
+.tm index('syntax errors',\n%).
+is encountered, a message is written
+and \fHread/1\f(NR tries again, starting immediately after the full-stop that
+terminated the erroneous input.  That is, \fHread/1\f(NR perseveres until it
+manages to read a term.
+.lP
+If an attempt is made to read past the end of a stream, an I/O error
+occurs.
+.bp \" by-hand format fix
+.h3 "10-1-2." "\f(HBwrite(\|\f[HBI]\h'-.3'?Term\f(HB)\f(NR"
+.lP
+\fHwrite(\|\f(HO\h'-.3'Term\fH)\f(NR writes \f(HOTerm\f(NR
+to the current output stream.  \f(HOTerm\f(NR is 
+written with respect to current operator
+definitions.  \fH'.'(\f(HOH\fH,\f(HOT\fH\|)\f(NR
+is written \fH[\f(HOH\fH\||\f(HOT\fH\|]\f(NR,
+\fH{\|}(\f(HOX\fH\|)\f(NR is written \fH{\f(HOX\fH\|}\f(NR
+and \fH'$VAR'(\f(HON\fH\|)\f(NR is written
+\fHA\f(NR if \f(HON\f(NR is 0, \fHB\f(NR if \f(HON\f(NR is
+1, ..., \fHZ\f(NR if \f(HON\f(NR is 25, \fHA1\f(NR if
+\f(HON\f(NR is 26, \fHA2\f(NR  
+if \f(HON\f(NR is 27, ....  Quotes are not put around atoms
+that can't be read in by \fHread/[1,2]\f(NR without them, and character
+escape sequences are never produced in such atoms.
+For example:
+.lP
+.nf
+\fC| ?- write([X+5, {'Aquarius Prolog'}, '$VAR'(0)]).
+[_31+5,{Aquarius Prolog},A]
+X = _31
+
+| ?-\f(NR
+.fi
+.lP
+Use \fHwriteq/[1,2]\f(NR (section 10-1-3) or
+\fHwrite_canonical/[1,2]\f(NR (section 10-1-4) to
+be sure that atoms can be read in by \fHread/[1,2]\f(NR.
+.lP
+\fHwrite/1\f(NR has no associated error conditions.
+.br     \" by-hand format fix
+.sv -.5 \" "
+.h3 "10-1-3." "\f(HBwriteq(\|\f[HBI]\h'-.3'?Term\f(HB)\f(NR"
+.lP
+\fHwriteq(\|\f(HO\h'-.3'Term\fH)\f(NR writes \f(HOTerm\f(NR to
+the current output stream.  \f(HOTerm\f(NR is 
+written with respect to current operator
+definitions.  \fH'.'(\f(HOH\fH,\f(HOT\fH\|)\f(NR
+is written \fH[\f(HOH\fH\||\f(HOT\fH\|]\f(NR,
+\fH{\|}(\f(HOX\fH\|)\f(NR is written \fH{\f(HOX\fH\|}\f(NR
+and \fH'$VAR'(\f(HON\fH\|)\f(NR is written
+\fHA\f(NR if \f(HON\f(NR is 0, \fHB\f(NR if \f(HON\f(NR is
+1, ..., \fHZ\f(NR if \f(HON\f(NR is 25, \fHA1\f(NR if
+\f(HON\f(NR is 26, \fHA2\f(NR  
+if \f(HON\f(NR is 27, ....  Quotes are put around atoms that
+can't be read in by \fHread/[1,2]\f(NR without them, and character escape
+sequences are produced in such atoms when the
+\fHcharacter_escapes\f(NR flag is \fHon\f(NR (section 11-6); these are the
+only respects in which \fHwriteq/1\f(NR differs from
+\fHwrite/1\f(NR.  For example:
+.lP
+.nf
+\fC| ?- writeq([X+5, {'Aquarius Prolog'}, '$VAR'(0)]).
+[_33+5,{'Aquarius Prolog'},A]
+X = _33
+
+| ?-\f(NR
+.fi
+.lP
+\fHwriteq/1\f(NR has no associated error conditions.
+.br     \" by-hand format fix
+.sv -.5 \" "
+.h3 "10-1-4." "\f(HBwrite_canonical(\|\f[HBI]\h'-.3'?Term\f(HB)\f(NR"
+.lP
+\fHwrite_canonical(\|\f(HO\h'-.3'Term\fH)\f(NR writes
+\f(HOTerm\f(NR to the current output stream in 
+canonical syntax.  Operator expressions are never produced,
+and \fH'.'(\f(HOH\fH,\f(HOT\fH\|)\f(NR, \fH{}(\f(HOX\fH\|)\f(NR
+and \fH'$VAR'(\f(HON\fH\|)\f(NR are not treated specially. 
+Quotes are put around atoms that can't be read in by
+\fHread/[1,2]\f(NR without them, and character escape sequences are
+produced in such atoms when the \fHcharacter_escapes\f(NR
+flag is \fHon\f(NR (section 11-6).  For example:
+.lP
+.nf
+\fC| ?- write_canonical([X+5, {'Aquarius Prolog'}, '$VAR'(0)]).
+\&'.'(+(_47,5),'.'({}('Aquarius Prolog'),'.'('$VAR'(0),[])))
+X = _47
+
+| ?-\f(NR
+.fi
+.lP
+\fHwrite_canonical/1\f(NR is provided so that a term can be written and read
+in by \fHread/[1,2]\f(NR regardless of special characters it may contain and
+differing operator definitions between write time and read time.
+.lP
+\fHwrite_canonical/1\f(NR has no associated error conditions.
+.br      \" by-hand format fix
+.sv -.5 \" "
+.h3 "10-1-5." "\f(HBprint(\|\f[HBI]\h'-.3'?Term\f(HB)\f(NR"
+.lP
+\fHprint(\|\f(HO\h'-.3'Term\fH)\f(NR writes \f(HOTerm\f(NR to
+the current output stream.  By default, 
+\fHprint/1\f(NR has the same effect as \fHwrite/1\f(NR, but
+you may change this by 
+defining the predicate \fHprint_hook/1\f(NR.
+.lP
+If \f(HOTerm\f(NR is a variable, it is written as by
+\fHwrite/1\f(NR.  Otherwise, the 
+predicate \fHprint_hook/1\f(NR is called (if defined).  If this succeeds, it
+is assumed that \f(HOTerm\f(NR has been printed, and
+\fHprint/1\f(NR succeeds.  If this 
+fails and if \f(HOTerm\f(NR is an atomic term, it is written
+as by \fHwrite/1\f(NR, or 
+if \f(HOTerm\f(NR is a compound term, the principal functor
+of \f(HOTerm\f(NR is written 
+as by \fHwrite/1\f(NR and \fHprint_hook/1\f(NR is called (if
+defined) on the arguments 
+of \f(HOTerm\f(NR.  Lists receive special treatment.  If
+\fHprint/1\f(NR is given a list, 
+\fHprint_hook/1\f(NR is called as usual.  If this fails, the list is written
+as by \fHwrite/1\f(NR in bracket notation, and
+\fHprint_hook/1\f(NR is called on each 
+element.  Since \fH[\f(HOX\fH,\f(HOY\fH,...,\f(HOZ\fH\|]\f(NR
+is a different notation for \fH.(\f(HOX\fH,[\f(HOY\fH,...,\f(HOZ\fH\|])\f(NR, 
+one might expect \fHprint_hook/1\f(NR to be given
+\f(HOX\f(NR followed by \fH[\f(HOY\fH,...,\f(HOZ\fH\|]\f(NR, but 
+this does not happen; \fHprint_hook/1\f(NR is given each of
+\f(HOX\f(NR, \f(HOY\f(NR, ... and \f(HOZ\f(NR 
+in succession.
+.lP
+For compatibility with Quintus Prolog and other older Prolog
+implementations, \fHportray/1\f(NR is accepted in place of
+\fHprint_hook/1\f(NR; 
+if \fHprint_hook/1\f(NR is not defined but \fHportray/1\f(NR
+is defined, \fHportray/1\f(NR 
+is called instead of \fHprint_hook/1\f(NR.  However, if both are defined,
+\fHprint_hook/1\f(NR is called, and \fHportray/1\f(NR is ignored.
+.lP
+\fHprint/1\f(NR has no associated error conditions (except for any that may
+arise from execution of \fHprint_hook/1\f(NR or \fHportray/1\f(NR).
+.br      \" by-hand format fix
+.sv -.5 \" "
+.h3 "10-1-6." "\f(HBdisplay(\|\f[HBI]\h'-.3'?Term\f(HB)\f(NR"
+.lP
+\fHdisplay(\|\f(HO\h'-.3'Term\fH)\f(NR writes \f(HOTerm\f(NR
+to the standard output stream, which may or 
+may not be the current output stream.  Operator expressions are never
+produced, and \fH'.'(\f(HOH\fH,\f(HOT\fH\|)\f(NR,
+\fH{\|}(\f(HOX\fH\|)\f(NR and \fH'$VAR'(\f(HON\fH\|)\f(NR are
+not treated specially.  
+Quotes are not put around atoms that can't be read in by
+\fHread/[1,2]\f(NR without them, and character escape sequences are never
+produced in such atoms.  For example:
+.lP
+.nf
+\fC| ?- display([X+5, {'Aquarius Prolog'}, '$VAR'(0)]).
+\|.(+(_29,5),.({}(Aquarius Prolog),.($VAR(0),[])))
+X = _29
+
+| ?-\f(NR
+.fi
+.lP
+\fHdisplay/1\f(NR has no associated error conditions.
+.h3 "10-1-7." "\f(HBportray_clause(\|\f[HBI]\h'-.3'?Clause\f(HB)\f(NR"
+.lP
+\fHportray_clause(\|\f(HO\h'-.3'Clause\fH)\f(NR writes
+clause \f(HOClause\f(NR to the current output 
+stream in a format that has been carefully designed to be clear
+followed by a terminating full-stop.  This is the operation used
+by \fHlisting/[0,1]\f(NR (sections 11-4 and 11-5).  If you
+want to write a clause to be read back by \fHconsult/1\f(NR and company
+(section 3-1) or the Aquarius Prolog compiler, use this operation.
+For example:
+.lP
+.nf
+\fC| ?- consult(user).
+| :- dynamic foo/1.
+| foo(X) :- ( nonnegative(X) -> write(nonnegative) ; write(negative) ), nl.
+|
+
+yes
+| ?- clause(foo(X), Body), portray_clause((foo(X):-Body)).
+foo(A) :-
+        ( nonnegative(A) ->
+            write(nonnegative)
+        ; write(negative)
+        ),
+        nl.
+
+X = _39,
+Body = (nonnegative(_39)->write(nonnegative);write(negative)),nl
+
+| ?-\f(NR
+.fi
+.lP
+Note that \fHportray_clause((foo(\f(HOX\fH\|):\(mi\f(HOBody\fH\|))\f(NR does
+not bind \f(HOX\f(NR.
+.lP
+\fHportray_clause/1\f(NR has no associated error conditions.
+.h3 "10-1-8." "\f(HBformat(\|\f[HBI]\h'-.3'+Control\f(HB, \f[HBI]+Args\f(HB)\f(NR"
+.lP
+\fHformat(\|\f(HO\h'-.3'Control\fH, \f(HOArgs\fH)\f(NR
+writes \f(HOArgs\f(NR to the current output stream 
+according to \f(HOControl\f(NR.  \f(HOControl\f(NR must be
+an atom or a string, which may contain character sequences of the form
+.lP
+.nf
+\fH~\f(HO<n><c>\f(NR
+.fi
+.lP
+where \f(HO<c>\f(NR is a control option character and \f(HO<n>\f(NR is
+its optional 
+nonnegative integer argument.  Characters that are not part of such a
+control option are put directly to the current output
+stream.  \f(HOArgs\f(NR is 
+usually a list of arguments that are interpreted and possibly written
+by control options.  But if there is only one argument, it need not be
+enclosed in a list.  Note, however, that a string is itself a list, so
+it must be enclosed in a list even if it is the only argument.  If
+\f(HO<n>\f(NR is allowed, it may be the character \fH\(**\f(NR,
+which indicates that the 
+next argument in \f(HOArgs\f(NR takes the place of \f(HO<n>\f(NR.
+.lP
+The following control options write the next argument in \f(HOArgs\f(NR to the
+current output stream.  If the argument is not instantiated to a term
+of the appropriate type, a type failure occurs.
+.iP "\fH~a\f(NR" .5i
+argument is an atom, which is written without quotes.
+.sp .75 \" by-hand format fix
+.nf
+\fC| ?- format('~a', 'Aquarius Prolog').
+Aquarius Prolog
+yes
+| ?-\f(NR
+.fi
+.iP "\fH~\f(HO<n>\fHc\f(NR" .5i
+argument is an ASCII character code, which is written \f(HO<n>\f(NR
+times.  If \f(HO<n>\f(NR is not specified, it defaults to 1.
+.sp .75 \" by-hand format fix
+.nf
+\fC| ?- format('~c', 0'*).
+*
+yes
+| ?-\f(NR
+.fi
+.iP "\fH~\f(HO<n>\fHe\f(NR" .5i
+argument is a float, which is written in exponential format with
+\f(HO<n>\f(NR digits to the right of the decimal point if
+\f(HO<n>\f(NR > 0.  If \f(HO<n>\f(NR = 0, no decimal point is written.
+If \f(HO<n>\f(NR is not specified, it defaults to 6.
+Argument may also be an integer, in which case it is coerced to
+a float.
+.sp .75 \" by-hand format fix
+.nf
+\fC| ?- format('~e', 3.14).
+3.140000e+00
+yes
+| ?-\f(NR
+.fi
+.iP "\fH~\f(HO<n>\fHE\f(NR" .5i
+identical to \fH~\f(HO<n>\fHe\f(NR except E is used instead of e.
+.sp .75 \" by-hand format fix
+.nf
+\fC| ?- format('~E', 3.14).
+3.140000E+00
+yes
+| ?-\f(NR
+.fi
+.iP "\fH~\f(HO<n>\fHf\f(NR" .5i
+argument is a float, which is written in nonexponential format with
+\f(HO<n>\f(NR digits to the right of the decimal point if
+\f(HO<n>\f(NR > 0.  If \f(HO<n>\f(NR = 0, no decimal point is written.
+If \f(HO<n>\f(NR is not specified, it defaults to 6.  Argument may
+also be an integer, in which case it is coerced to a float.
+.sp .75 \" by-hand format fix
+.nf
+\fC| ?- format('~2f', 123.456).
+123.45
+yes
+| ?-\f(NR
+.fi
+.iP "\fH~\f(HO<n>\fHd\f(NR" .5i
+argument is an integer, which is written as a signed decimal
+number shifted right \f(HO<n>\f(NR places.  If \f(HO<n>\f(NR is not
+specified, it defaults to 0.
+
+.nf
+\fC| ?- format('~d', 123).
+123
+yes
+| ?- format('~2d', 123).
+1.23
+yes
+| ?-\f(NR
+.fi
+.iP "\fH~\f(HO<n>\fHD\f(NR" .5i
+identical to \fH~\f(HO<n>\fHd\f(NR except commas are inserted to separate
+digits to the left of the decimal point into groups of three.
+
+.nf
+\fC| ?- format('~2D', 123456).
+1,234.56
+yes
+| ?-\f(NR
+.fi
+.iP "\fH~\f(HO<n>\fHr\f(NR" .5i
+argument is an integer, which is written in radix \f(HO<n>\f(NR, where 2
+=< \f(HO<n>\f(NR =< 36, using digits 0-9 and letters \fHa\f(NR-\fHz\f(NR.  If
+\f(HO<n>\f(NR is not 
+specified, it defaults to 8.
+
+.nf
+\fC| ?- format('~r', 15).
+17
+yes
+| ?- format('~2r', 15).
+1111
+yes
+
+| ?- format('~16r', 15).
+f
+yes
+| ?-\f(NR
+.fi
+.iP "\fH~\f(HO<n>\fHR\f(NR" .5i
+identical to \fH~\f(HO<n>\fHr\f(NR except
+\fHA\f(NR-\fHZ\f(NR are used instead of \fHa\f(NR-\fHz\f(NR.
+
+.nf
+\fC| ?- format('~16R', 15).
+F
+yes
+| ?-\f(NR
+.fi
+.iP "\fH~\f(HO<n>\fHs\f(NR" .5i
+argument is a string, that is, a proper list of ASCII character codes,
+the first \f(HO<n>\f(NR of which are written.  If \f(HO<n>\f(NR is not
+specified or is greater than the length of the string, it defaults to
+the length of the string.
+
+.nf
+\fC| ?- format('~s', ["Prolog"]).
+Prolog
+yes
+.bp \" by-hand format fix
+| ?- format('~3s', ["Prolog"]).
+Pro
+yes
+| ?- format('~s', "Prolog").
+[WARNING: 80 is not a proper list of ASCII character codes:
+ format('~s',[80,114,111,108,111,103])]
+
+no
+| ?-\f(NR
+.fi
+.lP
+The following control options take an argument of any type.
+.iP "\fH~i\f(NR" .5i
+argument is ignored.
+
+.nf
+\fC| ?- format('~i', foo).
+
+yes
+| ?-\f(NR
+.fi
+.iP "\fH~k\f(NR" .5i
+argument is passed to \fHwrite_canonical/1\f(NR.
+.iP "\fH~p\f(NR" .5i
+argument is passed to \fHprint/1\f(NR.
+.iP "\fH~q\f(NR" .5i
+argument is passed to \fHwriteq/1\f(NR.
+.iP "\fH~w\f(NR" .5i
+argument is passed to \fHwrite/1\f(NR.
+.lP
+The following control options do not interpret an argument.
+.iP "\fH~~\f(NR" .5i
+writes one \fH~\f(NR.
+
+.nf
+\fC| ?- format('~~', []).
+~
+yes
+| ?-\f(NR
+.fi
+.iP "\fH~\f(HO<n>\fHn\f(NR" .5i
+writes \f(HO<n>\f(NR newline characters.  If \f(HO<n>\f(NR is not specified, it
+defaults to 1.
+
+.nf
+\fC| ?- format('a~nz', []).
+a
+z
+yes
+| ?-\f(NR
+.fi
+.iP "\fH~N\f(NR" .5i
+writes a newline character if current output stream is not
+already at the beginning of a line.
+
+.nf
+\fC| ?- write(foo),
+|    format('~Na~n~Nz', []).
+.bp \" by-hand format fix
+foo
+a
+z
+yes
+| ?-\f(NR.
+.fi
+.lP
+Note that Quintus Prolog also provides the \fH~\f(HO<n>\fHg\f(NR,
+\fH~\f(HO<n>\fHG\f(NR,
+\fH~\f(HO<n>\fH|\f(NR, \fH~\f(HO<n>\fH+\f(NR and \fH~\f(HO<n>\fHt\f(NR 
+control options.  Aquarius Prolog does
+not provide these at present.  They may or may not be implemented in
+the future.
+.lP
+Besides the argument type requirements described above, if \f(HOControl\f(NR
+is insufficiently instantiated, an instantiation fault occurs.  If
+\f(HOControl\f(NR is instantiated to something other than an atom or a string,
+if \f(HOControl\f(NR contains a character sequence starting
+with the character \fH~\f(NR that is 
+not a legal control option or if \f(HOArgs\f(NR does not
+correspond to \f(HOControl\f(NR 
+appropriately (there must be exactly one argument for each control
+option that requires one), a type failure occurs.
+.br   \" by-hand format fix
+.sv 1 \" "
+.h2 "10-2." "Input and Output of Characters"
+.h3 "10-2-1." "\f(HBget0(\|\f[HBI]\h'-.3'-Char\f(HB\|)\f(NR"
+.lP
+\fHget0(\|\f(HO\h'-.3'Char\fH\|)\f(NR unifies \f(HOChar\f(NR
+with (the ASCII code of) the next character 
+from the current input stream.  When an end of file is encountered,
+\f(HOChar\f(NR is unified with \(mi1.  Once the end of a stream
+is reached, it is 
+an error to attempt to get from the stream again.
+.lP
+If \f(HOChar\f(NR is instantiated to something other than an
+ASCII character code, 
+a type failure occurs.  If an attempt is made to read past the end of
+a stream, an I/O error occurs.
+.h3 "10-2-2." "\f(HBget(\|\f[HBI]\h'-.3'-Char\f(HB\|)\f(NR"
+.lP
+\fHget(\|\f(HO\h'-.3'Char\fH\|)\f(NR unifies \f(HOChar\f(NR
+with (the ASCII code of) the next nonlayout 
+character from the current input stream.  Nonlayout characters are
+those whose codes are in the inclusive range from 33 (\fH0'!\f(NR) to
+126 (\fH0'~\f(NR).  When an end of file is encountered,
+\f(HOChar\f(NR is unified with \(mi1.  Once the end of a
+stream is reached, it is an error to attempt to
+get from the stream again.
+.lP
+If \f(HOChar\f(NR is instantiated to something other than an
+ASCII character code, 
+a type failure occurs.  If an attempt is made to read past the end of
+a stream, an I/O error occurs.
+.h3 "10-2-3." "\f(HBskip(\|\f[HBI]\h'-.3'+Number\f(HB\|)\f(NR"
+.lP
+\fHskip(\|\f(HO\h'-.3'Number\fH\|)\f(NR skips over characters
+from the current input stream up 
+to and including the first occurrence of the character specified by
+\f(HONumber\f(NR.  \f(HONumber\f(NR should be an expression
+that evaluates to an ASCII
+character code, that is, an integer between 0 and 127.  If this
+character does not occur in the current input stream, it is considered
+an attempt to read past the end of the stream.
+.lP
+\fHskip/1\f(NR cannot skip to the end of the current input
+stream.  To do this, use the goal
+.lP
+.nf
+\fC| ?- repeat, get0(-1), !.\f(NR
+.fi
+.lP
+If \f(HONumber\f(NR is not a ground term, an instantiation fault occurs.  If
+\f(HONumber\f(NR is instantiated to something other than an
+expression that
+evaluates to an ASCII character code, a type failure occurs.  If an
+attempt is made to read past the end of a stream, an I/O error occurs.
+.sp -.35 \" by-hand format fix
+.h3 "10-2-4." "\f(HBput(\|\f[HBI]\h'-.3'+Number\f(HB\|)\f(NR"
+.lP
+\fHput(\|\f(HO\h'-.3'Number\fH\|)\f(NR writes a character
+specified by \f(HONumber\f(NR to the current 
+output stream.  \f(HONumber\f(NR should be an expression that evaluates to an
+ASCII character code, that is, an integer between 0 and 127.
+.lP
+If \f(HONumber\f(NR is not a ground term, an instantiation fault occurs.  If
+\f(HONumber\f(NR is instantiated to something other than an expression that
+evaluates to an ASCII character code, a type failure occurs.
+.sp -.35 \" by-hand format fix
+.h3 "10-2-5." "\f(HBnl\f(NR"
+.lP
+\fHnl writes a newline character to the current output
+stream, as by the goal
+.lP
+.nf
+\fC| ?- put(10). % ASCII code for newline character is 10.\f(NR
+.fi
+.lP
+\fHnl/0\f(NR has no associated error conditions.
+.sp -.35 \" by-hand format fix
+.h3 "10-2-6." "\f(HBtab(\|\f[HBI]\h'-.3'+Number\f(HB\|)\f(NR"
+.lP
+\fHtab(\|\f(HO\h'-.3'Number\fH\|)\f(NR writes a number of
+spaces specified by \f(HONumber\f(NR to the 
+current output stream.  \f(HONumber\f(NR should be an
+expression that evaluates 
+to an integer.  A call to \fHtab/1\f(NR with an integer less than or equal to
+0 succeeds with no effect.
+.lP
+If \f(HONumber\f(NR is not a ground term, an instantiation fault occurs.  If
+\f(HONumber\f(NR is instantiated to something other than an expression that
+evaluates to an integer, a type failure occurs.
+.h2 "10-3." "\f(HBprompt(\|\f[HBI]\h'-.3'-Old\f(HB, \f[HBI]+New\f(HB)\f(NR"
+.lP
+\fHprompt(\|\f(HO\h'-.3'Old\fH, \f(HONew\fH)\f(NR unifies
+\f(HOOld\f(NR with the current value of the read prompt 
+and sets the value of the read prompt to \f(HONew\f(NR.  The read prompt is the
+atom written without quotes when the standard input stream is read by
+\fHread/[1,2]\f(NR, \fHget0/[1,2]\f(NR, \fHttyget0/1\f(NR, \fHget/[1,2]\f(NR,
+\fHttyget/1\f(NR, \fHskip/[1,2]\f(NR or \fHttyskip/1\f(NR.  The default value 
+is \fH'|:\|\ '\f(NR.  Note that
+.lP
+.nf
+\fC| ?- prompt(Prompt, Prompt).\f(NR
+.fi
+.lP
+simply returns \f(HOPrompt\f(NR without changing the read prompt.
+.lP
+If \f(HONew\f(NR is a variable distinct from \f(HOOld\f(NR,
+an instantiation fault occurs. 
+If \f(HONew\f(NR is instantiated to something other than an
+atom, a type failure 
+occurs.
+.h2 "10-4." "Streams and Files"
+.lP
+Each input or output predicate refers implicitly or explicitly to a
+stream.  A stream is connected to a file or terminal and is used
+for input or for output, but not for both.
+.lP
+As in Quintus Prolog, Aquarius Prolog streams are of two types, those
+opened by \fHopen/3\f(NR and those opened by \fHsee/1\f(NR or \fHtell/1\f(NR.
+A stream of the 
+former type is referred to by a stream object, and a stream of the
+latter type is referred to by a file name.
+.lP
+A stream object is a term that identifies an input or output stream.
+Every stream is associated with a unique stream object, assigned when
+the stream is opened and not reassigned when the stream is closed,
+that is, unique not only at any given time but over the whole duration
+of execution.  Any attempt to use the stream object of a stream that
+has been closed is an error, with one exception: an attempt to close
+the stream again succeeds with no effect.  Note that
+a stream object is associated 
+even with a stream opened by \fHsee/1\f(NR or \fHtell/1\f(NR, though
+access to such a 
+stream ordinarily occurs through a file name rather than a stream
+object.
+.lP
+In Aquarius Prolog, a stream object is in general an ordinary Prolog
+structure of the form \fH'$ stream'(\|\f(HO\h'-.3'N\fH\|)\f(NR, where
+\f(HON\f(NR is a nonnegative integer. 
+Note that it is unwise to write programs that rely on this, since it
+is by no means standard.  In addition, the standard streams provided
+by the operating system are identified by the ordinary Prolog atoms
+\fHuser_input\f(NR, \fHuser_output\f(NR and \fHuser_error\f(NR.  The
+standard streams, which 
+are usually connected to the user's terminal, are always open; an
+attempt to close a standard stream succeeds with no
+effect.
+.lP
+A file name is one of
+.iP "\f(HOFileName\f(NR" 1.75i
+where \f(HOFileName\f(NR is an atom that is an absolute or relative
+file name;
+.iP "\fHlibrary(\|\f(HO\h'-.3'LibraryName\fH)\f(NR" 1.75i
+where \f(HOLibraryName\f(NR is an
+atom that is a relative file name. 
+This file will be sought in the paths specified by the
+user-definable predicate \fHlibrary_directory/1\f(NR
+(section 3-2);
+.iP "\fHuser\f(NR" 1.75i
+where \fHuser\f(NR is considered the absolute file name of a
+pseudofile with which the standard input and output
+streams are permanently associated.
+.lP
+A file name may refer to a terminal (as a character-type special
+file, say).  Files and terminals may be open for input and output
+simultaneously (though this may produce strange results with files).
+The pseudofile \fHuser\f(NR is exclusively and permanently associated with
+the standard input and output streams.  Opening \fHuser\f(NR succeeds only
+with these standard streams; by contrast, any number of streams may be
+connected to any other file or terminal (though this may produce
+strange results).
+Closing \fHuser\f(NR succeeds with no effect.  Note
+that \fHuser\f(NR 
+is considered to be opened initially by \fHsee/1\f(NR and
+\fHtell/1\f(NR, so that, for 
+example, \fHseeing(\f(HOX\fH\|)\f(NR succeeds with \f(HOX\fH =
+user\f(NR, not \f(HOX\fH = user_input\f(NR, and 
+\fHtelling(\f(HOX\fH\|)\f(NR succeeds with \f(HOX\fH = user\f(NR, not
+\f(HOX\fH = user_output\f(NR. 
+.lP
+Local state information is associated with streams.  For any stream,
+the number of characters read or written, the number of lines read or
+written and the number of characters read or written on the current
+line may be queried via \fHcharacter_count/2\f(NR, \fHline_count/2\f(NR and
+\fHline_position/2\f(NR (sections 10-4-10, 10-4-11 and
+10-4-12), respectively.  Separate local state information is
+associated with each stream, except that all streams associated with
+the same terminal share local state information.  This is convenient
+because input from terminals is echoed to terminals, so it is
+desirable for input streams to share local state information with
+output streams.  Unlike Quintus Prolog, however, Aquarius Prolog
+distinguishes one terminal from another; it does not lump together all
+streams connected to any terminal whatever.
+.br     \" by-hand format fix
+.sv 1.5 \" "
+.h3 "10-4-1." "\f(HBopen(\|\f[HBI]\h'-.3'+FileName\f(HB, \f[HBI]+Mode\f(HB, \f[HBI]-Stream\f(HB)\f(NR"
+.lP
+\fHopen(\|\f(HO\h'-.3'FileName\fH, \f(HOMode\fH, \f(HOStream\fH)\f(NR
+tries to open the file whose name is 
+\f(HOFileName\f(NR in mode \f(HOMode\f(NR.  \f(HOMode\f(NR must be one
+of \fHread\f(NR, \fHwrite\f(NR or \fHappend\f(NR. 
+\fHread\f(NR mode is for input.  For \fHread\f(NR mode, the file must
+exist and be 
+readable.  \fHwrite\f(NR mode and \fHappend\f(NR mode are for output.
+\fHwrite\f(NR mode 
+creates a new file; if the file already exists, it is removed and
+recreated.  \fHappend\f(NR mode appends to the end of an existing file or
+creates the file if it does not already exist.  For \fHwrite\f(NR mode and
+\fHappend\f(NR mode, the file must be writable.  If the file can be opened,
+a stream object associated with the file is returned in \f(HOStream\f(NR.
+.lP
+\fHopen/3\f(NR recognizes the pseudofile \fHuser\f(NR and associates
+it with the 
+standard input and output streams; Aquarius Prolog differs from
+Quintus Prolog in this respect (Quintus Prolog \fHopen/3\f(NR considers
+\fHuser\f(NR the 
+name of a file in the current working directory).
+.bp  \" by-hand format fix
+.lP
+If \f(HOFileName\f(NR or \f(HOMode\f(NR is not instantiated, an
+instantiation fault 
+occurs.  If \f(HOFileName\f(NR is instantiated to something other than a
+legal file name, if \f(HOMode\f(NR is instantiated to something other than
+\fHread\f(NR, \fHwrite\f(NR or \fHappend\f(NR or if \f(HOStream\f(NR
+is instantiated to something 
+other than a legal stream object, a type failure occurs.  If the
+file specified by \f(HOFileName\f(NR cannot be opened for any reason, then
+if the \fHfile_error\f(NR flag is set to \fHerror\f(NR (section 11-6), an 
+I/O error occurs, or if the \fHfile_error\f(NR flag is set to \fHfail\f(NR, a
+simple failure occurs.
+.br     \" by-hand format fix
+.sv 1.5 \" "
+.h3 "10-4-2." "\f(HBopen_null_stream(\|\f[HBI]\h'-.3'-Stream\f(HB)\f(NR"
+.lP
+\fHopen_null_stream(\|\f(HO\h'-.3'Stream\fH)\f(NR creates an output
+stream that is 
+not associated with any file and returns a stream object
+in \f(HOStream\f(NR.  Characters and terms sent to this stream are
+thrown away.  This can be useful because local state
+information is kept for such streams.
+.lP
+If \f(HOStream\f(NR is instantiated to something other than a legal
+stream object, a type failure occurs.
+.br     \" by-hand format fix
+.sv 1.5 \" "
+.h3 "10-4-3." "\f(HBset_input(\|\f[HBI]\h'-.3'+Stream\f(HB)\f(NR"
+.lP
+\fHset_input(\|\f(HO\h'-.3'Stream\fH)\f(NR makes \f(HOStream\f(NR the
+current input stream.  Subsequent 
+input goals (\fHread/1\f(NR or \fHget0/1\f(NR goals, for example) use
+this stream. 
+.lP
+If \f(HOStream\f(NR is not instantiated, an instantiation fault occurs.  If
+\f(HOStream\f(NR is instantiated to something other than a legal stream object,
+a type failure occurs.  If \f(HOStream\f(NR is instantiated to a stream object
+that does not correspond to an open input stream, an I/O error occurs.
+.h3 "10-4-4." "\f(HBset_output(\|\f[HBI]\h'-.3'+Stream\f(HB)\f(NR"
+.lP
+\fHset_output(\|\f(HO\h'-.3'Stream\fH)\f(NR makes \f(HOStream\f(NR the
+current output stream.  Subsequent 
+output goals (\fHwrite/1\f(NR or \fHput/1\f(NR goals, for example) use
+this stream. 
+.lP
+If \f(HOStream\f(NR is not instantiated, an instantiation fault occurs.  If
+\f(HOStream\f(NR is instantiated to something other than a legal stream object,
+a type failure occurs.  If \f(HOStream\f(NR is instantiated to a stream object
+that does not correspond to an open output stream, an I/O error occurs.
+.bp \" by-hand format fix
+.h3 "10-4-5." "\f(HBcurrent_input(\|\f[HBI]\h'-.3'-Stream\f(HB)\f(NR"
+.lP
+\fHcurrent_input(\|\f(HO\h'-.3'Stream\fH)\f(NR unifies \f(HOStream\f(NR
+with the current input stream. 
+.lP
+If \f(HOStream\f(NR is instantiated to something other than a legal stream
+object, a type failure occurs.
+.br     \" by-hand format fix
+.sv 1.5 \" "
+.h3 "10-4-6." "\f(HBcurrent_output(\|\f[HBI]\h'-.3'-Stream\f(HB)\f(NR"
+.lP
+\fHcurrent_output(\|\f(HO\h'-.3'Stream\fH)\f(NR unifies \f(HOStream\f(NR
+with the current output stream. 
+.lP
+If \f(HOStream\f(NR is instantiated to something other than a legal stream
+object, a type failure occurs.
+.br     \" by-hand format fix
+.sv 1.5 \" "
+.h3 "10-4-7." "\f(HBflush_output(\|\f[HBI]\h'-.3'+Stream\f(HB)\f(NR"
+.lP
+\fHflush_output(\|\f(HO\h'-.3'Stream\fH)\f(NR flushes the buffer
+associated with output stream 
+\f(HOStream\f(NR.
+.lP
+Output to a stream is not necessarily sent to the file or terminal at
+once.  Instead, it is buffered.  This predicate flushes the buffer to
+assure that whatever has been written to the stream is actually sent
+to the file or terminal.
+.lP
+If \f(HOStream\f(NR is not instantiated, an instantiation fault occurs.  If
+\f(HOStream\f(NR is instantiated to something other than a legal stream object,
+a type failure occurs.  If \f(HOStream\f(NR is instantiated to a stream object
+that does not correspond to an open output stream, an I/O error occurs.
+.h3 "10-4-8." "\f(HBclose(\|\f[HBI]\h'-.3'+FileNameOrStream\f(HB)\f(NR"
+.lP
+\fHclose(\|\f(HO\h'-.3'FileNameOrStream\fH)\f(NR closes the stream specified by
+\f(HOFileNameOrStream\f(NR.  If \f(HOFileNameOrStream\f(NR is a stream
+object, then if an open
+stream is associated with it, the stream is closed, or else the
+\fHclose/1\f(NR goal succeeds with no effect.  If
+\f(HOFileNameOrStream\f(NR is a file 
+name, then if a stream is associated with it that was opened by \fHsee/1\f(NR
+or \fHtell/1\f(NR, the stream is closed, or else the \fHclose/1\f(NR
+goal type fails. 
+If the stream to be closed is the current input or output stream, the
+current input or output stream is reset to \fHuser_input\f(NR or
+\fHuser_output\f(NR, 
+respectively.
+.lP
+\fHclose/1\f(NR recognizes the pseudofile \fHuser\f(NR and the standard stream
+objects \fHuser_input\f(NR, \fHuser_output\f(NR and
+\fHuser_error\f(NR.  A call to \fHclose/1\f(NR 
+with any of these succeeds with no effect.
+.lP
+If \f(HOFileNameOrStream\f(NR is not instantiated, an instantiation fault
+occurs.  If \f(HOFileNameOrStream\f(NR is instantiated to something
+other than a 
+legal stream object or file name or if it is instantiated to a 
+file name that is not associated with a stream opened by \fHsee/1\f(NR or
+\fHtell/1\f(NR, a type failure occurs.
+.br     \" by-hand format fix
+.sv 1.5 \" "
+.h3 "10-4-9." "\f(HBcurrent_stream(\|\f[HBI]\h'-.3'?AbsoluteFileName\f(HB, \f[HBI]?Mode\f(HB, \f[HBI]?Stream\f(HB)\f(NR"
+.lP
+\fHcurrent_stream(\|\f(HO\h'-.3'AbsoluteFileName\fH, \f(HOMode\fH,
+\f(HOStream\fH)\f(NR succeeds when the file 
+whose absolute name is \f(HOAbsoluteFileName\f(NR is open in mode
+\f(HOMode\f(NR with 
+stream object \f(HOStream\f(NR.  \f(HOMode\f(NR is one of
+\fHread\f(NR, \fHwrite\f(NR or \fHappend\f(NR.  If 
+\f(HOStream\f(NR and either \f(HOMode\f(NR or
+\f(HOAbsoluteFileName\f(NR are not instantiated, 
+backtracking generates every possible solution.
+.lP
+Note that a nondeterminate \fHcurrent_stream/3\f(NR goal
+generates solutions in arbitrary order and sees changes to
+the stream ``database'' immediately.
+.lP
+\fHcurrent_stream/3\f(NR recognizes the pseudofile \fHuser\f(NR and
+the standard 
+stream objects \fHuser_input\f(NR, \fHuser_output\f(NR and
+\fHuser_error\f(NR; Aquarius Prolog 
+differs from Quintus Prolog in this respect.
+.lP
+If \f(HOAbsoluteFileName\f(NR is instantiated to something other than an atom,
+if \f(HOMode\f(NR is instantiated to something other than \fHread\f(NR,
+\fHwrite\f(NR or \fHappend\f(NR 
+or if \f(HOStream\f(NR is instantiated to something other than a legal stream
+object, a type failure occurs.
+.br     \" by-hand format fix
+.sv 1.5 \" "
+.h3 "10-4-10." "\f(HBcharacter_count(\|\f[HBI]\h'-.3'+Stream\f(HB, \f[HBI]-CharacterCount\f(HB\|)\f(NR"
+.lP
+\fHcharacter_count(\|\f(HO\h'-.3'Stream\fH,
+\f(HOCharacterCount\fH\|)\f(NR unifies \f(HOCharacterCount\f(NR with 
+the number of characters read or written on \f(HOStream\f(NR.  A freshly opened
+stream has a character count of 0.
+.lP
+If \f(HOStream\f(NR is not instantiated, an instantiation fault occurs.  If
+\f(HOStream\f(NR is instantiated to something other than a legal stream object
+or if \f(HOCharacterCount\f(NR is instantiated to something other than a
+nonnegative integer, a type failure occurs.  If \f(HOStream\f(NR is
+instantiated 
+to a stream object that does not correspond to an open stream, an I/O
+error occurs.
+.br      \" by-hand format fix
+.sv -.35 \" "
+.h3 "10-4-11." "\f(HBline_count(\|\f[HBI]\h'-.3'+Stream\f(HB, \f[HBI]-LineCount\f(HB\|)\f(NR"
+.lP
+\fHline_count(\|\f(HO\h'-.3'Stream\fH, \f(HOLineCount\fH\|)\f(NR
+unifies \f(HOLineCount\f(NR with the number of 
+lines read or written on \f(HOStream\f(NR.  A freshly opened stream has a line
+count of 1.
+.lP
+If \f(HOStream\f(NR is not instantiated, an instantiation fault occurs.  If
+\f(HOStream\f(NR is instantiated to something other than a legal stream object
+or if \f(HOLineCount\f(NR is instantiated to something other than a
+nonnegative integer, a type failure occurs.  If \f(HOStream\f(NR is
+instantiated 
+to a stream object that does not correspond to an open stream, an I/O
+error occurs.
+.br      \" by-hand format fix
+.sv -.35 \" "
+.h3 "10-4-12." "\f(HBline_position(\|\f[HBI]\h'-.3'+Stream\f(HB, \f[HBI]-LinePosition\f(HB)\f(NR"
+.lP
+\fHline_position(\|\f(HO\h'-.3'Stream\fH, \f(HOLinePosition\fH)\f(NR
+unifies \f(HOLinePosition\f(NR with the 
+number of characters read or written on the current line of
+\f(HOStream\f(NR.  A 
+freshly opened stream has a line position of 0.
+.lP
+If \f(HOStream\f(NR is not instantiated, an instantiation fault occurs.  If
+\f(HOStream\f(NR is instantiated to something other than a legal stream object
+or if \f(HOLinePosition\f(NR is instantiated to something other than a
+nonnegative integer, a type failure occurs.  If \f(HOStream\f(NR is
+instantiated 
+to a stream object that does not correspond to an open stream, an I/O
+error occurs.
+.br      \" by-hand format fix
+.sv -.35 \" "
+.h3 "10-4-13." "\f(HBabsolute_file_name(\|\f[HBI]\h'-.3'+FileName\f(HB, \f[HBI]-AbsoluteFileName\f(HB)\f(NR"
+.lP
+\fHabsolute_file_name(\|\f(HO\h'-.3'FileName\fH,
+\f(HOAbsoluteFileName\fH)\f(NR unifies the absolute 
+name of the file whose name is \f(HOFileName\f(NR with
+\f(HOAbsoluteFileName\f(NR. 
+.lP
+\fHabsolute_file_name/2\f(NR recognizes the pseudofile \fHuser\f(NR.
+When \f(HOFileName\f(NR 
+is \fHuser\f(NR, \f(HOAbsoluteFileName\f(NR is unified with
+\fHuser\f(NR even if there is a file 
+\fHuser\f(NR in the current working directory.
+.lP
+Aquarius Prolog \fHabsolute_file_name/2\f(NR does not associate files whose
+names have a \fH.pl\f(NR suffix with their basenames; Aquarius Prolog differs
+from Quintus Prolog in this respect.
+.lP
+If \f(HOFileName\f(NR is not instantiated, an instantiation fault occurs.  If
+\f(HOFileName\f(NR is instantiated to something other than a legal file name or
+if \f(HOAbsoluteFileName\f(NR is instantiated to something other than
+an atom, a 
+type failure occurs.
+.in \n($i
+.sz 16
+.sp 1.75
+\f(NB10-5.  \kx\f(HBStream-Specific Input and Output of
+.br
+\h'|\nxu'Terms\f(NR
+.sp -.5
+.hl
+.sp -.9
+.(x
+10-5.  Stream-Specific Input and Output of Terms
+.)x
+.lP
+The following predicates are alternatives to those described in
+section 10-1.  Unlike those, which use the current input or output
+stream, these take a first argument \f(HOStream\f(NR to specify
+explicitly which stream to use.  These predicates do not change the
+current input or output stream.
+.iP "\(bu" .2i
+\f(HBread(\|\f[HBI]\h'-.3'+Stream\f(HB, \f[HBI]-Term\f(HB)\f(NR
+.iP "\(bu" .2i
+\f(HBwrite(\|\f[HBI]\h'-.3'+Stream\f(HB, \f[HBI]?Term\f(HB)\f(NR
+.iP "\(bu" .2i
+\f(HBwriteq(\|\f[HBI]\h'-.3'+Stream\f(HB, \f[HBI]?Term\f(HB)\f(NR
+.iP "\(bu" .2i
+\f(HBwrite_canonical(\|\f[HBI]\h'-.3'+Stream\f(HB, \f[HBI]?Term\f(HB)\f(NR
+.iP "\(bu" .2i
+\f(HBprint(\|\f[HBI]\h'-.3'+Stream\f(HB, \f[HBI]?Term\f(HB)\f(NR
+.iP "\(bu" .2i
+\f(HBformat(\|\f[HBI]\h'-.3'+Stream\f(HB, \f[HBI]+Control\f(HB,
+\f[HBI]+Args\f(HB)\f(NR 
+.lP
+If \f(HOStream\f(NR is not instantiated, an instantiation fault
+occurs.  If \f(HOStream\f(NR is instantiated to something other than a
+legal stream object, a type failure occurs.  If \f(HOStream\f(NR is
+instantiated to a stream object that does not correspond to an open
+stream, input or output, as the case may require, an I/O error occurs.
+Error behavior is otherwise as described in section 10-1.
+.br     \" by-hand format fix
+.sv 1.5 \" "
+.in \n($i
+.sz 16
+.sp 1.75
+\f(NB10-6.  \kx\f(HBStream-Specific Input and Output of
+.br
+\h'|\nxu'Characters\f(NR
+.sp -.5
+.hl
+.sp -.9
+.(x
+10-6.  Stream-Specific Input and Output of Characters
+.)x
+.lP
+The following predicates are alternatives to those described in
+section 10-2.  Unlike those, which use the current input or output
+stream, these take a first argument \f(HOStream\f(NR to specify
+explicitly which stream to use.  These predicates do not change the
+current input or output stream.
+.iP "\(bu" .2i
+\f(HBget0(\|\f[HBI]\h'-.3'+Stream\f(HB, \f[HBI]-Char\f(HB\|)\f(NR
+.iP "\(bu" .2i
+\f(HBget(\|\f[HBI]\h'-.3'+Stream\f(HB, \f[HBI]-Char\f(HB\|)\f(NR
+.iP "\(bu" .2i
+\f(HBskip(\|\f[HBI]\h'-.3'+Stream\f(HB, \f[HBI]+Number\f(HB\|)\f(NR
+.iP "\(bu" .2i
+\f(HBput(\|\f[HBI]\h'-.3'+Stream\f(HB, \f[HBI]+Number\f(HB\|)\f(NR
+.iP "\(bu" .2i
+\f(HBnl(\|\f[HBI]\h'-.3'+Stream\f(HB)\f(NR
+.iP "\(bu" .2i
+\f(HBtab(\|\f[HBI]\h'-.3'+Stream\f(HB, \f[HBI]+Number\f(HB\|)\f(NR
+.lP
+If \f(HOStream\f(NR is not instantiated, an instantiation fault
+occurs.  If \f(HOStream\f(NR is instantiated to something other than a
+legal stream object, a type failure occurs.  If \f(HOStream\f(NR is
+instantiated to a stream object that does not correspond to an open
+stream, input or output, as the case may require, an I/O error occurs.
+Error behavior is otherwise as described in section 10-2.
+.bp \" by-hand format fix
+.h2 "10-7." "DEC-10 Prolog-Style File Handling"
+.lP
+The following predicates embody the alternative, less flexible file
+and stream handling scheme that originated with DEC-10 Prolog.
+.h3 "10-7-1." "\f(HBsee(\|\f[HBI]\h'-.3'+FileNameOrStream\f(HB)\f(NR"
+.lP
+\fHsee(\|\f(HO\h'-.3'FileNameOrStream\fH)\f(NR makes the stream
+specified by \f(HOFileNameOrStream\f(NR 
+the current input stream.  If \f(HOFileNameOrStream\f(NR is a file name, then
+if there is an open stream associated with the file name and if the
+stream was opened by \fHsee/1\f(NR, \fHsee/1\f(NR makes it the current
+input stream, 
+or else \fHsee/1\f(NR tries to open the file whose name is the file name for
+input (\fHread\f(NR mode) and, if this succeeds, makes the associated stream
+the current input stream.  If \f(HOFileNameOrStream\f(NR is a stream object
+corresponding to an open input stream, \fHsee/1\f(NR makes it the current
+input stream.
+.lP
+Different file names specify different streams, even if they designate
+the same file.  For example, \fHfoo\f(NR
+and \fH'./foo'\f(NR designate the 
+same file, but
+.lP
+.nf
+\fC| ?- see(foo), see('./foo').\f(NR
+.fi
+.lP
+opens two input streams, both connected to this file.
+.lP
+\fHsee/1\f(NR recognizes the pseudofile \fHuser\f(NR and associates
+it with the 
+standard input stream.
+.lP
+If \f(HOFileNameOrStream\f(NR is not instantiated, an instantiation fault
+occurs.  If \f(HOFileNameOrStream\f(NR is instantiated to something other
+than a legal file name or stream object, a type failure occurs.
+If \f(HOFileNameOrStream\f(NR designates a file that cannot be opened for
+any reason, then if the \fHfile_error\f(NR flag is set to
+\fHerror\f(NR (section 11-6), an I/O error occurs,
+or if the \fHfile_error\f(NR flag
+is set to \fHfail\f(NR, a simple failure occurs.  If
+\f(HOFileNameOrStream\f(NR is 
+instantiated to a stream object that does not correspond to an
+open input stream, an I/O error occurs.
+.h3 "10-7-2." "\f(HBtell(\|\f[HBI]\h'-.3'+FileNameOrStream\f(HB)\f(NR"
+.lP
+\fHtell(\|\f(HO\h'-.3'FileNameOrStream\fH)\f(NR makes the stream
+specified by \f(HOFileNameOrStream\f(NR 
+the current output stream.  If \f(HOFileNameOrStream\f(NR is a file name, then
+if there is an open stream associated with the file name and if the
+stream was opened by \fHtell/1\f(NR, \fHtell/1\f(NR makes it the
+current output stream, 
+or else \fHtell/1\f(NR tries to open the file whose name is the file name for
+output (\fHwrite\f(NR mode) and, if this succeeds, makes the associated stream
+the current output stream.  If \f(HOFileNameOrStream\f(NR is a stream object
+corresponding to an open output stream, \fHtell/1\f(NR makes it the current
+output stream.
+.lP
+Different file names specify different streams, even if they designate
+the same file.  For example, \fHfoo\f(NR
+and \fH'./foo'\f(NR designate the 
+same file, but
+.lP
+.nf
+\fC| ?- tell(foo), tell('./foo').\f(NR
+.fi
+.lP
+opens two output streams, both connected to this file.
+.lP
+\fHtell/1\f(NR recognizes the pseudofile \fHuser\f(NR and associates
+it with the 
+standard output stream.
+.lP
+If \f(HOFileNameOrStream\f(NR is not instantiated, an instantiation fault
+occurs.  If \f(HOFileNameOrStream\f(NR is instantiated to something other
+than a legal file name or stream object, a type failure occurs.
+If \f(HOFileNameOrStream\f(NR designates a file that cannot be opened for
+any reason, then if the \fHfile_error\f(NR flag is set to
+\fHerror\f(NR (section 11-6), an I/O error occurs,
+or if the \fHfile_error\f(NR flag
+is set to \fHfail\f(NR, a simple failure occurs.  If
+\f(HOFileNameOrStream\f(NR is 
+instantiated to a stream object that does not correspond to an
+open output stream, an I/O error occurs.
+.br    \" by-hand format fix
+.sv .5 \" "
+.h3 "10-7-3." "\f(HBseeing(\|\f[HBI]\h'-.3'-FileNameOrStream\f(HB)\f(NR"
+.lP
+If the current input stream was opened by \fHsee/1\f(NR,
+\fHseeing(\|\f(HO\h'-.3'FileNameOrStream\fH)\f(NR 
+unifies \f(HOFileNameOrStream\f(NR with the file name associated with
+this stream. 
+Otherwise, \fHseeing(\|\f(HO\h'-.3'FileNameOrStream\fH)\f(NR unifies
+\f(HOFileNameOrStream\f(NR with the 
+stream object of the current input stream.
+.lP
+If \f(HOFileNameOrStream\f(NR is instantiated to something other than a legal
+file name or stream object, a type failure occurs.
+.br    \" by-hand format fix
+.sv .5 \" "
+.h3 "10-7-4." "\f(HBtelling(\|\f[HBI]\h'-.3'-FileNameOrStream\f(HB)\f(NR"
+.lP
+If the current output stream was opened by \fHtell/1\f(NR,
+\fHtelling(\|\f(HO\h'-.3'FileNameOrStream\fH)\f(NR 
+unifies \f(HOFileNameOrStream\f(NR with the file name associated with
+this stream. 
+Otherwise, \fHtelling(\|\f(HO\h'-.3'FileNameOrStream\fH)\f(NR unifies
+\f(HOFileNameOrStream\f(NR with the 
+stream object of the current output stream.
+.lP
+If \f(HOFileNameOrStream\f(NR is instantiated to something other than a legal
+file name or stream object, a type failure occurs.
+.br    \" by-hand format fix
+.sv .5 \" "
+.h3 "10-7-5." "\f(HBseen\f(NR"
+.lP
+\fHseen\f(NR closes the current input stream and resets the current input
+stream to \fHuser_input\f(NR.
+.lP
+\fHseen/0\f(NR has no associated error conditions.
+.br     \" by-hand format fix
+.sv -.6 \" "
+.h3 "10-7-6." "\f(HBtold\f(NR"
+.lP
+\fHtold\f(NR closes the current output stream and resets the current output
+stream to \fHuser_output\f(NR.
+.lP
+\fHtold/0\f(NR has no associated error conditions.
+.br    \" by-hand format fix
+.sv -1 \" "
+.in \n($i
+.sz 16
+.sp 1.75
+\f(NB10-8.  \kx\f(HBDEC-10 Prolog-Style TTY Character Input and
+.br
+\h'|\nxu'Output\f(NR
+.sp -.5
+.hl
+.sp -.9
+.(x
+10-8.  DEC-10 Prolog-Style TTY Character Input and Output
+.)x
+.lP
+The following predicates are alternatives to those described in
+section 10-2.  Unlike those, which use the current input or output
+stream, these use the standard input or output stream.  Their names,
+which originated with DEC-10 Prolog, refer to the fact that the
+standard input and output streams are usually connected to the
+user's terminal, or TTY.
+.br     \" by-hand format fix
+.sv -.8 \" "
+.h3 "10-8-1." "\f(HBttyget0(\|\f[HBI]\h'-.3'-Char\f(HB\|)\f(NR"
+.lP
+\fHttyget0(\|\f(HO\h'-.3'Char\fH\|)\f(NR unifies \f(HOChar\f(NR with (the
+ASCII code of) the next character 
+from the standard input stream.  When an end of file is encountered,
+\f(HOChar\f(NR is unified with \(mi1.
+.lP
+If \f(HOChar\f(NR is instantiated to something other than an ASCII
+character code, 
+a type failure occurs.  If an attempt is made to read past the end of
+a stream, an I/O error occurs.
+.br     \" by-hand format fix
+.sv -.8 \" "
+.h3 "10-8-2." "\f(HBttyget(\|\f[HBI]\h'-.3'-Char\f(HB\|)\f(NR"
+.lP
+\fHttyget(\|\f(HO\h'-.3'Char\fH\|)\f(NR unifies \f(HOChar\f(NR with (the
+ASCII code of) the next nonlayout 
+character from the standard input stream.  Nonlayout characters are
+those whose codes are in the inclusive range from 33 (\fH0'!\f(NR) to
+126 (\fH0'~\f(NR).  When an end of file is encountered, \f(HOChar\f(NR
+is unified with \(mi1.
+.lP
+If \f(HOChar\f(NR is instantiated to something other than an ASCII
+character code, 
+a type failure occurs.  If an attempt is made to read past the end of
+a stream, an I/O error occurs.
+.br      \" by-hand format fix
+.sv -.8\" "
+.h3 "10-8-3." "\f(HBttyskip(\|\f[HBI]\h'-.3'+Number\f(HB\|)\f(NR"
+.lP
+\fHttyskip(\|\f(HO\h'-.3'Number\fH\|)\f(NR skips over characters from
+the standard input stream up 
+to and including the first occurrence of the character specified by
+\f(HONumber\f(NR.  \f(HONumber\f(NR should be an expression that
+evaluates to an ASCII 
+character code, that is, an integer between 0 and 127.
+.lP
+If \f(HONumber\f(NR is not a ground term, an instantiation fault occurs.  If
+\f(HONumber\f(NR is instantiated to something other than an expression that
+evaluates to an ASCII character code, a type failure occurs.  If an
+attempt is made to read past the end of a stream, an I/O error occurs.
+.br      \" by-hand format fix
+.sv -.5 \" "
+.h3 "10-8-4." "\f(HBttyput(\|\f[HBI]\h'-.3'+Number\f(HB\|)\f(NR"
+.lP
+\fHttyput(\|\f(HO\h'-.3'Number\fH\|)\f(NR writes a character specified
+by \f(HONumber\f(NR to the standard 
+output stream.  \f(HONumber\f(NR should be an expression that evaluates to an
+ASCII character code, that is, an integer between 0 and 127.
+.lP
+If \f(HONumber\f(NR is not a ground term, an instantiation fault occurs.  If
+\f(HONumber\f(NR is instantiated to something other than an expression that
+evaluates to an ASCII character code, a type failure occurs.
+.br      \" by-hand format fix
+.sv -.5 \" "
+.h3 "10-8-5." "\f(HBttynl\f(NR"
+.lP
+\fHttynl\f(NR writes a newline character to the standard output
+stream, as by the goal
+.lP
+.nf
+\fC| ?- ttyput(10). % ASCII code for newline character is 10.\f(NR
+.fi
+.lP
+\fHttynl/0\f(NR has no associated error conditions.
+.br      \" by-hand format fix
+.sv -.5 \" "
+.h3 "10-8-6." "\f(HBttytab(\|\f[HBI]\h'-.3'+Number\f(HB\|)\f(NR"
+.lP
+\fHttytab(\|\f(HO\h'-.3'Number\fH\|)\f(NR writes a number of spaces
+specified by \f(HONumber\f(NR to the 
+standard output stream.  \f(HONumber\f(NR should be an expression
+that evaluates 
+to an integer.  A call to \fHttytab/1\f(NR with an integer less than
+or equal to 
+0 succeeds with no effect.
+.lP
+If \f(HONumber\f(NR is not a ground term, an instantiation fault occurs.  If
+\f(HONumber\f(NR is instantiated to something other than an expression that
+evaluates to an integer, a type failure occurs.
+.br     \" by-hand format fix
+.sv -.5 \" "
+.h3 "10-8-7." "\f(HBttyflush\f(NR"
+.lP
+\fHttyflush\f(NR flushes the buffer associated with the standard output stream.
+.lP
+Output to the standard output stream is not necessarily sent to the
+file or terminal at once.  Instead, it is buffered.  This predicate
+flushes the buffer to assure that whatever has been written to the
+standard output stream is actually sent to the file or terminal.
+.lP
+\fHttyflush/0\f(NR has no associated error conditions.

@@ -1,0 +1,7 @@
+/*
+ * apc/sources/directives/intermediate_input is part of Aquarius Prolog.
+ *
+ * Copyright (C) 1992 Ralph Clarke Haygood.
+ */
+
+:- intermediate_input.

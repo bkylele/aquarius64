@@ -1,0 +1,1976 @@
+.so initialize.troff
+.bp
+.h1 "2." "Compiling Prolog to Native Code"
+.lP
+Aquarius Prolog provides two ways to run a program.  You may compile
+the program to a native-code executable file and run the file, or you
+may load the source code of the program and interpret it.
+Compiling generally takes longer than loading, but compiled programs
+generally run faster than interpreted programs.  This chapter explains
+how to compile and run programs; see chapter 3 for how to load
+and interpret programs.
+.h2 "2-1." "\f(HBapc\f(NR"
+.tm index('\fHapc\f(NR',\n%).
+.lP
+Aquarius Prolog comes with a script
+.sp .75
+\f(HO<installation directory>\fH/apc/installed/\f(HO<platform>\fH/apc.\f(HO<platform>\f(NR,AQUARIUS
+.sp .75
+\fHapc\f(NR is a C-shell script that implements Prolog-to-native-code
+compilation.  To run it from most shells, simply enter the script name.
+For example, if the current working directory is the Aquarius Prolog
+installation directory of a MIPS R3000, RISC/os machine,
+.lP
+.nf
+\fC% apc/installed/MIPS,RISCOS/apc.MIPS,RISCOS,AQUARIUS
+.fi
+.lP
+runs \fHapc\f(NR.  The examples below assume your command
+interpreter is the C-shell and you have aliased
+\fHapc\f(NR to \f(HO<installation
+directory>\fH/apc/installed/\f(HO<platform>\fH/apc.\f(HO<platform>\fH,AQUARIUS\f(NR.
+.lP
+\fHapc\f(NR accepts various options and file names on the command
+line.  According to these, it runs the Aquarius Prolog
+compiler and back-end and the standard assembler and linker
+for the platform on which the program is to run and
+generates an executable and/or files intermediate between
+that and Prolog.
+.lP
+As a first example, suppose our program is wholly in a
+single file \fHfoo.pl\f(NR; then
+.lP
+.nf
+\fC% apc -v foo.pl
+compiling foo.pl
+mapping foo.b
+assembling foo.s
+linking foo.o
+%\f(NR
+.fi
+.lP
+produces an executable named \fHfoo\f(NR in the current working
+directory.  The \fH-v\f(NR (\f(NBv\f(NR for \f(NBv\f(NRerbose) option
+causes \fHapc\f(NR to echo
+a message at the start of each step of the compilation
+scheme.  These messages include the names of intermediate
+files generated along the way, as follows: \fHfoo.b\f(NR, the output
+of the compiler, contains Berkeley Abstract Machine (BAM)
+code; \fHfoo.s\f(NR, the output of the back-end, contains assembly
+code; \fHfoo.o\f(NR, the output of the assembler, contains object
+code.  By default, \fHapc\f(NR removes the intermediate files before
+it exits, leaving only \fHfoo.pl\f(NR, the Prolog file, and \fHfoo\f(NR, the
+executable.  You may retain the intermediate files
+if you wish by specifying the \fH-sb\f(NR (\f(NBsb\f(NR for
+\f(NBs\f(NRave .\f(NBb\f(NR), \fH-ss\f(NR (\f(NBss\f(NR
+for \f(NBs\f(NRave .\f(NBs\f(NR) and \fH-so\f(NR (\f(NBso\f(NR for
+\f(NBs\f(NRave .\f(NBo\f(NR) options to \fHapc\f(NR.  Also, you
+may cause \fHapc\f(NR to exit after generating any of
+these files by specifying the \fH-tb\f(NR (\f(NBtb\f(NR for
+\f(NBt\f(NRhrough .\f(NBb\f(NR), \fH-ts\f(NR (\f(NBts\f(NR
+for \f(NBt\f(NRhrough .\f(NBs\f(NR) or \fH-to\f(NR (\f(NBto\f(NR for
+\f(NBt\f(NRhrough .\f(NBo\f(NR) option.  By default, with
+the \fH-ts\f(NR or \fH-to\f(NR option, \fHapc\f(NR removes
+the intermediate file or files before it exits, leaving only
+\fHfoo.pl\f(NR and \fHfoo.s\f(NR or \fHfoo.o\f(NR.
+.lP
+As a further example, suppose our program is in two files
+\fHbar.pl\f(NR and \fHbaz.pl\f(NR; then
+.lP
+.nf
+\fC% apc -v bar.pl baz.pl
+compiling bar.pl
+compiling baz.pl
+mapping bar.b baz.b
+assembling bar.s
+linking bar.o
+%\f(NR
+.fi
+.lP
+produces an executable named \fHbar\f(NR in the current working
+directory.  By default, the name of the executable is the
+root name of the first source file.  You may override the
+default if you wish by specifying the \fH-o output_name\f(NR (\f(NBo\f(NR for
+\f(NBo\f(NRutput) option to \fHapc\f(NR.
+.lP
+In the preceding example, as the messages from \fHapc\f(NR indicate,
+\fHbar.pl\f(NR and \fHbaz.pl\f(NR pass through the compiler separately, but
+the outputs \fHbar.b\f(NR and \fHbaz.b\f(NR pass through the back-end
+together.  By default, any number of files can pass through
+the compiler separately, but all the outputs must pass
+through the back-end together.  This is because the back-end
+maps symbolic constants (atoms and functors) to
+machine integers, and the mapping must be consistent
+throughout any program, so by default, the back-end operates
+on whole programs at a time.  It would be preferable for
+Aquarius Prolog to have its own linker in place of the
+standard linker to permit separate processing up to linking,
+as in other languages.  Perhaps some day...but for now, (1)
+the restriction is not as inconvenient as it may appear, in
+that for large programs, the compiler usually consumes more
+time than the back-end, assembler and linker combined, so
+separate processing is possible up to a temporally late
+juncture in the compilation scheme, and (2) the restriction
+is not absolute, in that a form of separate processing
+up to linking is possible by running the back-end
+in library mode instead of program mode, the default.  To
+demonstrate how \fHapc\f(NR packages these possibilities, as
+a final example, suppose \fHdonald.pl\f(NR is a ``library'' file we
+wish to use with a pair of ``application'' files \fHchip.pl\f(NR and
+\fHdale.pl\f(NR; then, exploiting possibility (1),
+.lP
+.nf
+\fC% apc -v -tb donald.pl
+compiling donald.pl
+% apc -v chip.pl donald.b
+compiling chip.pl
+mapping chip.b donald.b
+assembling chip.s
+linking chip.o
+% apc -v dale.pl donald.b
+compiling dale.pl
+mapping dale.b donald.b
+assembling dale.s
+linking dale.o
+%\f(NR
+.fi
+.lP
+produces executables \fHchip\f(NR and \fHdale\f(NR without recompiling
+\fHdonald.pl\f(NR each time.  The \fH-tb\f(NR option
+causes \fHapc\f(NR to exit after running the compiler, in
+this case generating \fHdonald.b\f(NR.  Then we specify
+\fHdonald.b\f(NR to each
+subsequent run of \fHapc\f(NR.  Since \fHdonald.b\f(NR is a source file for
+each subsequent run, \fHapc\f(NR does not remove it before it exits
+even though \fHdonald.b\f(NR is not a Prolog file.  This
+approach extends easily.  For example,
+having compiled \fHdonald.pl\f(NR as above, to use another
+``library'' file \fHludwig.pl\f(NR along with it and another
+``application'' file \fHdaisy.pl\f(NR, we may compile \fHludwig.pl\f(NR just
+like \fHdonald.pl\f(NR and specify \fHludwig.b\f(NR along with
+\fHdonald.b\f(NR to a subsequent run of \fHapc\f(NR for
+\fHdaisy.pl\f(NR, as follows:
+.lP
+.nf
+\fC% apc -v -co ludwig.pl
+compiling ludwig.pl
+% apc -v daisy.pl ludwig.b donald.b
+compiling daisy.pl
+mapping daisy.b ludwig.b donald.b
+assembling daisy.s
+linking daisy.o
+%\f(NR
+.fi
+.lP
+It remains inconvenient to remap and reassemble the
+contents of \fHdonald.b\f(NR whenever we need them for another program,
+especially if \fHdonald.b\f(NR
+is large.  We may avoid this by means of the second possibility above;
+exploiting possibility (2),
+.lP
+.nf
+\fC% apc -v -l donald.pl
+compiling donald.pl
+mapping (library mode) donald.b
+assembling donald.s
+% apc -v -x donald.x chip.pl donald.o
+compiling chip.pl
+mapping chip.b
+assembling chip.s
+linking chip.o donald.o
+% apc -v -x donald.x dale.pl donald.o
+compiling dale.pl
+mapping dale.b
+assembling dale.s
+linking dale.o donald.o
+%\f(NR
+.fi
+.lP
+produces executables \fHchip\f(NR and \fHdale\f(NR without recompiling,
+remapping or reassembling \fHdonald.pl\f(NR each time.  The \fH-\f(NRl
+(\f(NBl\f(NR
+for \f(NBl\f(NRibrary) option causes \fHapc\f(NR to run the back-end in
+library mode, in this case generating not only \fHdonald.s\f(NR but
+also \fHdonald.x\f(NR, a kind of file called a chain file.  \fHdonald.x\f(NR
+contains Prolog terms that represent the symbolic constant
+to machine integer mapping between \fHdonald.b\f(NR and \fHdonald.s\f(NR;
+subsequently, the back-end can read this and apply the
+mapping to files such as \fHchip.b\f(NR or \fHdale.b\f(NR to
+produce complete programs with consistent mappings.  The \fH-x
+chain_name\f(NR (\f(NBx\f(NR for chain, though the letters do not match)
+option tells \fHapc\f(NR which chain file to use.  This is the
+mechanism by which user programs are ``chained'' to the
+built-in predicates of Aquarius Prolog, except that for this
+purpose there is no need to specify the \fH-x chain_name\f(NR option
+to \fHapc\f(NR; by default, \fHapc\f(NR uses the chain file associated with
+the built-in predicates.  This approach does not extend
+quite so easily, as only one chain file can be used at a
+time.  For example, having compiled \fHdonald.pl\f(NR in library
+mode as above, to use \fHludwig.pl\f(NR along with it and \fHdaisy.pl\f(NR,
+we may compile \fHludwig.pl\f(NR in library mode with chain file
+\fHdonald.x\f(NR and pass along the chain file that results to a
+subsequent run of \fHapc\f(NR for \fHdaisy.pl\f(NR, as follows:
+.lP
+.nf
+\fC% apc -v -x donald.x -l -o ludwig+donald.x ludwig.pl
+compiling ludwig.pl
+mapping (library mode) ludwig.b
+assembling ludwig.s
+% apc -v -x ludwig+donald.x daisy.pl ludwig.o donald.o
+compiling daisy.pl
+mapping daisy.b
+assembling daisy.s
+linking daisy.o ludwig.o donald.o
+%\f(NR
+.fi
+.lP
+The first run of \fHapc\f(NR generates \fHludwig.o\f(NR and a chain file
+\fHludwig+donald.x\f(NR, a name meant to signify that the chain file
+contains data for both \fHludwig\f(NR and \fHdonald\f(NR.  The \fH-o
+output_name\f(NR option specifies the name, which by default
+would be \fHludwig.x\f(NR; library mode compilations do not produce
+executables, so the \fH-o output_name\f(NR option is available for
+chain files instead.  The final \fHapc\f(NR command line has
+become rather cumbersome.  If there are many ``application''
+files like \fHdaisy.pl\f(NR, it may be well to define an alias
+.lP
+.nf
+\fC% alias apcld 'apc -x ludwig+donald.x \e!* ludwig.o donald.o'
+%\f(NR
+.fi
+.lP
+so that we may say
+.lP
+.nf
+\fC% apcld daisy.pl
+%\f(NR
+.fi
+.lP
+to accomplish the compilation above.
+.lP
+The order of options and file names on the command line is
+unimportant to \fHapc\f(NR, apart from the executable name convention
+described above.  Some combinations of options and file
+names make no sense, but \fHapc\f(NR does not check for this.
+.bp \" by-hand format fix
+.h2 "2-2." "Preparing Programs for Compilation"
+.lP
+The Aquarius Prolog compiler has certain conventions,
+restrictions and features in which it differs from the
+built-in predicates for loading programs at execution time
+(\fHconsult/1\f(NR and company, section 3-1).  To compile and run
+correctly and efficiently, programs should take account of
+these, as follows:
+.iP "\(bu" .2i
+The entry point
+.tm index('entry point, for execution',\n%).
+for execution of a compiled program is
+the first predicate in the first file (on the \fHapc\f(NR
+.tm index('\fHapc\f(NR',\n%).
+command line)
+of the program.  This should be of arity zero; otherwise, the arguments are
+undefined.
+.iP "\(bu" .2i
+The compiler does not support \fHterm_expansion/2\f(NR for Prolog
+source code transformations.  (It does support grammar rules; see chapter 16.)
+.iP "\(bu" .2i
+The compiler does not support arbitrary embedded commands,
+.tm index('embedded commands',\n%).
+that is, a term of the form
+.sp .75
+\fH:\(mi \f(HOX\fH.\f(NR
+.sp .75
+in an input file is an error unless \f(HOX\f(NR is a
+compiler directive
+.tm index('compiler directives',\n%).
+or one of a small collection of acceptable
+embedded commands.  Section 2-2-1 discusses compiler
+directives, and section 2-2-2 discusses acceptable embedded commands.
+.iP "\(bu" .2i
+Predicates to be modified at execution time (using
+\fHassert/[1,2]\f(NR and company; see chapters 12 and 13)
+.tm index('dynamic predicates',\n%).
+must be declared dynamic;
+.tm index('dynamic declarations',\n%).
+by default, predicates defined using the compiler
+are static.
+.tm index('static predicates',\n%).
+Section 2-2-3 discusses the distinction and dynamic declarations.
+.iP "\(bu" .2i
+Programs that do not use floating point numbers (floats) may disable the
+\fHfloat\f(NR
+compiler option;
+.tm index('\fHfloat\f(NR compiler option',\n%).
+the compiler then assumes integer
+arithmetic only.  Section 2-2-4 discusses this in detail.
+.iP "\(bu" .2i
+The compiler offers an optional global dataflow analysis
+.tm index('analysis',\n%).
+phase to improve the compilation by deriving
+mode information about predicate arguments.  To use
+this feature, programs must enable the \fHanalyze\f(NR compiler option
+.tm index('\fHanalyze\f(NR compiler option',\n%).
+and declare entry points
+.tm index('entry points, for analysis',\n%).
+for analysis.  Even programs
+that do not use analysis can obtain the same kinds of
+benefits by means of mode declarations.  Section
+2-2-5 discusses analysis and entry and mode declarations.
+.lP
+Users familiar with the Quintus Prolog Runtime Generator
+should note that in contrast with programs compiled using that system, programs
+compiled using the Aquarius Prolog compiler:
+.iP "\(bu" .2i
+have access to the same collection of built-in predicates as
+interpreted programs;
+.iP "\(bu" .2i
+are subject to the same error conditions to which
+they respond in the same way as interpreted programs;
+.iP "\(bu" .2i
+commence execution with operator declarations and flag values specified by
+embedded \fHop/3\f(NR and \fHprolog_flag/3\f(NR commands
+.tm index('embedded commands',\n%).
+in effect, just like interpreted programs;
+.iP "\(bu" .2i
+respond to control-C interrupts just like
+interpreted programs.
+.lP
+It is generally good programming style for the clauses
+of a predicate to be contiguous in an input file, but the
+compiler does not require this.  The compiler reads a
+whole input file before compiling any of it.
+.h3 "2-2-1." "Compiler Directives"
+.tm index('compiler directives',\n%).
+.lP
+Compiler directives are terms of the form
+.lP
+\fH:\(mi \f(HODirective\fH.\f(NR
+.lP
+in an input file.  The following directives are recognized:
+.iP "\fHhelp\f(NR" 1.75i
+Print information about the recognized directives.
+.iP "\fHinclude(\f(HOFileName\fH)\f(NR" 1.75i
+Include the file named \f(HOFileName\f(NR in the input.
+\f(HOFileName\f(NR is an atom that is an absolute or relative file name.
+.iP "\fHoption(\f(HOOptions\fH)\f(NR" 1.75i
+.tm index('compiler options',\n%).
+Enable the options specified by	\f(HOOptions\f(NR.  \f(HOOptions\f(NR
+is an option or list of options.  Options are discussed below.
+.iP "\fHnotoption(\f(HOOptions\fH)\f(NR\f(NR" 1.75i
+.tm index('compiler options',\n%).
+Disable the options specified by \f(HOOptions\f(NR.  \f(HOOptions\f(NR
+is an option or list of options.  Options are discussed below.
+.iP "\fHoptions\f(NR" 1.75i
+.tm index('compiler options',\n%).
+Print the currently enabled options.  Options are discussed below.
+.iP "\fHhelpoptions\f(NR" 1.75i
+.tm index('compiler options',\n%).
+Print information about the recognized options.
+.iP "\fHdynamic\ \f(HOPredicates\f(NR" 1.75i
+.tm index('dynamic declarations',\n%).
+Declare the predicates specified by \f(HOPredicates\f(NR to
+be dynamic.
+.tm index('dynamic predicates',\n%).
+\f(HOPredicates\f(NR is a predicate specification of the form
+\f(HOName\fH\|/\f(HOArity\f(NR or a
+sequence of such predicate specifications separated by commas.
+.iP "\fHentry((\f(HOHead\fH\ :\(mi\ \f(HOFormula\fH))\f(NR" 1.75i
+Declare \f(HOFormula\f(NR to be the mode formula of the predicate
+corresponding to \f(HOHead\f(NR
+and use this as an entry point
+.tm index('entry points, for analysis',\n%).
+for analysis.
+.iP "\fHmode((\f(HOHead\fH\ :\(mi\ \f(HOFormula\fH))\f(NR" 1.75i
+Declare \f(HOFormula\f(NR to be the mode formula of the predicate
+corresponding to \f(HOHead\f(NR.
+.iP "\fHentry(\f(HOHead\fH,\ \f(HORequired\fH,\ \f(HOBefore\fH,\ \f(HOAfter\fH,\ \f(HOSimple\fH)\f(NR" 1.75i
+More detailed entry declaration.
+.iP "\fHmode(\f(HOHead\fH,\ \f(HORequired\fH,\ \f(HOBefore\fH,\ \f(HOAfter\fH,\ \f(HOSimple\fH)\f(NR" 1.75i
+More detailed mode declaration.
+.lP
+The following options are recognized:
+.tm index('compiler options',\n%).
+.iP "\fHfloat\f(NR" 1.75i
+.tm index('\fHfloat\f(NR compiler option',\n%).
+Generate floating point arithmetic as necessary; enabled by default.
+.iP "\fHanalyze\f(NR" 1.75i
+.tm index('\fHanalyze\f(NR compiler option',\n%).
+Perform global dataflow analysis; disabled by default.
+.iP "\fHcompile\f(NR" 1.75i
+.tm index('\fHcompile\f(NR compiler option',\n%).
+Compile the input; enabled by default.  Disabling this option but enabling
+the \fHanalyze\f(NR option causes the compiler to print mode information
+derived by analysis in a form suitable for inclusion in a subsequent
+compiler input.
+.iP "\fHarithmetic_error_check\f(NR" 1.75i
+Generate checks for errors in arithmetic operations, which the
+compiler handles ``in-line'' rather than by explicit calls to
+evaluation and comparison predicates; enabled by default.  Disabling
+this option usually leads to smaller, faster code, but the code
+is unsafe in that errors in arithmetic operations may yield errant
+results or hardware traps.
+.iP "\fHsame_number_solutions\f(NR" 1.75i
+Retain the number of solutions on backtracking required by standard
+Prolog; enabled by default.  Relaxing the semantics by disabling this
+option sometimes leads to smaller, faster code.
+.iP "\fHsame_order_solutions\f(NR" 1.75i
+Retain the order of solutions on backtracking required by standard
+Prolog; enabled by default.  Relaxing the semantics by disabling this
+option sometimes leads to smaller, faster code.
+.lP
+Various other directives and options are recognized that
+are not ordinarily of interest to users.  To find out about
+these, consult the implementation notes accompanying the
+compiler.
+.h3 "2-2-2." "Embedded Commands"
+.tm index('embedded commands',\n%).
+.lP
+Embedded commands are terms of the form
+.lP
+\fH:\(mi \f(HOCommand\fH.\f(NR
+.lP
+in an input file, where \f(HOCommand\f(NR is not a compiler
+directive.  Only the following commands are recognized:
+.lP
+\fHop(\f(HOPrecedence\fH, \f(HOType\fH, \f(HOOps\fH)\f(NR
+.lP
+\fHprolog_flag(\f(HOFlag\fH, \f(HOOld\fH, \f(HONew\fH\|)\f(NR
+.lP
+The purpose of the second is to permit character escapes
+(section 4-3) in an input file.  All other commands lead
+to warnings and are otherwise ignored.
+.lP
+The recognized commands have both an immediate effect and an
+effect when the program runs.  In the first place, they
+declare operators or set flag values that affect the
+reading of subsequent clauses by the compiler.  Moreover,
+the resulting operator declarations or flag values persist
+when the program runs.\s-2\v'-.4m'*\v'.4m'\s+2
+.(f
+\s-2\v'-.4m'*\v'.4m'\s+2 
+'in +.08i
+This functionality is built into \fHapc\f(NR.
+.tm index('\fHapc\f(NR',\n%).
+If you run 
+the compiler apart from \fHapc\f(NR, you must issue \fHinit_directive\f(NR
+directives to obtain it; examine \fHapc\f(NR for details.
+.in -.08i
+.)f
+For example, if the input file contains
+.lP
+.nf
+\fC:- op(500, xfx, and).
+main :- write(wait and see), nl.\f(NR
+.fi
+.lP
+the program writes
+.lP
+.nf
+\fCwait and see\f(NR
+.fi
+.lP
+when it runs.
+.h3 "2-2-3." "Dynamic and Static Predicates"
+.tm index('dynamic predicates',\n%).
+.tm index('static predicates',\n%).
+.lP
+In many Prolog implementations, such as Quintus Prolog, a predicate is
+either dynamic or static.  Dynamic predicates can be incrementally
+modified by adding or removing individual clauses.  Static predicates,
+however, can be changed only by complete redefinition.  Aquarius
+Prolog, too, makes this distinction, but Aquarius Prolog differs
+somewhat from Quintus Prolog, for example, in how a predicate becomes
+dynamic or static and in what operations are possible on
+either kind of predicate.
+.lP
+In Aquarius Prolog, predicates defined at execution time are always
+dynamic.  Such definitions can be made using
+\fHconsult/1\f(NR and company (section 3-1),
+\fHassert/[1,2]\f(NR (section 13-1), \fHasserta/[1,2]\f(NR
+(section 13-2) or \fHassertz/[1,2]\f(NR (section 13-3).
+This is different from Quintus Prolog, whose \fHconsult/1\f(NR as well as
+\fHcompile/1\f(NR make predicates static by default.  Also, whereas in
+Quintus Prolog, \fHconsult/1\f(NR completely redefines predicates, in
+Aquarius Prolog, \fHconsult/1\f(NR extends any
+existing definitions of predicates.  Aquarius Prolog
+provides \fHreconsult/1\f(NR to redefine predicates completely.
+.lP
+Predicates defined using the
+compiler are static unless explicitly declared dynamic
+.tm index('dynamic declarations',\n%).
+as described
+below.  As in Quintus Prolog, it is impossible to add, examine or
+remove individual clauses of a static predicate at execution time.
+It is further impossible to abolish a static predicate in Aquarius
+Prolog, unlike Quintus Prolog.
+.lP
+A dynamic declaration has the form
+.tm index('dynamic declarations',\n%).
+.lP
+\fH:\(mi dynamic \f(HOPredicates\fH.\f(NR
+.lP
+where \f(HOPredicates\f(NR is a predicate specification of the form
+\f(HOName\fH\|/\f(HOArity\f(NR 
+or a sequence of such predicate specifications separated by commas.
+Note that \fHdynamic\f(NR is a built-in prefix operator, and
+\fHdynamic/1\f(NR 
+is not a predicate, so this form makes sense only as a directive.
+A dynamic declaration in an input file
+advises the compiler that the specified predicates are to be
+dynamic rather than the default static.  Both definitions of and
+calls to the predicates are treated differently in this case.
+Dynamic declarations are also useful in files that are loaded
+at execution time.  This is because a dynamic declaration is
+considered part of the definition of the specified predicates.  If
+you call a predicate that you have declared dynamic but for
+which you have not provided any clauses yet, you will not get an
+unknown predicate warning, even if the \fHunknown_predicate\f(NR flag is
+\fHwarning\f(NR (section 11-6), because the system
+regards predicates that have been declared dynamic as known.
+.lP
+Dynamic predicates are interpreted, even if they are defined using
+the compiler, so they generally run slower than static
+predicates, which are transformed to native code.  First argument 
+indexing of dynamic predicate clauses mitigates the interpretation
+penalty to some extent.  For more about dynamic predicates, see
+chapters 12 and 13.
+.h3 "2-2-4." "Floating Point Arithmetic"
+.lP
+If the compiler knows when it encounters an arithmetic
+expression in an input file that neither operands nor result can
+be floats, it can generate smaller, faster code to evaluate
+the expression than if there were a possibility of
+floats.  The \fHfloat\f(NR compiler option
+.tm index('\fHfloat\f(NR compiler option',\n%).
+allows programs
+that do not use floats at all to take advantage of this.
+When the \fHfloat\f(NR option is disabled, the compiler
+assumes programs use integer arithmetic only.  Even when
+the \fHfloat\f(NR option is enabled, as it is by default,
+the compiler does the best it can to 
+avoid superfluous type checks and conversions, but the
+result is generally not as efficient in space or time.
+It helps to include mode declarations to let the compiler know that
+certain predicate arguments are always integers or always floats.
+.lP
+The \fHfloat\f(NR option
+.tm index('\fHfloat\f(NR compiler option',\n%).
+applies to the whole input file, regardless of
+where in the input file the enabling directive appears.  It
+pertains to whole files rather than individual predicates in
+files.  If you require floats in one part of a program but
+not another, it may be worthwhile to put the parts in
+separate files.
+.lP
+You must not disable the \fHfloat\f(NR option
+.tm index('\fHfloat\f(NR compiler option',\n%).
+if you use even a single
+float.  Otherwise, the results will be errant.
+.lP
+For more about arithmetic, see chapter 9.
+.bp \" by-hand format fix
+.h3 "2-2-5." "Global Dataflow Analysis and Mode Declarations"
+.tm index('analysis',\n%).
+.lP
+Programs that enable the \fHanalyze\f(NR option
+.tm index('\fHanalyze\f(NR compiler option',\n%).
+are compiled with a
+global dataflow analysis phase, which derives mode information about
+predicate arguments.  Besides enabling the \fHanalyze\f(NR option,
+programs that use analysis must declare entry points
+.tm index('entry points, for analysis',\n%).
+for analysis, in
+the following sense.  A program generally consists of predicates in
+several files.  In each file, there are usually some predicates that
+may be called from outside the file, while the rest are known only
+within the file.  The former constitute the entry set of the file.  On
+the basis of what it learns from entry declarations about arguments of
+the predicates in the entry set, analysis infers information about
+arguments of the other predicates in the file, which it assumes are
+reachable only through the entry set.  Entry declaration forms and the
+modes that may be specified using them are described below.
+.lP
+Analysis has the following characteristics:
+.iP "\(bu" .2i
+The \fHanalyze\f(NR option
+.tm index('\fHanalyze\f(NR compiler option',\n%).
+applies to the whole input file, regardless
+of where in the input file the enabling directive appears.  It
+pertains to whole files 
+rather than individual predicates in files.  If you desire analysis in
+one part of a program but not another, you must put the parts in
+separate files.
+.iP "\(bu" .2i
+All (static) predicates of arity zero are considered entry points.
+.tm index('entry points, for analysis',\n%).
+You need not include entry declarations for these.
+.iP "\(bu" .2i
+If some predicate calls a predicate outside the file being compiled, analysis
+assumes minimal-information modes for arguments of the
+called predicate, unless the file being compiled includes a mode
+declaration for the called predicate, or the called predicate is a
+built-in predicate, in which case analysis consults a database
+of information about built-in predicates.
+.iP "\(bu" .2i
+Dynamic predicate
+.tm index('dynamic predicates',\n%).
+definitions are not analyzed.  Since dynamic
+predicates can change during execution, their behavior cannot be
+determined at compile time.  If a static predicate
+.tm index('static predicates',\n%).
+calls a dynamic
+predicate, analysis assumes minimal-information modes for the dynamic predicate
+unless there is a mode declaration for it.  If a static
+predicate may be called by a dynamic predicate, you should include an
+entry declaration with minimal-information modes for the
+static predicate.  Such an entry declaration has the form
+
+.nf
+\fH:\(mi entry((\f(HOHead\fH :\(mi true)).\f(NR
+.fi
+
+or
+
+.nf
+\fH:\(mi entry(\f(HOHead\fH, true, true, true, n).\f(NR
+.fi
+.iP "\(bu" .2i
+\fHcall/1\f(NR, \fHsetof/3\f(NR, \fHbagof/3\f(NR and \fHfindall/3\f(NR
+may call any predicate with any arguments, and in general it cannot be
+determined at compile time which predicates will be called with what
+kinds of arguments.  For programs that use these built-in predicates,
+there are two cases to consider:
+.sp .75
+(1)
+'in +.25i
+Only dynamic predicates
+.tm index('dynamic predicates',\n%).
+will be called; then analysis is unaffected,
+because dynamic predicate definitions are not analyzed.
+.in -.25i
+.sp .75
+(2)
+'in +.25i
+Some static predicates
+.tm index('static predicates',\n%).
+will be called; then you should include entry
+declarations with minimal-information modes for these predicates.
+.in -.25i
+.iP "\(bu" .2i
+Destructive assignment
+.tm index('destructive assignment',\n%).
+(using \fHsetarg/3\f(NR or \fHsteparg/3\f(NR and
+\fHstep/0\f(NR; see chapter 17) is incompatible with analysis.  You
+should not perform analysis on programs that use destructive assignment.
+.iP "\(bu" .2i
+The compiler prints mode information derived by analysis at the
+beginning of the output.  If the \fHcompile\f(NR option
+.tm index('\fHcompile\f(NR compiler option',\n%).
+is disabled,
+the information is contained in mode declarations suitable for
+inclusion in a subsequent compiler input; otherwise, it is contained
+in comment lines ignored by the back-end, as in the example below.
+.lP
+Analysis is usually worthwhile, as it usually reduces compile time,
+code size and execution time.  However, it must be used with care because
+missing or incorrect entry declarations can lead to
+errant code.  This is why the \fHanalyze\f(NR option
+.tm index('\fHanalyze\f(NR compiler option',\n%).
+is disabled by default.
+.lP
+A basic entry declaration has the form
+.lP
+\fH:\(mi entry((\f(HOHead\fH :\(mi \f(HOFormula\fH)).\f(NR
+.lP
+where \f(HOHead\f(NR corresponds to a predicate and \f(HOFormula\f(NR is a
+mode formula constructed according to table 2-1.
+.lP
+It is possible to include a mode declaration for a predicate
+that is not to be an entry point
+.tm index('entry points, for analysis',\n%).
+for analysis.  A basic mode
+declaration has the form
+.lP
+\fH:\(mi mode((\f(HOHead\fH :\(mi \f(HOFormula\fH)).\f(NR
+.lP
+where \f(HOHead\f(NR corresponds to a predicate and \f(HOFormula\f(NR is a
+mode formula constructed according to table 2-1.  This is useful for
+specifying modes to analysis for predicates outside the input file.  If the
+predicate is within the input file, analysis results are added to the
+information in the mode declaration.
+.lP
+More detailed entry and mode declarations have the forms
+.lP
+\fH:\(mi entry(\f(HOHead\fH, \f(HORequired\fH, \f(HOBefore\fH, \f(HOAfter\fH, \f(HOSimple\fH).\f(NR
+.lP
+and
+.lP
+\fH:\(mi mode(\f(HOHead\fH, \f(HORequired\fH, \f(HOBefore\fH, \f(HOAfter\fH, \f(HOSimple\fH).\f(NR
+.lP
+\f(HOHead\f(NR corresponds to a predicate.  \f(HORequired\f(NR is the
+mode formula enforced by the compiler.  Only \fHuninit\f(NR,
+\fHuninit_reg\f(NR and \fHderef\f(NR modes are acceptable here, since
+only these modes can be enforced by the compiler.  \f(HOBefore\f(NR is
+the mode formula known to apply before any call.  Usually, modes
+specified with basic entry and mode declarations are of this sort.
+\f(HOAfter\f(NR is the mode formula known to apply after any call.
+\fHSimple\f(NR is \fHy\f(NR or \fHn\f(NR according to whether or not
+this predicate adheres to the \fHsimple_call\f(NR protocol of the BAM.
+Some built-in routines written in BAM or assembly code employ this
+protocol, but user predicates ordinarily employ the \fHcall\f(NR
+protocol instead.  For more information about these technicalities,
+consult the implementation notes accompanying the compiler.
+.lP
+It is generally good programming style to place each entry or mode
+declaration immediately before the predicate to which it pertains, but
+the compiler does not require this.\s-2\v'-.4m'*\v'.4m'\s+2
+.(f
+\s-2\v'-.4m'*\v'.4m'\s+2
+'in +.08i
+BAM-code macros also may have mode
+declarations.  The mode declaration for a BAM-code macro must precede
+the macro declaration.  Consult the implementation notes accompanying the
+compiler for details.
+.in -.08i
+.)f
+.lP
+If analysis derives a mode that differs from what you specify with an
+entry or mode declaration, the compiler prints a warning and continues
+with the mode derived by analysis.  Note that in no other
+circumstance is a mode specified with an entry declaration
+overridden.  By contrast, modes specified with mode
+declarations are supplemented with modes derived
+by analysis.
+.lP
+As an example, consider the following program, which solves the 16-disk towers
+of Hanoi problem:\s-2\v'-.4m'\(dg\v'.4m'\s+2
+.(f
+\s-2\v'-.4m'\(dg\v'.4m'\s+2
+'in +.08i
+The \f(NIN\f(NR-disk towers of Hanoi problem is to move a tower of
+\f(NIN\f(NR (punctured) disks of various diameters from one peg to another
+with the help of an auxiliary peg and according to the rules (1)
+only one disk can be moved at a time and (2) a larger disk cannot
+be put on top of a smaller disk.
+.in -.08i
+.)f
+.lP
+.nf
+\fChanoi_16 :- hanoi(16).
+
+hanoi(N) :- move(N, a, b, c).
+
+move(0, _, _, _) :- !.
+move(N, A, B, C) :- N1 is N-1, move(N1, A, C, B), move(N1, C, B, A).\f(NR
+.fi
+.lP
+This is correct, but we can make the code smaller and
+faster by adding the mode declaration
+.lP
+.nf
+\fC:- mode((move(N,_,_,_):-nonnegative(N))).\f(NR
+.fi
+.lP
+We can do better still with analysis.  Replacing the mode declaration
+with
+.lP
+.nf
+\fC:- option(analyze).\f(NR
+.fi
+.lP
+and compiling yields (in part)
+.lP
+.nf
+\fC% Modes generated:
+% mode(hanoi_16,true,true,true,n)
+% mode(move(D,C,B,A),true,(ground(D),rderef(D),ground(C),rderef(C\e
+),ground(B),rderef(B),ground(A),rderef(A)),(ground(D),rderef(D),g\e
+round(C),rderef(C),ground(B),rderef(B),ground(A),rderef(A)),n)
+% mode(hanoi(A),true,(ground(A),rderef(A)),(ground(A),rderef(A)),\e
+n)\f(NR
+.fi
+.bp \" by-hand format fix
+.sz 9
+.TS
+.if \n+(b.=1 .nr d. \n(.c-\n(c.-1
+.de 35
+.ps \n(.s
+.vs \n(.vu
+.in \n(.iu
+.if \n(.u .fi
+.if \n(.j .ad
+.if \n(.j=0 .na
+..
+.nf
+.nr #~ 0
+.if n .nr #~ 0.6n
+.ds #d .d
+.if \(ts\n(.z\(ts\(ts .ds #d nl
+.fc
+.nr 33 \n(.s
+.rm 80 81
+.nr 34 \n(.lu
+.eo
+.am 81
+.br
+.di a+
+.35
+.ft \n(.f
+.ll 4.2in
+.if \n(.l<\n(81 .ll \n(81u
+.in 0
+\f(HOA\f(NR is an uninstantiated variable.
+.br
+.di
+.nr a| \n(dn
+.nr a- \n(dl
+..
+.ec \
+.eo
+.am 81
+.br
+.di b+
+.35
+.ft \n(.f
+.ll 4.2in
+.if \n(.l<\n(81 .ll \n(81u
+.in 0
+\f(HOA\f(NR is an uninitialized memory variable.  At the Prolog level,
+\f(HOA\f(NR is an uninstantiated variable known not to be an alias for
+another variable.  In the implementation, \f(HOA\f(NR is a pointer to
+an empty memory location.  Instantiating this variable is a store with
+no dereferencing or trailing.
+.br
+.di
+.nr b| \n(dn
+.nr b- \n(dl
+..
+.ec \
+.eo
+.am 81
+.br
+.di c+
+.35
+.ft \n(.f
+.ll 4.2in
+.if \n(.l<\n(81 .ll \n(81u
+.in 0
+\f(HOA\f(NR is an uninitialized register variable.  At the Prolog
+level, \f(HOA\f(NR is equivalent to an uninitialized memory variable.  In the
+implementation, \f(HOA\f(NR is an empty machine register.  This mode is often
+possible for ``return value'' arguments, particularly from
+routines in BAM or assembly code.
+.br
+.di
+.nr c| \n(dn
+.nr c- \n(dl
+..
+.ec \
+.eo
+.am 81
+.br
+.di d+
+.35
+.ft \n(.f
+.ll 4.2in
+.if \n(.l<\n(81 .ll \n(81u
+.in 0
+\f(HOA\f(NR is instantiated, that is, not an uninstantiated variable.
+.br
+.di
+.nr d| \n(dn
+.nr d- \n(dl
+..
+.ec \
+.eo
+.am 81
+.br
+.di e+
+.35
+.ft \n(.f
+.ll 4.2in
+.if \n(.l<\n(81 .ll \n(81u
+.in 0
+\f(HOA\f(NR is an atom.
+.br
+.di
+.nr e| \n(dn
+.nr e- \n(dl
+..
+.ec \
+.eo
+.am 81
+.br
+.di f+
+.35
+.ft \n(.f
+.ll 4.2in
+.if \n(.l<\n(81 .ll \n(81u
+.in 0
+\f(HOA\f(NR is an atomic term.
+.br
+.di
+.nr f| \n(dn
+.nr f- \n(dl
+..
+.ec \
+.eo
+.am 81
+.br
+.di g+
+.35
+.ft \n(.f
+.ll 4.2in
+.if \n(.l<\n(81 .ll \n(81u
+.in 0
+\f(HOA\f(NR is a compound term.
+.br
+.di
+.nr g| \n(dn
+.nr g- \n(dl
+..
+.ec \
+.eo
+.am 81
+.br
+.di h+
+.35
+.ft \n(.f
+.ll 4.2in
+.if \n(.l<\n(81 .ll \n(81u
+.in 0
+\f(HOA\f(NR is a cons cell.
+.br
+.di
+.nr h| \n(dn
+.nr h- \n(dl
+..
+.ec \
+.eo
+.am 81
+.br
+.di i+
+.35
+.ft \n(.f
+.ll 4.2in
+.if \n(.l<\n(81 .ll \n(81u
+.in 0
+\f(HOA\f(NR is a floating point number.
+.br
+.di
+.nr i| \n(dn
+.nr i- \n(dl
+..
+.ec \
+.eo
+.am 81
+.br
+.di j+
+.35
+.ft \n(.f
+.ll 4.2in
+.if \n(.l<\n(81 .ll \n(81u
+.in 0
+\f(HOA\f(NR is a ground term, that is, a term containing no
+uninstantiated variables.
+.br
+.di
+.nr j| \n(dn
+.nr j- \n(dl
+..
+.ec \
+.eo
+.am 81
+.br
+.di k+
+.35
+.ft \n(.f
+.ll 4.2in
+.if \n(.l<\n(81 .ll \n(81u
+.in 0
+\f(HOA\f(NR is an integer.
+.br
+.di
+.nr k| \n(dn
+.nr k- \n(dl
+..
+.ec \
+.eo
+.am 81
+.br
+.di l+
+.35
+.ft \n(.f
+.ll 4.2in
+.if \n(.l<\n(81 .ll \n(81u
+.in 0
+\f(HOA\f(NR is a cons cell or the empty list.
+.br
+.di
+.nr l| \n(dn
+.nr l- \n(dl
+..
+.ec \
+.eo
+.am 81
+.br
+.di m+
+.35
+.ft \n(.f
+.ll 4.2in
+.if \n(.l<\n(81 .ll \n(81u
+.in 0
+\f(HOA\f(NR is a negative (strictly less than 0) integer.
+.br
+.di
+.nr m| \n(dn
+.nr m- \n(dl
+..
+.ec \
+.eo
+.am 81
+.br
+.di n+
+.35
+.ft \n(.f
+.ll 4.2in
+.if \n(.l<\n(81 .ll \n(81u
+.in 0
+\f(HOA\f(NR is a nonnegative (greater than or equal to 0) integer.
+.br
+.di
+.nr n| \n(dn
+.nr n- \n(dl
+..
+.ec \
+.eo
+.am 81
+.br
+.di o+
+.35
+.ft \n(.f
+.ll 4.2in
+.if \n(.l<\n(81 .ll \n(81u
+.in 0
+\f(HOA\f(NR is an integer or a floating point number.
+.br
+.di
+.nr o| \n(dn
+.nr o- \n(dl
+..
+.ec \
+.eo
+.am 81
+.br
+.di p+
+.35
+.ft \n(.f
+.ll 4.2in
+.if \n(.l<\n(81 .ll \n(81u
+.in 0
+\f(HOA\f(NR is a variable or an atomic term.
+.br
+.di
+.nr p| \n(dn
+.nr p- \n(dl
+..
+.ec \
+.eo
+.am 81
+.br
+.di q+
+.35
+.ft \n(.f
+.ll 4.2in
+.if \n(.l<\n(81 .ll \n(81u
+.in 0
+\f(HOA\f(NR is a compound term other than a cons cell.
+.br
+.di
+.nr q| \n(dn
+.nr q- \n(dl
+..
+.ec \
+.eo
+.am 81
+.br
+.di r+
+.35
+.ft \n(.f
+.ll 4.2in
+.if \n(.l<\n(81 .ll \n(81u
+.in 0
+\f(HOA\f(NR is a compound term whose principal functor has
+name \f(HOB\f(NR and arity \f(HOC\f(NR.
+.br
+.di
+.nr r| \n(dn
+.nr r- \n(dl
+..
+.ec \
+.eo
+.am 81
+.br
+.di s+
+.35
+.ft \n(.f
+.ll 4.2in
+.if \n(.l<\n(81 .ll \n(81u
+.in 0
+\f(HOA\f(NR and \f(HOB\f(NR are in relation \f(HO<relation>\f(NR, one
+of \fH==\f(NR, \fH\e==\f(NR, \fH@<\f(NR, \fH@>=\f(NR, \fH@>\f(NR or
+\fH@=<\f(NR.  Either \f(HOA\f(NR or \f(HOB\f(NR may be an atomic term.
+.br
+.di
+.nr s| \n(dn
+.nr s- \n(dl
+..
+.ec \
+.eo
+.am 81
+.br
+.di t+
+.35
+.ft \n(.f
+.ll 4.2in
+.if \n(.l<\n(81 .ll \n(81u
+.in 0
+\f(HOA\f(NR and \f(HOB\f(NR are in relation \f(HO<relation>\f(NR, one
+of \fH=:=\f(NR, \fH=\e=\f(NR, \fH<\f(NR, \fH>=\f(NR, \fH>\f(NR or
+\fH=<\f(NR.  Either \f(HOA\f(NR or \f(HOB\f(NR may be a number.
+.br
+.di
+.nr t| \n(dn
+.nr t- \n(dl
+..
+.ec \
+.eo
+.am 81
+.br
+.di u+
+.35
+.ft \n(.f
+.ll 4.2in
+.if \n(.l<\n(81 .ll \n(81u
+.in 0
+\f(HOA\f(NR is dereferenced, that is, there is no pointer chain to follow in
+order to reach the value of \f(HOA\f(NR.
+.br
+.di
+.nr u| \n(dn
+.nr u- \n(dl
+..
+.ec \
+.eo
+.am 81
+.br
+.di v+
+.35
+.ft \n(.f
+.ll 4.2in
+.if \n(.l<\n(81 .ll \n(81u
+.in 0
+\f(HOA\f(NR is recursively dereferenced, that is, \f(HOA\f(NR is
+dereferenced, and if \f(HOA\f(NR is a compound term, every argument of
+\f(HOA\f(NR is recursively dereferenced.
+.br
+.di
+.nr v| \n(dn
+.nr v- \n(dl
+..
+.ec \
+.eo
+.am 81
+.br
+.di w+
+.35
+.ft \n(.f
+.ll 4.2in
+.if \n(.l<\n(81 .ll \n(81u
+.in 0
+This indicates no mode information is known.
+.br
+.di
+.nr w| \n(dn
+.nr w- \n(dl
+..
+.ec \
+.eo
+.am 81
+.br
+.di x+
+.35
+.ft \n(.f
+.ll 4.2in
+.if \n(.l<\n(81 .ll \n(81u
+.in 0
+This indicates execution can never reach this point.
+.br
+.di
+.nr x| \n(dn
+.nr x- \n(dl
+..
+.ec \
+.eo
+.am 81
+.br
+.di y+
+.35
+.ft \n(.f
+.ll 4.2in
+.if \n(.l<\n(81 .ll \n(81u
+.in 0
+\f(HOF1\f(NB and \f(HOF2\f(NR, where \f(HOF1\f(NR and \f(HOF2\f(NR
+are mode formulas.
+.br
+.di
+.nr y| \n(dn
+.nr y- \n(dl
+..
+.ec \
+.eo
+.am 81
+.br
+.di z+
+.35
+.ft \n(.f
+.ll 4.2in
+.if \n(.l<\n(81 .ll \n(81u
+.in 0
+\f(HOF1\f(NB or \f(HOF2\f(NR, where \f(HOF1\f(NR and \f(HOF2\f(NR
+are mode formulas.
+.br
+.di
+.nr z| \n(dn
+.nr z- \n(dl
+..
+.ec \
+.eo
+.am 81
+.br
+.di A+
+.35
+.ft \n(.f
+.ll 4.2in
+.if \n(.l<\n(81 .ll \n(81u
+.in 0
+\f(NBnot \f(HOF\f(NR, where \f(HOF\f(NR is a mode formula.
+.br
+.di
+.nr A| \n(dn
+.nr A- \n(dl
+..
+.ec \
+.35
+.nf
+.ll \n(34u
+.nr 80 0
+.nr 38 \w\fHvar(\f(HOA\fH\|)\f(NR
+.if \n(80<\n(38 .nr 80 \n(38
+.nr 38 \w\fHuninit(\f(HOA\fH\|)\f(NR
+.if \n(80<\n(38 .nr 80 \n(38
+.nr 38 \w\fHuninit_reg(\f(HOA\fH\|)\f(NR
+.if \n(80<\n(38 .nr 80 \n(38
+.nr 38 \w\fHnonvar(\f(HOA\fH\|)\f(NR
+.if \n(80<\n(38 .nr 80 \n(38
+.nr 38 \w\fHatom(\f(HOA\fH\|)\f(NR
+.if \n(80<\n(38 .nr 80 \n(38
+.nr 38 \w\fHatomic(\f(HOA\fH\|)\f(NR
+.if \n(80<\n(38 .nr 80 \n(38
+.nr 38 \w\fHcompound(\f(HOA\fH\|)\f(NR
+.if \n(80<\n(38 .nr 80 \n(38
+.nr 38 \w\fHcons(\f(HOA\fH\|)\f(NR
+.if \n(80<\n(38 .nr 80 \n(38
+.nr 38 \w\fHfloat(\f(HOA\fH\|)\f(NR
+.if \n(80<\n(38 .nr 80 \n(38
+.nr 38 \w\fHground(\f(HOA\fH\|)\f(NR
+.if \n(80<\n(38 .nr 80 \n(38
+.nr 38 \w\fHinteger(\f(HOA\fH\|)\f(NR
+.if \n(80<\n(38 .nr 80 \n(38
+.nr 38 \w\fHlist(\f(HOA\fH\|)\f(NR
+.if \n(80<\n(38 .nr 80 \n(38
+.nr 38 \w\fHnegative(\f(HOA\fH\|)\f(NR
+.if \n(80<\n(38 .nr 80 \n(38
+.nr 38 \w\fHnonnegative(\f(HOA\fH\|)\f(NR
+.if \n(80<\n(38 .nr 80 \n(38
+.nr 38 \w\fHnumber(\f(HOA\fH\|)\f(NR
+.if \n(80<\n(38 .nr 80 \n(38
+.nr 38 \w\fHsimple(\f(HOA\fH\|)\f(NR
+.if \n(80<\n(38 .nr 80 \n(38
+.nr 38 \w\fHstructure(\f(HOA\fH\|)\f(NR
+.if \n(80<\n(38 .nr 80 \n(38
+.nr 38 \w\fHfunctor(\f(HOA\fH,\f(HOB\fH,\f(HOC\fH\|)\f(NR
+.if \n(80<\n(38 .nr 80 \n(38
+.nr 38 \w\f(HOA<relation>B\f(NR
+.if \n(80<\n(38 .nr 80 \n(38
+.nr 38 \w\f(HOA<relation>B\f(NR
+.if \n(80<\n(38 .nr 80 \n(38
+.nr 38 \w\fHderef(\f(HOA\fH\|)\f(NR
+.if \n(80<\n(38 .nr 80 \n(38
+.nr 38 \w\fHrderef(\f(HOA\fH\|)\f(NR
+.if \n(80<\n(38 .nr 80 \n(38
+.nr 38 \w\fHtrue\f(NR
+.if \n(80<\n(38 .nr 80 \n(38
+.nr 38 \w\fHfail\f(NR
+.if \n(80<\n(38 .nr 80 \n(38
+.nr 38 \w\fH(\f(HOF1\fH,\f(HOF2\fH\|)\f(NR
+.if \n(80<\n(38 .nr 80 \n(38
+.nr 38 \w\fH(\f(HOF1\fH;\f(HOF2\fH\|)\f(NR
+.if \n(80<\n(38 .nr 80 \n(38
+.nr 38 \w\fHnot(\f(HOF\fH\|)\f(NR
+.if \n(80<\n(38 .nr 80 \n(38
+.80
+.rm 80
+.nr 38 1.05in
+.if \n(80<\n(38 .nr 80 \n(38
+.nr 81 0
+.81
+.rm 81
+.nr 38 \n(a-
+.if \n(81<\n(38 .nr 81 \n(38
+.nr 38 \n(b-
+.if \n(81<\n(38 .nr 81 \n(38
+.nr 38 \n(c-
+.if \n(81<\n(38 .nr 81 \n(38
+.nr 38 \n(d-
+.if \n(81<\n(38 .nr 81 \n(38
+.nr 38 \n(e-
+.if \n(81<\n(38 .nr 81 \n(38
+.nr 38 \n(f-
+.if \n(81<\n(38 .nr 81 \n(38
+.nr 38 \n(g-
+.if \n(81<\n(38 .nr 81 \n(38
+.nr 38 \n(h-
+.if \n(81<\n(38 .nr 81 \n(38
+.nr 38 \n(i-
+.if \n(81<\n(38 .nr 81 \n(38
+.nr 38 \n(j-
+.if \n(81<\n(38 .nr 81 \n(38
+.nr 38 \n(k-
+.if \n(81<\n(38 .nr 81 \n(38
+.nr 38 \n(l-
+.if \n(81<\n(38 .nr 81 \n(38
+.nr 38 \n(m-
+.if \n(81<\n(38 .nr 81 \n(38
+.nr 38 \n(n-
+.if \n(81<\n(38 .nr 81 \n(38
+.nr 38 \n(o-
+.if \n(81<\n(38 .nr 81 \n(38
+.nr 38 \n(p-
+.if \n(81<\n(38 .nr 81 \n(38
+.nr 38 \n(q-
+.if \n(81<\n(38 .nr 81 \n(38
+.nr 38 \n(r-
+.if \n(81<\n(38 .nr 81 \n(38
+.nr 38 \n(s-
+.if \n(81<\n(38 .nr 81 \n(38
+.nr 38 \n(t-
+.if \n(81<\n(38 .nr 81 \n(38
+.nr 38 \n(u-
+.if \n(81<\n(38 .nr 81 \n(38
+.nr 38 \n(v-
+.if \n(81<\n(38 .nr 81 \n(38
+.nr 38 \n(w-
+.if \n(81<\n(38 .nr 81 \n(38
+.nr 38 \n(x-
+.if \n(81<\n(38 .nr 81 \n(38
+.nr 38 \n(y-
+.if \n(81<\n(38 .nr 81 \n(38
+.nr 38 \n(z-
+.if \n(81<\n(38 .nr 81 \n(38
+.nr 38 \n(A-
+.if \n(81<\n(38 .nr 81 \n(38
+.nr 38 4.2in
+.if \n(81<\n(38 .nr 81 \n(38
+.nr 38 \w\s+3\f(NBTable 2-1.  Mode Formulas\f(NR\s-3-\n(80-3n-\n(81
+.if \n(38>0 .nr 38 \n(38/1
+.if \n(38<0 .nr 38 0
+.nr 80 +\n(38
+.35
+.nf
+.ll \n(34u
+.nr 38 1n
+.nr 79 0
+.nr 40 \n(79+(1*\n(38)
+.nr 80 +\n(40
+.nr 41 \n(80+(3*\n(38)
+.nr 81 +\n(41
+.nr TW \n(81
+.nr TW +1*\n(38
+.if t .if \n(TW>\n(.li .tm Table at line 930 file Input is too wide - \n(TW units
+.ne 28v+2p
+.nr #I \n(.i
+.in +(\n(.lu-\n(TWu-\n(.iu)/2u
+.fc  
+.nr #T 0-1
+.nr #a 0-1
+.nr #a 0-1
+.eo
+.de T#
+.ds #d .d
+.if \(ts\n(.z\(ts\(ts .ds #d nl
+.mk ##
+.nr ## -1v
+.ls 1
+.if \n(#T>=0 .nr #a \n(#T
+.if \n(T. .vs \n(.vu-\n(.sp
+.if \n(T. \h'|0'\s\n(33\l'|\n(TWu\(ul'\s0
+.if \n(T. .vs
+.if \n(#a>=0 .sp -1
+.if \n(#a>=0 \h'|0'\s\n(33\h'-\n(#~u'\L'|\n(#au-1v'\s0\v'\n(\*(#du-\n(#au+1v'\h'|\n(TWu'
+.if \n(#a>=0 .sp -1
+.if \n(#a>=0 \h'|\n(TWu'\s\n(33\h'-\n(#~u'\L'|\n(#au-1v'\s0\v'\n(\*(#du-\n(#au+1v'
+.ls
+..
+.ec
+.nr 36 \n(.v
+.vs \n(.vu-\n(.sp
+\h'|0'\s\n(33\l'|\n(TWu\(ul'\s0
+.vs \n(36u
+.mk #a
+.sp .7
+.ta \n(81u 
+.nr 31 \n(.f
+.nr 35 1m
+\&\h'|\n(40u'\s+3\f(NBTable 2-1.  Mode Formulas\f(NR\s-3
+.sp .5
+.nr 36 \n(.v
+.vs \n(.vu-\n(.sp
+\h'|0'\s\n(33\l'|\n(TWu\(ul'\s0
+.vs \n(36u
+.sp .3
+.ne \n(a|u+\n(.Vu
+.if (\n(a|+\n(#^-1v)>\n(#- .nr #- +(\n(a|+\n(#^-\n(#--1v)
+.ta \n(80u \n(81u 
+.nr 31 \n(.f
+.nr 35 1m
+\&\h'|\n(40u'\fHvar(\f(HOA\fH\|)\f(NR\h'|\n(41u'
+.mk ##
+.nr 31 \n(##
+.sp |\n(##u-1v
+.nr 37 \n(41u
+.in +\n(37u
+.a+
+.in -\n(37u
+.mk 32
+.if \n(32>\n(31 .nr 31 \n(32
+.sp |\n(31u
+.sp .3
+.ne \n(b|u+\n(.Vu
+.if (\n(b|+\n(#^-1v)>\n(#- .nr #- +(\n(b|+\n(#^-\n(#--1v)
+.ta \n(80u \n(81u 
+.nr 31 \n(.f
+.nr 35 1m
+\&\h'|\n(40u'\fHuninit(\f(HOA\fH\|)\f(NR\h'|\n(41u'
+.mk ##
+.nr 31 \n(##
+.sp |\n(##u-1v
+.nr 37 \n(41u
+.in +\n(37u
+.b+
+.in -\n(37u
+.mk 32
+.if \n(32>\n(31 .nr 31 \n(32
+.sp |\n(31u
+.sp .3
+.ne \n(c|u+\n(.Vu
+.if (\n(c|+\n(#^-1v)>\n(#- .nr #- +(\n(c|+\n(#^-\n(#--1v)
+.ta \n(80u \n(81u 
+.nr 31 \n(.f
+.nr 35 1m
+\&\h'|\n(40u'\fHuninit_reg(\f(HOA\fH\|)\f(NR\h'|\n(41u'
+.mk ##
+.nr 31 \n(##
+.sp |\n(##u-1v
+.nr 37 \n(41u
+.in +\n(37u
+.c+
+.in -\n(37u
+.mk 32
+.if \n(32>\n(31 .nr 31 \n(32
+.sp |\n(31u
+.sp .3
+.ne \n(d|u+\n(.Vu
+.if (\n(d|+\n(#^-1v)>\n(#- .nr #- +(\n(d|+\n(#^-\n(#--1v)
+.ta \n(80u \n(81u 
+.nr 31 \n(.f
+.nr 35 1m
+\&\h'|\n(40u'\fHnonvar(\f(HOA\fH\|)\f(NR\h'|\n(41u'
+.mk ##
+.nr 31 \n(##
+.sp |\n(##u-1v
+.nr 37 \n(41u
+.in +\n(37u
+.d+
+.in -\n(37u
+.mk 32
+.if \n(32>\n(31 .nr 31 \n(32
+.sp |\n(31u
+.sp .3
+.ne \n(e|u+\n(.Vu
+.if (\n(e|+\n(#^-1v)>\n(#- .nr #- +(\n(e|+\n(#^-\n(#--1v)
+.ta \n(80u \n(81u 
+.nr 31 \n(.f
+.nr 35 1m
+\&\h'|\n(40u'\fHatom(\f(HOA\fH\|)\f(NR\h'|\n(41u'
+.mk ##
+.nr 31 \n(##
+.sp |\n(##u-1v
+.nr 37 \n(41u
+.in +\n(37u
+.e+
+.in -\n(37u
+.mk 32
+.if \n(32>\n(31 .nr 31 \n(32
+.sp |\n(31u
+.sp .3
+.ne \n(f|u+\n(.Vu
+.if (\n(f|+\n(#^-1v)>\n(#- .nr #- +(\n(f|+\n(#^-\n(#--1v)
+.ta \n(80u \n(81u 
+.nr 31 \n(.f
+.nr 35 1m
+\&\h'|\n(40u'\fHatomic(\f(HOA\fH\|)\f(NR\h'|\n(41u'
+.mk ##
+.nr 31 \n(##
+.sp |\n(##u-1v
+.nr 37 \n(41u
+.in +\n(37u
+.f+
+.in -\n(37u
+.mk 32
+.if \n(32>\n(31 .nr 31 \n(32
+.sp |\n(31u
+.sp .3
+.ne \n(g|u+\n(.Vu
+.if (\n(g|+\n(#^-1v)>\n(#- .nr #- +(\n(g|+\n(#^-\n(#--1v)
+.ta \n(80u \n(81u 
+.nr 31 \n(.f
+.nr 35 1m
+\&\h'|\n(40u'\fHcompound(\f(HOA\fH\|)\f(NR\h'|\n(41u'
+.mk ##
+.nr 31 \n(##
+.sp |\n(##u-1v
+.nr 37 \n(41u
+.in +\n(37u
+.g+
+.in -\n(37u
+.mk 32
+.if \n(32>\n(31 .nr 31 \n(32
+.sp |\n(31u
+.sp .3
+.ne \n(h|u+\n(.Vu
+.if (\n(h|+\n(#^-1v)>\n(#- .nr #- +(\n(h|+\n(#^-\n(#--1v)
+.ta \n(80u \n(81u 
+.nr 31 \n(.f
+.nr 35 1m
+\&\h'|\n(40u'\fHcons(\f(HOA\fH\|)\f(NR\h'|\n(41u'
+.mk ##
+.nr 31 \n(##
+.sp |\n(##u-1v
+.nr 37 \n(41u
+.in +\n(37u
+.h+
+.in -\n(37u
+.mk 32
+.if \n(32>\n(31 .nr 31 \n(32
+.sp |\n(31u
+.sp .3
+.ne \n(i|u+\n(.Vu
+.if (\n(i|+\n(#^-1v)>\n(#- .nr #- +(\n(i|+\n(#^-\n(#--1v)
+.ta \n(80u \n(81u 
+.nr 31 \n(.f
+.nr 35 1m
+\&\h'|\n(40u'\fHfloat(\f(HOA\fH\|)\f(NR\h'|\n(41u'
+.mk ##
+.nr 31 \n(##
+.sp |\n(##u-1v
+.nr 37 \n(41u
+.in +\n(37u
+.i+
+.in -\n(37u
+.mk 32
+.if \n(32>\n(31 .nr 31 \n(32
+.sp |\n(31u
+.sp .3
+.ne \n(j|u+\n(.Vu
+.if (\n(j|+\n(#^-1v)>\n(#- .nr #- +(\n(j|+\n(#^-\n(#--1v)
+.ta \n(80u \n(81u 
+.nr 31 \n(.f
+.nr 35 1m
+\&\h'|\n(40u'\fHground(\f(HOA\fH\|)\f(NR\h'|\n(41u'
+.mk ##
+.nr 31 \n(##
+.sp |\n(##u-1v
+.nr 37 \n(41u
+.in +\n(37u
+.j+
+.in -\n(37u
+.mk 32
+.if \n(32>\n(31 .nr 31 \n(32
+.sp |\n(31u
+.sp .3
+.ne \n(k|u+\n(.Vu
+.if (\n(k|+\n(#^-1v)>\n(#- .nr #- +(\n(k|+\n(#^-\n(#--1v)
+.ta \n(80u \n(81u 
+.nr 31 \n(.f
+.nr 35 1m
+\&\h'|\n(40u'\fHinteger(\f(HOA\fH\|)\f(NR\h'|\n(41u'
+.mk ##
+.nr 31 \n(##
+.sp |\n(##u-1v
+.nr 37 \n(41u
+.in +\n(37u
+.k+
+.in -\n(37u
+.mk 32
+.if \n(32>\n(31 .nr 31 \n(32
+.sp |\n(31u
+.sp .3
+.ne \n(l|u+\n(.Vu
+.if (\n(l|+\n(#^-1v)>\n(#- .nr #- +(\n(l|+\n(#^-\n(#--1v)
+.ta \n(80u \n(81u 
+.nr 31 \n(.f
+.nr 35 1m
+\&\h'|\n(40u'\fHlist(\f(HOA\fH\|)\f(NR\h'|\n(41u'
+.mk ##
+.nr 31 \n(##
+.sp |\n(##u-1v
+.nr 37 \n(41u
+.in +\n(37u
+.l+
+.in -\n(37u
+.mk 32
+.if \n(32>\n(31 .nr 31 \n(32
+.sp |\n(31u
+.sp .3
+.ne \n(m|u+\n(.Vu
+.if (\n(m|+\n(#^-1v)>\n(#- .nr #- +(\n(m|+\n(#^-\n(#--1v)
+.ta \n(80u \n(81u 
+.nr 31 \n(.f
+.nr 35 1m
+\&\h'|\n(40u'\fHnegative(\f(HOA\fH\|)\f(NR\h'|\n(41u'
+.mk ##
+.nr 31 \n(##
+.sp |\n(##u-1v
+.nr 37 \n(41u
+.in +\n(37u
+.m+
+.in -\n(37u
+.mk 32
+.if \n(32>\n(31 .nr 31 \n(32
+.sp |\n(31u
+.sp .3
+.ne \n(n|u+\n(.Vu
+.if (\n(n|+\n(#^-1v)>\n(#- .nr #- +(\n(n|+\n(#^-\n(#--1v)
+.ta \n(80u \n(81u 
+.nr 31 \n(.f
+.nr 35 1m
+\&\h'|\n(40u'\fHnonnegative(\f(HOA\fH\|)\f(NR\h'|\n(41u'
+.mk ##
+.nr 31 \n(##
+.sp |\n(##u-1v
+.nr 37 \n(41u
+.in +\n(37u
+.n+
+.in -\n(37u
+.mk 32
+.if \n(32>\n(31 .nr 31 \n(32
+.sp |\n(31u
+.sp .3
+.ne \n(o|u+\n(.Vu
+.if (\n(o|+\n(#^-1v)>\n(#- .nr #- +(\n(o|+\n(#^-\n(#--1v)
+.ta \n(80u \n(81u 
+.nr 31 \n(.f
+.nr 35 1m
+\&\h'|\n(40u'\fHnumber(\f(HOA\fH\|)\f(NR\h'|\n(41u'
+.mk ##
+.nr 31 \n(##
+.sp |\n(##u-1v
+.nr 37 \n(41u
+.in +\n(37u
+.o+
+.in -\n(37u
+.mk 32
+.if \n(32>\n(31 .nr 31 \n(32
+.sp |\n(31u
+.sp .3
+.ne \n(p|u+\n(.Vu
+.if (\n(p|+\n(#^-1v)>\n(#- .nr #- +(\n(p|+\n(#^-\n(#--1v)
+.ta \n(80u \n(81u 
+.nr 31 \n(.f
+.nr 35 1m
+\&\h'|\n(40u'\fHsimple(\f(HOA\fH\|)\f(NR\h'|\n(41u'
+.mk ##
+.nr 31 \n(##
+.sp |\n(##u-1v
+.nr 37 \n(41u
+.in +\n(37u
+.p+
+.in -\n(37u
+.mk 32
+.if \n(32>\n(31 .nr 31 \n(32
+.sp |\n(31u
+.sp .3
+.ne \n(q|u+\n(.Vu
+.if (\n(q|+\n(#^-1v)>\n(#- .nr #- +(\n(q|+\n(#^-\n(#--1v)
+.ta \n(80u \n(81u 
+.nr 31 \n(.f
+.nr 35 1m
+\&\h'|\n(40u'\fHstructure(\f(HOA\fH\|)\f(NR\h'|\n(41u'
+.mk ##
+.nr 31 \n(##
+.sp |\n(##u-1v
+.nr 37 \n(41u
+.in +\n(37u
+.q+
+.in -\n(37u
+.mk 32
+.if \n(32>\n(31 .nr 31 \n(32
+.sp |\n(31u
+.sp .3
+.ne \n(r|u+\n(.Vu
+.if (\n(r|+\n(#^-1v)>\n(#- .nr #- +(\n(r|+\n(#^-\n(#--1v)
+.ta \n(80u \n(81u 
+.nr 31 \n(.f
+.nr 35 1m
+\&\h'|\n(40u'\fHfunctor(\f(HOA\fH,\f(HOB\fH,\f(HOC\fH\|)\f(NR\h'|\n(41u'
+.mk ##
+.nr 31 \n(##
+.sp |\n(##u-1v
+.nr 37 \n(41u
+.in +\n(37u
+.r+
+.in -\n(37u
+.mk 32
+.if \n(32>\n(31 .nr 31 \n(32
+.sp |\n(31u
+.sp .3
+.ne \n(s|u+\n(.Vu
+.if (\n(s|+\n(#^-1v)>\n(#- .nr #- +(\n(s|+\n(#^-\n(#--1v)
+.ta \n(80u \n(81u 
+.nr 31 \n(.f
+.nr 35 1m
+\&\h'|\n(40u'\f(HOA<relation>B\f(NR\h'|\n(41u'
+.mk ##
+.nr 31 \n(##
+.sp |\n(##u-1v
+.nr 37 \n(41u
+.in +\n(37u
+.s+
+.in -\n(37u
+.mk 32
+.if \n(32>\n(31 .nr 31 \n(32
+.sp |\n(31u
+.sp .3
+.ne \n(t|u+\n(.Vu
+.if (\n(t|+\n(#^-1v)>\n(#- .nr #- +(\n(t|+\n(#^-\n(#--1v)
+.ta \n(80u \n(81u 
+.nr 31 \n(.f
+.nr 35 1m
+\&\h'|\n(40u'\f(HOA<relation>B\f(NR\h'|\n(41u'
+.mk ##
+.nr 31 \n(##
+.sp |\n(##u-1v
+.nr 37 \n(41u
+.in +\n(37u
+.t+
+.in -\n(37u
+.mk 32
+.if \n(32>\n(31 .nr 31 \n(32
+.sp |\n(31u
+.sp .3
+.ne \n(u|u+\n(.Vu
+.if (\n(u|+\n(#^-1v)>\n(#- .nr #- +(\n(u|+\n(#^-\n(#--1v)
+.ta \n(80u \n(81u 
+.nr 31 \n(.f
+.nr 35 1m
+\&\h'|\n(40u'\fHderef(\f(HOA\fH\|)\f(NR\h'|\n(41u'
+.mk ##
+.nr 31 \n(##
+.sp |\n(##u-1v
+.nr 37 \n(41u
+.in +\n(37u
+.u+
+.in -\n(37u
+.mk 32
+.if \n(32>\n(31 .nr 31 \n(32
+.sp |\n(31u
+.sp .3
+.ne \n(v|u+\n(.Vu
+.if (\n(v|+\n(#^-1v)>\n(#- .nr #- +(\n(v|+\n(#^-\n(#--1v)
+.ta \n(80u \n(81u 
+.nr 31 \n(.f
+.nr 35 1m
+\&\h'|\n(40u'\fHrderef(\f(HOA\fH\|)\f(NR\h'|\n(41u'
+.mk ##
+.nr 31 \n(##
+.sp |\n(##u-1v
+.nr 37 \n(41u
+.in +\n(37u
+.v+
+.in -\n(37u
+.mk 32
+.if \n(32>\n(31 .nr 31 \n(32
+.sp |\n(31u
+.sp .3
+.ne \n(w|u+\n(.Vu
+.if (\n(w|+\n(#^-1v)>\n(#- .nr #- +(\n(w|+\n(#^-\n(#--1v)
+.ta \n(80u \n(81u 
+.nr 31 \n(.f
+.nr 35 1m
+\&\h'|\n(40u'\fHtrue\f(NR\h'|\n(41u'
+.mk ##
+.nr 31 \n(##
+.sp |\n(##u-1v
+.nr 37 \n(41u
+.in +\n(37u
+.w+
+.in -\n(37u
+.mk 32
+.if \n(32>\n(31 .nr 31 \n(32
+.sp |\n(31u
+.sp .3
+.ne \n(x|u+\n(.Vu
+.if (\n(x|+\n(#^-1v)>\n(#- .nr #- +(\n(x|+\n(#^-\n(#--1v)
+.ta \n(80u \n(81u 
+.nr 31 \n(.f
+.nr 35 1m
+\&\h'|\n(40u'\fHfail\f(NR\h'|\n(41u'
+.mk ##
+.nr 31 \n(##
+.sp |\n(##u-1v
+.nr 37 \n(41u
+.in +\n(37u
+.x+
+.in -\n(37u
+.mk 32
+.if \n(32>\n(31 .nr 31 \n(32
+.sp |\n(31u
+.sp .3
+.ne \n(y|u+\n(.Vu
+.if (\n(y|+\n(#^-1v)>\n(#- .nr #- +(\n(y|+\n(#^-\n(#--1v)
+.ta \n(80u \n(81u 
+.nr 31 \n(.f
+.nr 35 1m
+\&\h'|\n(40u'\fH(\f(HOF1\fH,\f(HOF2\fH\|)\f(NR\h'|\n(41u'
+.mk ##
+.nr 31 \n(##
+.sp |\n(##u-1v
+.nr 37 \n(41u
+.in +\n(37u
+.y+
+.in -\n(37u
+.mk 32
+.if \n(32>\n(31 .nr 31 \n(32
+.sp |\n(31u
+.sp .3
+.ne \n(z|u+\n(.Vu
+.if (\n(z|+\n(#^-1v)>\n(#- .nr #- +(\n(z|+\n(#^-\n(#--1v)
+.ta \n(80u \n(81u 
+.nr 31 \n(.f
+.nr 35 1m
+\&\h'|\n(40u'\fH(\f(HOF1\fH;\f(HOF2\fH\|)\f(NR\h'|\n(41u'
+.mk ##
+.nr 31 \n(##
+.sp |\n(##u-1v
+.nr 37 \n(41u
+.in +\n(37u
+.z+
+.in -\n(37u
+.mk 32
+.if \n(32>\n(31 .nr 31 \n(32
+.sp |\n(31u
+.sp .3
+.ne \n(A|u+\n(.Vu
+.if (\n(A|+\n(#^-1v)>\n(#- .nr #- +(\n(A|+\n(#^-\n(#--1v)
+.ta \n(80u \n(81u 
+.nr 31 \n(.f
+.nr 35 1m
+\&\h'|\n(40u'\fHnot(\f(HOF\fH\|)\f(NR\h'|\n(41u'
+.mk ##
+.nr 31 \n(##
+.sp |\n(##u-1v
+.nr 37 \n(41u
+.in +\n(37u
+.A+
+.in -\n(37u
+.mk 32
+.if \n(32>\n(31 .nr 31 \n(32
+.sp |\n(31u
+.sp .3
+.fc
+.nr T. 1
+.T# 1
+.in \n(#Iu
+.35
+.nr #a 0
+.rm a+
+.rm b+
+.rm c+
+.rm d+
+.rm e+
+.rm f+
+.rm g+
+.rm h+
+.rm i+
+.rm j+
+.rm k+
+.rm l+
+.rm m+
+.rm n+
+.rm o+
+.rm p+
+.rm q+
+.rm r+
+.rm s+
+.rm t+
+.rm u+
+.rm v+
+.rm w+
+.rm x+
+.rm y+
+.rm z+
+.rm A+
+.TE
+.if \n-(b.=0 .nr c. \n(.c-\n(d.-136
+.bp \" by-hand format fix
+.lP
+Note that \fHhanoi_16/0\f(NR is the entry point
+.tm index('entry points, for analysis',\n%).
+for analysis.  In typical
+fashion, analysis has derived \fHground\f(NR and \fHrderef\f(NR modes.
+\fHuninit\f(NR, \fHuninit_reg\f(NR,
+\fHderef\f(NR and \fHrderef\f(NR modes are somewhat tricky to specify
+correctly ``by hand,'' but analysis routinely derives them, and they
+are important for high-quality code.  The highest quality code frequently
+results from a combination of mode declarations and analysis.  In this
+case, retaining the mode declaration, adding analysis and
+compiling yields (in part)
+.lP
+.nf
+\fC% Modes generated:
+% mode(hanoi_16,true,true,true,n)
+% mode(move(D,C,B,A),true,(rderef(A),ground(A),rderef(B),ground(B\e
+),rderef(C),ground(C),rderef(D),ground(D),nonnegative(D)),(ground\e
+(D),rderef(D),ground(C),rderef(C),ground(B),rderef(B),ground(A),r\e
+deref(A)),n)
+% mode(hanoi(A),true,(rderef(A),ground(A),nonnegative(A)),(ground\e
+(A),rderef(A)),n)\f(NR
+.fi
+.lP
+Note that our \fHnonnegative(\f(HON\fH\|)\f(NR has been included in
+the \f(HOBefore\f(NR mode formula of \fHmove/4\f(NR.  This helps the
+code by eliminating a type check.
+.h2 "2-3." "Running Compiled Programs"
+.lP
+An executable produced using \fHapc\f(NR
+.tm index('\fHapc\f(NR',\n%).
+is completely self-contained.
+To run it from most shells, simply enter the file name.  Execution
+begins with the first predicate in the first file (on the \fHapc\f(NR
+command line), which should be of arity zero, and continues until this
+predicate succeeds or fails or an error occurs.  If it succeeds, the
+exit code is 0, if it fails, 1, otherwise, \(mi1.
+.lP
+Compiled programs can access command line arguments using
+\fHunix/1\f(NR (section 18-1).

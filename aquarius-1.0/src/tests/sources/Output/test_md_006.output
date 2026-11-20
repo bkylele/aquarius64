@@ -1,0 +1,2 @@
+[deref(A),switch(tlst,A,[trail(A),move(tlst^h,[A]),add(4,h),move(tatm^1,[h+ -4]),move(tlst^(h+ -2),[h+ -3]),label(B),move(tvar^(h+ -2),C),move(C,[h+ -2]),move(tatm^[],[h+ -1]),label(D)],[move([A+0],E),deref(E),switch(tatm,E,[trail(E),move(tatm^1,[E])],[equal(E,tatm^1,fail)],fail),move([A+1],F),deref(F),switch(tlst,F,[trail(F),move(tlst^h,[F]),add(2,h),jump(B)],[move([F+0],G),move(G,C),move([F+1],H),deref(H),switch(tatm,H,[trail(H),move(tatm^[],[H])],[equal(H,tatm^[],fail)],fail)],fail)],fail)]
+252

@@ -1,0 +1,23 @@
+{
+  description = "Aquarius 1.0 BAM to LLVM proof of concept";
+  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+  outputs = { self, nixpkgs }:
+    let
+      system = "x86_64-linux";
+      pkgs = nixpkgs.legacyPackages.${system};
+    in {
+      checks.${system}.original-sources = pkgs.runCommand "aquarius-original-sources" {
+        nativeBuildInputs = [ pkgs.python3 ];
+      } ''
+        cd ${self}
+        python3 tools/check_sources.py
+        touch $out
+      '';
+      devShells.${system}.default = pkgs.mkShell {
+        packages = [
+          pkgs.swi-prolog pkgs.poppler-utils pkgs.python3 pkgs.ghostscript
+          pkgs.llvmPackages.clang pkgs.llvmPackages.llvm pkgs.gnumake
+        ];
+      };
+    };
+}

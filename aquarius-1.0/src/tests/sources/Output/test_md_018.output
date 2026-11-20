@@ -1,0 +1,25 @@
+Berkeley Abstract Machine (BAM) Executable Specification
+Copyright (C) 1990 Peter Van Roy and Regents of the University of California
+
+Reading BAM code
+Starting execution
+Executing procedure(main/0)
+Executing allocate(0)
+Executing call(e(a/1))
+Executing procedure(a/1)
+Executing move(tatm^a,r(0))
+Executing return
+Executing call(e(write/1))
+aExecuting deallocate(0)
+Executing jump(e(nl/0))
+
+*** Global success ***
+Executed 9 instructions.
+r(0)	= tatm^a
+r(b)	= [(r(b)->[]),(r(cp)->global_success/0),(r(e)->[]),(r(h)->tvar^0),(r(retry)->global_failure/0),(r(tr)->0)]
+r(cp)	= global_success/0
+r(e)	= []
+r(h)	= tvar^0
+r(hb)	= tvar^0
+r(pc)	= global_success/0
+r(tr)	= 0

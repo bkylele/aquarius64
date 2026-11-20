@@ -1,0 +1,490 @@
+head     1.1;
+branch   ;
+access   rhaygood;
+symbols  ;
+locks    ; strict;
+comment  @@;
+
+
+1.1
+date     93.02.12.11.12.14;  author tgetzing;  state Exp;
+branches ;
+next     ;
+
+
+desc
+@This is a simple groundness abstract domain.
+@
+
+
+
+1.1
+log
+@Initial revision
+@
+text
+@/*
+ * compiler/sources/Prolog/absdom_ground.cpp is part of Aquarius Prolog.
+ *
+ * Copyright (C) 1992 Tom Getzinger.
+ */
+
+#include "config.h"
+#include "compile_options.h"
+
+#if FAIL && FAIL_MODE == 1
+
+%
+% This file implements the operations needed to perform abstract interpretation
+% using a given abstract domain.  It operates on abstract descriptions,
+% which are typically represented as terms with the functor 'desc' and an
+% arity sufficient to hold the number of different pieces of the description
+% that are required.  These sub-descriptions could be lists of
+% variable-mode pairs (see aiutil.pl), sets of variables, sets of sets of
+% variables, propositional statements, or any other representation which
+% simplifies the implementation of the operations for a given abstract
+% domain.
+%
+% The specific abstract domain implemented in this file is the one from
+% Dean Jacob's paper: A Framework for the Abstract Interpretation of Logic
+% Programs.  This domain is the set of definitely ground variables and it
+% is represented by a set of variables known to be ground.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Accumulator definition
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%
+% Define accumulators
+%
+
+% :- multifile pass_info/1, acc_info/5, acc_info/7, pred_info/3.
+
+pass_info( prinfo ).
+pass_info( clinfo ).
+
+acc_info( defs,     T, In, Out, table_command(T,In,Out) ).
+acc_info( entry,    T, In, Out, table_command(T,In,Out) ).
+acc_info( exit,     T, In, Out, table_command(T,In,Out) ).
+acc_info( builtins, T, In, Out, table_command(T,In,Out) ).
+
+pred_info( prepare_head,       2, [entry]           ).
+pred_info( prepare_clause,     5, [entry]           ).
+pred_info( prepare_tail,       3, [entry]           ).
+pred_info( abs_int_entry,      5, [prinfo]          ).
+pred_info( initialize,         3, [prinfo,clinfo]   ).
+pred_info( terminate,          3, [prinfo,clinfo]   ).
+pred_info( abs_int_exit,       6, [prinfo]          ).
+pred_info( abs_int_builtin,    3, [builtins,clinfo] ).
+pred_info( abs_int_unknown,    3, [clinfo]          ).
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% init_absdom
+%
+% This predicate performs any initialization required for the abstract domain
+% implementation.  Since there are no arguments, the only impact this can have
+% is on dynamic predicates.  Hopefully, people aren't using this style of
+% programming, since it makes debugging with backtracking hard to do, but
+% we provide the hook, just in case.
+
+%init_absdom.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% term_absdom
+%
+% This predicate performs any termination required for the abstract domain
+% implementation.  Since there are no arguments, the only impact this can have
+% is on dynamic predicates.  Hopefully, people aren't using this style of
+% programming, since it makes debugging with backtracking hard to do, but
+% we provide the hook, just in case.
+
+%term_absdom.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% top_desc( Top )
+%
+% This predicate can be used to test if a description is equivalent to 'top'
+% or to return a top description.  Usually, 'top' will be given by the atom,
+% top.  This should be tested for (returned by) the first clause, followed by
+% a cut.  If there are other descriptions equivalent to 'top', they should be
+% tested for in subsequent clauses.  This ensures that using this predicate
+% to obtain a 'top' description will only succeed once.
+
+%top_desc( top ).
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% write_desc( Desc, ClVars, Indent )
+%
+% This predicate is used to produce a human-readable form of a description.
+% ClVars is a list of variables in the clause, starting with the head vars.
+% Every line it writes must be preceded by Indent.  FAIL assumes this predicate
+% writes its output on one or more lines.  A simple implementation of this is:
+% write_desc( Desc, _, Indent ) :- write(Indent), write(Desc), nl.
+
+%write_desc( top, _, Indent ) :-
+%	write( Indent ), write( 'TOP' ), nl.
+%write_desc( bottom, _, Indent ) :-
+%	write( Indent ), write( 'BOTTOM' ), nl.
+%write_desc( GroundVars, ClVars, Indent ) :-
+%	copy_term( x(ClVars,GroundVars), x(NewVars,NewGround) ),
+%	numbervars( NewVars, 0, _ ),
+%	write( Indent ), write( NewGround ), nl.
+	
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% desc_implies( State, Desc )
+%
+% This predicate determines if the given execution State is implied by the
+% given Description.  State can be used to describe any execution state
+% representable by your abstract descriptions.  It is meant, however, to
+% provide information useful to the compiler.  The compiler performs the
+% following state tests:
+%     nonvar(X) - the variable X has a principle functor
+%     unbound(X) - the variable X does not have a principle functor
+
+%desc_implies( nonvar(X), GroundVars ) :- !,
+%	inv( X, GroundVars ).
+%
+%desc_implies( unbound(X), _ ) :- !, fail.
+%
+%desc_implies( State, _ ) :- fatal( ['test for unknown state: ',State] ).
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% prepare_head( Head, PrInfo )
+%
+% This predicate is called before analysis begins, to obtain domain-specific
+% static information (PrInfo) about a predicate (Head), that is useful in the
+% analysis.  By doing this before the analysis, work that would otherwise need
+% to be done each time a predicate is reanalyzed can be done once.  An example
+% of this type of information is a list of variables in the head.  This
+% information can be updated as each clause in the predicate is prepared.
+%
+% For our domain, this is not needed.
+
+prepare_head( _Head, none ) -->> !.
+
+	
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% prepare_clause( Head, Clause, ClInfo, PrInfI, PrInfO )
+%
+% This predicate is called before analysis begins, to obtain domain-specific
+% static information (ClInfo) about a clause (Head:-Clause), that is useful in
+% the analysis.  By doing this before the analysis, work that would otherwise
+% need to be done each time a clause is reanalyzed can be done once.  Examples
+% of this type of information are a list of variables in the clause, a list of
+% duplicate variables in the clause, or other things which can be determined
+% by looking at the clause, itself.
+%
+% For our domain, this is not needed.
+
+prepare_clause( _Head, _Body, none, PrInfo, PrInfo ) -->> !.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% prepare_tail( NaAr, PrInfoI, PrInfoO )
+%
+% This predicate is called before analysis begins, to update a predicate's
+% entry description with domain-specific static information gathered using
+% prepare_pred and prepare_clause.
+%
+% For our domain, this is not needed.
+
+prepare_tail( _NaAr, PrInfo, PrInfo ) -->> !.
+
+	
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% formulas_to_descs( Head, Entry_Formula, Exit_Formula, BindVars, Entry_Desc,
+%                    Exit_Desc )
+%
+% This predicate converts Aquarius-style mode formulas (Entry_Formula and
+% Exit_Formula) describing the state of a predicate whose head is given by Head
+% into abstract descriptions (Entry_Desc and Exit_Desc).  BindVars is a set
+% of variables possibly bound by the predicate.
+%
+% This is done by extracting those variables known to be ground.
+
+formulas_to_descs( _, fail, _, _, bottom, bottom ) :- !.
+formulas_to_descs( _Head, Entry_Formula, Exit_Formula, _, Entry_Desc,
+	           Exit_Desc ) :-
+	ground_set( Entry_Formula, Entry_Desc ),
+	ground_set( Exit_Formula, Exit_Desc ).
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% descs_to_formulas( Head, Entry_Desc, Exit_Desc, Entry_Formula, Exit_Formula )
+%
+% This predicate converts abstract descriptions (Entry_Desc and Exit_Desc)
+% defined over the variables in the head of a predicate (Head) into Aquarius-
+% style mode formulas (Entry_Formula and Exit_Formula).
+%
+% Notes:
+%  1) Desc might be bottom (indicating unreachable) or variable (indicating
+%     never reached).
+%  2) Desc might not have descriptions for all variables in Head, if those
+%     variables have not been encountered yet (they are uninitialized).
+
+descs_to_formulas( _Head, Entry_Desc, Exit_Desc, Entry_Formula,
+	           Exit_Formula ) :-
+	% Convert entry description
+	( Entry_Desc = bottom -> % This handles bottom and var
+	    Entry_Formula = fail
+	;   ground_formula( Entry_Desc, Entry_Formula, true ) ),
+	% Convert exit description
+	( Exit_Desc = bottom -> % This handles bottom and var
+	    Exit_Formula = fail
+	;   ground_formula( Exit_Desc, Exit_Formula, true ) ).
+
+ground_formula( [] ) --> !.
+ground_formula( [Var|Vars] ) -->
+	co( ground(Var) ),
+	ground_formula( Vars ).
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% less_than( Desc1, Desc2 )
+%
+% This predicate provides the order relation for values in the abstract
+% domain (abstract descriptions).  It succeeds if Desc1 is <= Desc2.
+% Otherwise, it fails.  It assumes that Desc1 and Desc2 are descriptions over
+% the same set of variables.
+%
+% Desc1 is <= Desc2 iff
+%    1) Desc1 = bottom, or
+%    2) Desc2 is a subset of Desc1
+
+less_than( bottom, _Desc2 ) :- !.
+less_than( Desc1, Desc2 ) :-
+	subsetv( Desc2, Desc1 ).
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% upper_bound( Desc1, Desc2, Upper_Desc )
+%
+% This predicate takes the least upper bound of two abstract descriptions
+% (Desc1 and Desc2) and returns it as Upper_Desc.  It assumes that the set of
+% variables in both descriptions are the same.
+%
+% The upper_bound of (bottom,X) or (X,bottom) = X
+% Otherwise, take the intersection of Desc1 and Desc2.
+
+upper_bound( bottom, Upper_Desc, Upper_Desc ).
+upper_bound( Upper_Desc, bottom, Upper_Desc ).
+upper_bound( Desc1, Desc2, Upper_Desc ) :-
+	intersectv( Desc1, Desc2, Upper_Desc ).
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% abs_int_entry( Goal, Head, Init_Desc, Head_Desc )
+%
+% This predicate performs abstract interpretation of predicate entry.
+% Given the description valid before interpreting a Goal (Init_Desc), it
+% computes the description valid after unification with the predicate head
+% (Head_Desc).  Currently, the Head contains unique variables as arguments.
+% Abstract interpretation consists of things like restricting the description
+% to information about only those variables involved in the predicate and
+% renaming to the names in the predicate head.
+%
+% If Init_Desc = bottom, bottom is returned for Head_Desc.  This shouldn't
+% happen, however, since if it does there is no point in continuing with the
+% predicate.  Otherwise, Head_Desc is computed as follows:
+%   1) For each head argument:
+%          The argument is ground iff all variables in the call argument are
+%          ground.
+
+abs_int_entry( _Last, _Goal, _Head, bottom, bottom ) -->> !. % shouldn't happen
+abs_int_entry( _Last, Goal, Head, Init_Desc, Head_Desc ) -->>
+	functor( Head, _Name, Arity ),
+	init( Head, Head_Desc0 ),
+	pass( Arity, Head, Goal, Head_Desc0, Init_Desc, Head_Desc ).
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% initialize( Clause, Head_Desc, First_Desc )
+%
+% This predicate extends the description valid after unification with the
+% head of a clause to include information obtainable from the clause. This
+% can include information such as all variables in the clause, not in the
+% head, are unbound.
+%
+% For our abstract domain, this does nothing.
+
+initialize( _Clause, Desc, Desc ) -->> !.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% terminate( Clause, Last_Desc, Succ_Desc )
+%
+% This predicate modifies the description valid at the end of a clause to
+% include or exclude information because the clause is completed.  This can
+% be such things as restricting the description to only head variables.
+% Doing this reduces the amount of information saved in the predicate exit
+% description and can therefore reduce the number of iterations required to
+% reach a fixpoint.
+%
+% For our domain, this consists of restricting the description to only those
+% variables in the head of the clause.
+
+terminate( _Clause, bottom, bottom ) -->> !.
+
+terminate( Clause, Last_Desc, Succ_Desc ) -->>
+	split( Clause, Head, _Body ),
+	varset( Head, Head_Vars ),
+	intersectv( Head_Vars, Last_Desc, Succ_Desc ).
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% abs_int_exit( Head, Goal, Init_Desc, Tail_Desc, Next_Desc )
+%
+% This predicate performs abstract interpretation of predicate exit.
+% Given the description valid before interpreting a Goal (Init_Desc) and
+% the description valid after interpreting a predicate whose head is
+% Head (Tail_Desc), it updates the description to reflect the state of
+% things after returning from the predicate (Next_Desc).  Currently, the
+% head contains unique variables.  Abstract interpretation consists of
+% things like renaming the variables in Tail_Desc back to names from the
+% original context, and extending the original description.
+%
+% For our abstract domain, this consists of adding ground information from
+% Tail_Desc to Init_Desc to result in Next_Desc.
+
+abs_int_exit( _Last, _Head, _Goal, _Init_Desc, bottom, bottom ) -->> !.
+abs_int_exit( _Last, Head, Goal, Init_Desc, Tail_Desc, Next_Desc ) -->>
+	functor( Head, _Name, Arity ),
+	pass( Arity, Goal, Head, Init_Desc, Tail_Desc, Next_Desc ).
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% abs_int_builtin( Call, Call_Desc, Succ_Desc )
+%
+% This predicate performs abstract interpretation of a built-in predicate.
+% This includes unification.  For unification, the first value is always a
+% variable, where the second can be either a variable or a term.
+%
+% For unification under our abstract domain, this consists of updating the
+% ground information by comparing the two terms.
+%
+% For built-in predicates under our abstract domain, this consists of adding
+% variables grounded by the built-in to the previous set of ground variables.
+
+abs_int_builtin( _Call, bottom, bottom ) -->> !.
+
+abs_int_builtin( (A=B), Call_Desc, Succ_Desc ) -->> !,
+	compare( A, Call_Desc, B, Call_Desc, Desc1 ),
+	compare( B, Desc1, A, Call_Desc, Succ_Desc ).
+
+abs_int_builtin( Call, Init_Desc, Next_Desc ) -->>
+	functor( Call, Name, Arity ),
+	[ fget( Name/Arity, builtin(Head,Entry_Desc,Tail_Desc) ) ] : builtins,
+	abs_int_entry( fail, Call, Head, Init_Desc, Head_Desc ),
+	( less_than( Head_Desc, Entry_Desc ) ->
+	    true
+	;   warning( ['Builtin ',Name,'/',Arity,' called with wrong mode: ',
+	              Head_Desc] ) ),
+	abs_int_exit( fail, Head, Call, Init_Desc, Tail_Desc, Next_Desc ).
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% abs_int_unknown( Call, Call_Desc, Succ_Desc )
+%
+% This predicate performs abstract interpretation of an unknown predicate.
+% This computes the worst-case results of predicate execution.
+%
+% For groundness, the results are the same as the initial description.  That
+% is, if a variable was ground before the call, it must still be ground
+% afterwords, but we can't make any assumptions about other variables.
+
+abs_int_unknown( _Call, Desc, Desc ) -->> !.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Utility predicates
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% init( Head, Head_Desc )
+%
+% This predicate returns the initial description (Head_Desc) for the
+% given predicate head (Head).
+%
+% For groundness, this is the empty set.
+
+init( _Head, [] ).
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% pass( I, A, B, X, Y, NewX )
+%
+% This predicate updates an abstract description, based on passing information
+% from one term to another term.  I is the current argument index (initially,
+% it is the arity of the terms.  A is the term into which information is being
+% propagated and B is the term from which the information is coming.  X is the
+% description valid for the scope in which A appears.  Y is the description
+% valid for the scope in which B appears.  On exit, NewX is updated to
+% describe the state of things after passing from B to A.
+
+pass( 0, _, _, X, _, X ) :- !.
+pass( I, A, B, X, Y, NewX ) :- !,
+	arg( I, A, A_Arg ),
+	arg( I, B, B_Arg ),
+	compare( A_Arg, X, B_Arg, Y, MidX ),
+	I1 is I - 1,
+	pass( I1, A, B, MidX, Y, NewX ).
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% compare( A, X, B, Y, NewX )
+%
+% This predicate updates a description (X) based on unifying a term (A) with
+% another term (B).  Y is the description valid in the scope of B.  NewX is
+% the updated description after the unification.
+
+compare( A, X, B, Y, NewX ) :-
+	% If A is a variable, it is ground if everything in B is
+	( var(A) ->
+	    varset( B, B_Vars ),
+	    ( subsetv( B_Vars, Y ) ->
+		includev( A, X, NewX )
+	    ;   NewX = X )
+	% If B is variable, everything in A is ground if B is
+	; ( var(B) ->
+	    ( inv( B, Y ) ->
+		varset( A, A_Vars ),
+		unionv( A_Vars, X, NewX )
+	    ;   NewX = X )
+	% If A and B are not unifyable, return 'bottom'
+	; \+( A=B ) ->
+	    NewX = bottom
+	% Otherwise, propagate through each argument
+	;   functor( A, _, Arity ),
+	    pass( Arity, A, B, X, Y, NewX ) ) ).
+
+#endif
+@

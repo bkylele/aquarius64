@@ -1,0 +1,23 @@
+#! /bin/csh
+
+# This is a script that demonstrates building a Quintus-based version of
+# Aquarius which runs on one machine (the engine), generating code for
+# another machine (the target).
+#
+# Currently, it is set up with the engine as a Sun-4, containing Quintus
+# version 2.X, and the target as an HP 9000/300 or 400.
+#
+# Once Example.2.1e and Example.2.2t have been executed, and the results
+# successfully tested, this script will install the tested version of Aquarius.
+
+setenv AQ_ENGINE_PROC    SPARC
+setenv AQ_ENGINE_OS      SUNOS
+setenv AQ_ENGINE_PROLOG  QUINTUS2
+setenv AQ_ENGINE_VERSION preliminary
+
+setenv AQ_TARGET_PROC    MC68020
+setenv AQ_TARGET_OS      HPUX
+setenv AQ_TARGET_PROLOG  $AQ_ENGINE_PROLOG
+setenv AQ_TARGET_VERSION preliminary
+
+aqmaint i

@@ -1,0 +1,9 @@
+Nov 8, 1992: Tom Getzinger
+peep_choice in peephole.cpp optimizes choice instructions followed by fail,
+by turning them into jumps, but it only does this for the first choice.
+If a series of choice instructions, from the beginning, are all followed
+by fail, they will be optimized out (due to the closure on optimizations).
+If there is such a choice/fail pair after a valid choice instruction, it
+will not be optimized away.  It would be nice if this were handled.  It
+should even be handled for choice(N/N), which requires changing the previous
+choice instruction to choice(N/N).

@@ -1,0 +1,180 @@
+.so initialize.troff
+.bp
+.h1 "16." "Grammar Rules"
+.lP
+Aquarius Prolog provides the grammar rule notation for
+definite clause grammars, as set forth in Clocksin &
+Mellish, for example.  Assuming familiarity with
+grammar rules, this chapter primarily describes
+predicates associated with them.
+.br    \" by-hand format fix
+.sv -1 \" "
+.h2 "16-1." "Definite Clause Grammars"
+.lP
+Definite clause grammars may be expressed in Prolog using
+the grammar rule notation
+.sp .75
+\f(HO<head>\fH --> \f(HO<body>\f(NR
+.sp .75
+which means ``\f(HO<body>\f(NR is a possible form of
+\f(HO<head>\f(NR.''  Note the following characteristics of
+grammar rules:
+.iP "\(bu" .2i
+A nonterminal may be any term other than a number.
+.iP "\(bu" .2i
+A terminal may be any term whatever.  Sequences of terminals are enclosed
+in lists.  If the terminals are ASCII character codes, the
+lists may be written as strings.
+.iP "\(bu" .2i
+\f(HO<head>\f(NR should be a nonterminal optionally followed
+by a sequence of terminals.
+.iP "\(bu" .2i
+\f(HO<body>\f(NR may contain conjunctions, disjunctions,
+cuts, conditionals and negations in the standard syntax.  In
+addition to nonterminals and terminals, \f(HO<body>\f(NR may
+contain arbitrary goals enclosed in curly brackets
+(\fH{\f(NR and \fH}\f(NR).
+.lP
+Grammar rules are of course merely abbreviations for
+ordinary clauses, into which they are translated as they are
+compiled using the Aquarius Prolog compiler or loaded using
+\fHconsult/1\f(NR and company (section 3-1).  Usually, the
+procedural interpretation is that each clause takes an input
+list, analyzes some initial portion and gives the remaining
+portion (possibly enlarged) as output.  Handling of the
+input, output and any intermediate lists is generated
+automatically in the translation from grammar rules into
+ordinary clauses.  For example:
+.lP
+.nf
+\fC| ?- consult(user).
+| sum(X) --> number(X), !.
+| sum(X) --> number(Y), [+], sum(Z), {X is Y+Z}.
+|
+| number(X) --> [X], {number(X)}.
+| ^D
+
+yes
+.bp    \" by-hand format fix
+| ?- listing([sum/3,number/3]).
+
+sum(A,B,C) :-
+        number(A,B,C),
+        !.
+sum(A,B,C) :-
+        number(D,B,E),
+        'C'(E,+,F),
+        sum(G,F,C),
+        '$ add'(D,G,A).
+
+number(A,B,C) :-
+        'C'(B,A,C),
+        number(A).
+
+yes
+| ?- sum(X, [-5, +, 3.14], []).
+
+X = -1.86
+
+| ?-\f(NR
+.fi
+.h2 "16-2." "\f(HBexpand_term(\|\f[HBI]\h'-.3'+Term\f(HB, \f[HBI]-Term1\f(HB)\f(NR"
+.lP
+\fHexpand_term(\|\f(HO\h'-.3'Term\fH, \f(HOTerm1\fH)\f(NR
+translates \f(HOTerm\f(NR into \f(HOTerm1\f(NR.
+\fHconsult/1\f(NR and company (section 3-1) use
+\fHexpand_term/2\f(NR to translate grammar rules.  By
+default, if \f(HOTerm\f(NR is a grammar rule,
+\f(HOTerm1\f(NR is the corresponding ordinary clause,
+otherwise \f(HOTerm1\f(NR is simply \f(HOTerm\f(NR
+unchanged.  However, you may change this behavior by
+defining the predicate \fHterm_expansion/2\f(NR.
+\fHexpand_term/2\f(NR calls \fHterm_expansion/2\f(NR first,
+and if this succeeds, the standard grammar rule translation
+is not attempted.  This is effective only in files processed
+by \fHconsult/1\f(NR and company.  To achieve this effect
+with the compiler, load your Prolog source file using
+\fHconsult/1\f(NR, call \fHlisting/0\f(NR (section 11-4)
+with output to a file and compile that file.
+.lP
+\fHexpand_term/2\f(NR has no associated error conditions
+(except for any that may arise from execution of
+\fHterm_expansion/2\f(NR).
+.bp    \" by-hand format fix
+.h2 "16-3." "\f(HBphrase(\|\f[HBI]\h'-.3'+Form\f(HB, \f[HBI]?List\f(HB, \f[HBI]?Rest\f(HB)\f(NR"
+.lP
+\fHphrase(\|\f(HO\h'-.3'Form\fH, \f(HOList\fH,
+\f(HORest\fH\|)\f(NR succeeds when some initial portion of
+\f(HOList\f(NR has the form \f(HOForm\f(NR and the remaining
+portion of \f(HOList\f(NR is \f(HORest\f(NR.  \f(HOForm\f(NR
+is usually a nonterminal, that is, it unifies with the
+nonterminal in the head of some grammar rule that has been
+loaded.  For example:
+.lP
+.nf
+\fC| ?- consult(user).
+| sum(X) --> number(X), !.
+| sum(X) --> number(Y), [+], sum(Z), {X is Y+Z}.
+|
+| number(X) --> [X], {number(X)}.
+| ^D
+
+yes
+| ?- phrase(sum(X), [-5, +, 3.14], []).
+
+X = -1.86
+
+| ?-\f(NR
+.fi
+.lP
+\f(HOForm\f(NR may also be a terminal enclosed in a list.
+In this usage, \fHphrase/3\f(NR allows for grammar rules
+what \fHcall/1\f(NR (section 6-7) allows for ordinary clauses, namely, the
+appearance of variables in bodies.  For example:
+.lP
+.nf
+\fC| ?- consult(user).
+| optional(Item) --> Item, !.
+| optional(_)    --> [].
+| ^D
+
+yes
+| ?- listing(optional/3).
+
+optional(A,B,C) :-
+        phrase(A,B,C),
+        !.
+optional(A,B,C) :-
+        B=C.
+
+yes
+| ?-\f(NR
+.fi
+.lP
+If \f(HOForm\f(NR is instantiated to something other than a
+nonterminal or terminal enclosed in a list,
+\fHphrase(\|\f(HO\h'-.3'Form\fH, \f(HOList\fH,
+\f(HORest\fH\|)\f(NR simply fails.
+.lP
+If \f(HOForm\f(NR is not instantiated, an instantiation
+fault occurs.
+.h2 "16-4." "\f(HBphrase(\|\f[HBI]\h'-.3'+Form\f(HB, \f[HBI]?List\f(HB)\f(NR"
+.lP
+\fHphrase(\|\f(HO\h'-.3'Form\fH, \f(HOList\fH\|)\f(NR is
+equivalent to \fHphrase(\|\f(HO\h'-.3'Form\fH, \f(HOList\fH,
+[])\f(NR.  This is a convenient way to start execution of
+grammar rules. 
+.h2 "16-5." "\f(HB'C'(\|\f[HBI]\h'-.3'?S\f(HB, \f[HBI]?Terminal\f(HB, \f[HBI]?S1\f(HB)\f(NR"
+.lP
+\fH'C'(\|\f(HO\h'-.3'S\fH, \f(HOTerminal\fH,
+\f(HOS1\fH)\f(NR behaves as if \fH'C'/3\f(NR were defined
+with the clause:
+.lP
+.nf
+\fH'C'([\f(HOX\fH\||\f(HOS\fH\|], \f(HOX\fH, \f(HOS\fH\|).\f(NR
+.fi
+.lP
+\fH'C'/3\f(NR is used in the translations of grammar rules.
+It is not ordinarily of interest to users.
+.lP
+\fH'C'/3\f(NR has no associated error conditions.

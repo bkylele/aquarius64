@@ -1,0 +1,375 @@
+Ralph,
+    I have finished a preliminary version of statistics/[0,2].  In order to
+do it (at least, the way I implemented it), I needed to add some things to
+the foreign language interface.  I added '+integer', to allow me to pass an
+integer to the C routine and '-integer', to allow me to return an integer
+(actually, I return up to three integers, which is why I didn't use the
+function return value).  To make the foreign language interface complete,
+other data types should be added for '-XXX'.
+    The implementation of statistics is rudimentary for a couple of reasons.
+In statistics/0, the output is sort of flaky, because we don't support as
+many control options as Quintus Prolog.  Specifically, we don't support
+'~t', '~<N>+', and '~<N>|'.  Because of this, the output looks like:
+
+	| ?- statistics.
+	memory (total) 0 bytes: 0 in use, 0 free
+	   program space 0 bytes
+	   global space 8 bytes: 8 in use, 0 free
+	      global stack 0 bytes
+	      trail        8 bytes
+	   local stack 0 bytes: 0 in use, 0 free
+
+	 0.000 sec. for 0 global and 0 local space shifts
+	 0.000 sec. for 0 garbage collections which collected 0 bytes
+	 0.340 sec. runtime
+
+instead of (for Quintus Prolog 2.5):
+
+	| ?- statistics.
+	memory (total)        178440 bytes
+	   program space      162472 bytes:    160280 in use,      2192 free
+	   global space         6820 bytes:      1980 in use,      4840 free
+	      global stack                       1972 bytes
+	      trail                                 8 bytes
+	   local stack          6432 bytes:       316 in use,      6116 free
+
+	 0.000 sec. for 0 program, 0 global and 0 local space overflows
+	 0.000 sec. for 0 garbage collections which collected 0 bytes
+	 0.166 sec. runtime
+
+or the following (for Quintus Prolog 3.X):
+
+	| ?- statistics.
+
+	memory (total)         424616 bytes:     363456 in use,      61160 free
+	   program space       232392 bytes
+	   global space         65532 bytes:      26776 in use,      38756 free
+	      global stack                        24672 bytes
+	      trail                                  16 bytes
+	      system                               2088 bytes
+	   local stack          65532 bytes:        440 in use,      65092 free
+	      local stack                           416 bytes
+	      system                                 24 bytes
+
+	 0.000 sec. for 0 global and 0 local space shifts
+	 0.000 sec. for 0 garbage collections which collected 0 bytes
+	 0.616 sec. runtime
+
+So, our statistics/0 output doesn't look as 'neat' as theirs, since we
+can't place things in columns (at least, not to my knowledge).  The other
+difference is the information presented.  As you can see, Quintus has
+changed from one version to the next, presumably to deal with differences
+in the memory manager.  There are similar differences in statistics/2.
+Another interesting thing to note is that there is some output in statistics/0
+which cannot be obtained from statistics/2.  Also, the exact semantics of
+the information returned by statistics/2 is not clear.  I don't have a
+copy of SICStus Prolog, so I can't compare what it does, but here's a
+description of statistics/2 from both versions of Quintus and a number of
+questions I have regarding the implementation on Aquarius Prolog.
+
+statistics(X,Y):
+
+    * CPU time is always expressed in milliseconds
+
+    * Memory sizes are expressing in bytes
+
+X = runtime,
+Y = [ CPU time used by Prolog,
+      CPU time since last call to statistics/[0,2] ]
+
+    * From experiments, the 2nd argument appears to be time since the last call
+      to statistics/2 with X=runtime (calling statistics/0 will do this).
+
+    * Is this the user time + the system time or just the user time?
+
+    * Does it include garbage collection time?  stack shifting time?  I believe
+      Quintus keeps these separate.  Time spent in foreign language routines?
+      Basically, exactly when do we turn the counter on and off?
+
+X = memory  or core,
+Y = [ total virtual memory in use,
+      total virtual memory free ]
+
+    * In Quintus, this is all used memory.  Should we compute this from
+      the system break?
+
+    * In Quintus 2.X, there was no free memory returned (it was returned as 0).
+
+X = program or heap,
+Y = [ program space in use,
+      program space free ]
+
+    * What memory section is this?  Although called heap, it seems to be
+      program storage for Quintus (that is, code space).  If this is true,
+      how do we find out about the heap, firm heap, system heap?
+
+X = global_stack,
+Y = [ global stack in use,
+      global stack free ]
+
+    * Which memory regions are considered part of the "global stack"?
+
+X = local_stack,
+Y = [ local stack in use,
+      local stack free ]
+
+    * Which memory regions are considered part of the "local stack"?
+
+X = trail,
+Y = [ size of trail,
+      0 ]
+
+    * Where does this come from?  Does it include the BDA trail or should
+      we add a separate statistic for that?  Should we return a free byte
+      count?
+
+X = garbage_collection,
+Y = [ number of GCs,
+      freed bytes,
+      time spent ]
+
+    * Does this include explicit garbage collection calls?
+
+    * What constitutes a "garbage collection"?  When we detect a soft
+      overflow and deside to do something about it?
+
+    * How do we compute "time spent"?  Does it include the time spent
+      checking for soft overflows?  Does it include time in the overflow
+      signal handler?  Does it include system time?
+
+    * Quintus (3.X) claims freed bytes is "the number of bytes of heap space
+      freed by those garbage collections".  What about memory freed from other
+      memory sections?
+
+X = stack_shifts,
+Y = [ number of global stack area shifts,
+      number of local stack area shifts,
+      time spent shifting ]
+
+    * Same questions on "time spent" as above.
+
+    * What constitutes a "global stack" shift?  a "local stack" shift?  What
+      about the other memory regions?
+
+Basically, the question on for each of these is, how do we compute the
+indicated quantity and is this information sufficient, or should we
+add some new keywords to statistics/2?
+
+Please look at what I've done (it's in
+/local/acal/aquarius/Aquarius/library/source/Prolog/garbage_collect.cpp)
+and let me know what you think.  There are two main questions: 1) Is my
+approach to implementing the built-in acceptable, and 2) how do we compute
+the information returned by it?
+
+Thanks,
+Tom
+(tgetzing@acal.usc.edu)
+
+From rch@sics.se Fri Dec 18 07:56:02 1992
+Return-Path: <rch@sics.se>
+Received: from sics.se by xanthus.usc.edu (4.1/SMI-3.0DEV3-ucs+2.9)
+	id AA28574; Fri, 18 Dec 92 07:55:57 PST
+Received: from vishnu.sics.se by sics.se (5.61-bind 1.5+ida/SiteCap-3.0)
+	id AA17727; Fri, 18 Dec 92 16:56:39 +0100
+From: Ralph Clarke Haygood  <rch@sics.se>
+Received: by vishnu.sics.se (5.61-bind 1.4+ida/SiteCap-3.0)
+	id AA03622; Fri, 18 Dec 92 16:56:37 +0100
+Date: Fri, 18 Dec 92 16:56:37 +0100
+Message-Id: <9212181556.AA03622@vishnu.sics.se>
+To: tgetzing@acal.usc.edu, vanroy@prl.dec.com
+Subject: statistics/[0,2]
+Status: R
+
+Tom,
+
+This is my response to your message about statistics/[0,2].
+
+About the omission of tabulation control options for format/[2,3]: sorry
+about that.  They are the only ones I omitted, because they seemed
+relatively unimportant and troublesome to implement; SICStus does not
+support them either, by the way.  I suppose I may add them eventually, but
+for now you must arrange such effects yourself if you want them.
+
+About not having SICStus: heavens, why not?  Let's tell Al we want it at
+USC.  I think the price of an academic site license is 500 SEK, about $75
+(cheaper than ever thanks to the recent devaluation of the krona).  I'll
+check this and send Al a message about it.
+
+About the semantics of statistics/2: I'll proceed keyword by keyword.
+
+
+X = runtime,
+Y = [ CPU time used by Prolog,
+      CPU time since last call to statistics/[0,2] ]
+
+In SICStus, the times are user times.  This seems odd to me.  According to
+the times(3V) man page, for example, system time is "CPU time used by the
+system on behalf of the calling process."  I see no reason to exclude this
+from times returned by statistics/[0,2], though of course it is ordinarily
+small compared with user time.  I will bring this up with the SICStus team
+here, but for now, it seems to me we should return user plus system times.
+
+In SICStus, GC, stack shift, and foreign language procedure times are all
+included.  (The implementation is simply via getrusage or, for System V-ish
+platforms, times.)  This seems appropriate to me.  When I call statistics/2
+to find out how long it takes to run some program, I want *everything* that
+has anything to do with my program, i.e., the only thing I want excluded
+from wall-clock time is time spent on other users, other processes doing
+completely unrelated things.
+
+
+X = memory or core,
+Y = [ total virtual memory in use,
+      total virtual memory free ]
+
+I would compute "memory in use" from the break.  This is what SICStus does,
+and I think it reasonable.  One may want to know, for example, how much
+memory a program consumes in order to estimate whether it can be run on
+some other machine having less memory.  One might perhaps safely neglect
+the (usually relatively small) size of the text segment for this purpose.
+SICStus neglects the text segment; I probably would not.
+
+I do not understand what "memory free" means here.  Does it mean that the
+process could allocate up to this much more memory without exceeding its
+data segment size limit (see getrlimit(2)) or exhausting swap space?  That
+might be a reasonable thing for it to mean, but the swap space aspect might
+be difficult to compute (I do not know how to do it) and besides it changes
+continually because of other processes.  Apparently, this is not what it
+means in Quintus.  SICStus retains the Quintus template for this keyword
+but always returns 0 for "memory free."  Perhaps Aquarius should do
+likewise.
+
+
+X = some memory section
+Y = [ in use,
+      free ]
+
+It seems to me there should be one of these for every (dynamic) memory
+section.  Pasting together pieces of our memory organization in order to
+mimic that of WAM emulator-based systems like Quintus and SICStus in this
+context strikes me as awkward and misleading.  Our memory organization is
+explained sufficiently in chapter 19 of the user manual that users should
+be able to use our statistics/[0,2] sensibly.  In the terms defined there,
+"in use" is active_size, and "free" is size-active_size; indeed I suggest
+that documentation of statistics/[0,2] (in the user manual and elsewhere)
+actually use these terms.  I should point out that SICStus feels free to
+introduce different keywords where its memory organization differs from
+that of Quintus, the example being that SICStus keeps choice points and
+environments in separate stacks - SICStus introduces a keyword "choice" for
+statistics/2 to specify the choice point stack, associating "local_stack"
+with the environment stack.
+
+
+X = garbage_collection,
+Y = [ number of GCs,
+      bytes freed,
+      time spent ]
+
+My opinion is that we should deal with this information per section, i.e.,
+introduce keywords
+
+heap_garbage_collection
+trail_garbage_collection
+firm_heap_garbage_collection
+
+or (my preference)
+
+garbage_collection(heap)
+garbage_collection(trail)
+garbage_collection(firm_heap)
+
+About explicit GCs: at present, only heap GC can be demanded, via
+garbage_collect/0.  Ideally, there should be a generalization of
+garbage_collect/0, namely garbage_collect/1 whose argument is heap, trail,
+or firm_heap.  Anyhow, such GCs should be included in statistics/[0,2].
+Quintus and SICStus include them, and it makes sense.  If the user wants to
+separate demanded from automatic GC statistics, he need only call
+statistics/2 before and after every call to garbage_collect.
+
+About what constitutes a GC: I would say a GC is everything that occurs
+between entry to and exit from the C procedures gCHeap, gCTrail, or
+gCFirmHeap, excluding only the first line of gCHeap, which causes a trail
+GC if none has occured since the last heap GC:
+
+if (GCTrailCount == gCTrailCount0) gCTrail(); gCTrailCount0 = GCTrailCount;
+
+See below for my opinion about other overflow handling overhead.
+
+With this definition of a GC, there is no ambiguity about what is meant by
+bytes freed or time spent.
+
+
+X = stack_shifts,
+Y = [ number of global stack area shifts,
+      number of local stack area shifts,
+      time spent shifting ]
+
+This does not make much sense for us.  If we were going to have this, it
+would make most sense to have it per section, as with "in use" and "free"
+and GCs.  But I think it makes more sense to offer per section statistics
+on overflow handling overhead as a whole, i.e., 
+
+X = some memory section _overflow
+
+or (my preference)
+
+X = overflow(some memory section)
+
+and
+
+Y = [ number of overflows,
+      time spent handling ]
+
+We could conveniently define an "overflow handle" to be everything that
+happens between entry to and exit from the C procedure handleOverflows.
+Several remarks about this definition:
+
+(1) It excludes a tiny amount of time in the assembly routine
+handle_overflows.  I consider this unimportant.
+
+(2) It includes GCs of the heap, trail, and firm heap.  We could easily
+exclude these if desired; I slightly favor including them, but it makes
+little difference, since GC times are available separately.
+
+(3) It says nothing about time spent checking for overflows.  I am loathe
+to call getrusage twice on every overflow check for the sake of maintaining
+a statistic on this, which anyhow would omit the signal generation and
+signal handler calling overhead.  But I am open to discussion about the
+matter.
+
+(4) It takes no account of the possibility that more than one section may
+overflow simultaneously, which changes the time spent in handleOverflows
+from what it would be for each section separately.  My assumption is that
+this occurs so rarely as to be insignificant in this context.
+
+About statistics/0: in my opinion, it should print out all the information
+available via statistics/2 and nothing else.  At least, it should not print
+out information that is not available via statistics/2.
+
+About your code: I've no more than glanced at it so far.  No comment comes
+to mind - it looks fine to me - except: why is it in garbage_collect.cpp?
+I think it would be more elegant to add a file statistics.cpp.
+
+I hope this is helpful.  Certainly statistics/[0,2] is a most desirable
+extension to our system.  I'm glad you've added it.
+
+Ralph
+
+From rch@sics.se Fri Dec 18 08:25:55 1992
+Return-Path: <rch@sics.se>
+Received: from sics.se by xanthus.usc.edu (4.1/SMI-3.0DEV3-ucs+2.9)
+	id AA28584; Fri, 18 Dec 92 08:25:47 PST
+Received: from vishnu.sics.se by sics.se (5.61-bind 1.5+ida/SiteCap-3.0)
+	id AA18870; Fri, 18 Dec 92 17:26:33 +0100
+From: Ralph Clarke Haygood  <rch@sics.se>
+Received: by vishnu.sics.se (5.61-bind 1.4+ida/SiteCap-3.0)
+	id AA03645; Fri, 18 Dec 92 17:26:32 +0100
+Date: Fri, 18 Dec 92 17:26:32 +0100
+Message-Id: <9212181626.AA03645@vishnu.sics.se>
+To: tgetzing@acal.usc.edu
+Subject: statistics/2
+Status: R
+
+One other comment does come to mind about your code: statistics/2 needs error
+checking on its arguments.
+

@@ -1,0 +1,168 @@
+.so initialize.troff
+.bp
+.h1 "17." "Destructive Assignment"
+.tm index('destructive assignment',\n%).
+.lP
+Aquarius Prolog provides two varieties of destructive
+assignment to arguments of compound terms, backtrackable
+destructive assignment and stepped destructive assignment.
+.h2 "17-1." "Backtrackable Destructive Assignment"
+.lP
+Backtrackable destructive assignment is available via
+\fHsetarg/3\f(NR.  A \fHsetarg/3\f(NR goal is much like
+an \fHarg/3\f(NR (section 7-20) goal that instantiates an
+uninstantiated argument of a compound term, the obvious
+difference being that \fHsetarg/3\f(NR does not require the
+argument to be uninstantiated.  Whatever the value of the
+argument, the \fHsetarg/3\f(NR goal overwrites it, whereas
+the \fHarg/3\f(NR goal would simply fail (unless its third
+argument unified with the value).  Before the value is
+overwritten, a record of it is made so that it can be
+restored in the event of backtracking past the
+\fHsetarg/3\f(NR goal.
+.lP
+You should not permit an argument you manipulate using
+\fHsetarg/3\f(NR to be aliased, that is, if the argument is
+a variable for some period, you should not permit it to be
+unified with another variable during this period.  If
+aliasing occurs, the effect of \fHsetarg/3\f(NR on aliases
+of the argument is undefined.
+.lP
+Global dataflow analysis
+.tm index('analysis',\n%).
+(section 2-2-5) is incompatible
+with backtrackable destructive assignment.  You must not
+perform analysis on programs that use \fHsetarg/3\f(NR.
+.lP
+Backtrackable destructive assignment is available in SICStus
+Prolog, but not Quintus Prolog.
+.h3 "17-1-1." "\f(HBsetarg(\|\f[HBI]\h'-.3'+Number\f(HB, \f[HBI]+Term\f(HB, \f[HBI]+Arg\f(HB)\f(NR"
+.lP
+\fHsetarg(\|\f(HO\h'-.3'Number\fH, \f(HOTerm\fH, \f(HOArg\fH)\f(NR
+sets the \f(HONumber\f(NR\|th argument of \f(HOTerm\f(NR to \f(HOArg\f(NR.
+This operation is destructive, meaning that the present value of the
+argument is irrelevant, but backtrackable, meaning that the value is
+restored in the event of subsequent backtracking past the
+\fHsetarg/3\f(NR goal.  \f(HONumber\f(NR must be instantiated
+to a positive integer, and \f(HOTerm\f(NR must be
+instantiated to something other than a number.  For example:
+.bp \" by-hand format fix
+.lP
+.nf
+\fC| ?- X = foo(1),
+     ( setarg(1, X, 2), write(X), nl, fail
+     ; write(X), nl
+     ).
+foo(2)
+foo(1)
+
+X = foo(1)
+
+| ?-\f(NR
+.fi
+.lP
+Note that Quintus Prolog does not provide \fHsetarg/3\f(NR.
+.lP
+If \f(HONumber\f(NR or \f(HOTerm\f(NR is not instantiated, an
+instantiation fault occurs.  If \f(HONumber\f(NR is
+instantiated to something other than a positive integer or
+if \f(HOTerm\f(NR is instantiated to a number, a type
+failure occurs.
+.br     \" by-hand format fix
+.sv -1 \" "
+.h2 "17-2." "Stepped Destructive Assignment"
+.lP
+Stepped destructive assignment is available via
+\fHsteparg/3\f(NR and \fHstep/0\f(NR.  A \fHsteparg/3\f(NR
+goal is like a \fHsetarg/3\f(NR goal except that it has no
+effect on the argument of the compound term until the next
+\fHstep/0\f(NR goal.  The \fHsteparg/3\f(NR goal
+queues an assignment but does not carry it out.
+Until the next \fHstep/0\f(NR goal, there may be any number
+of \fHsteparg/3\f(NR goals that queue assignments to the same
+argument; when \fHstep/0\f(NR is called, the last assignment
+gives the subsequent value of the argument.  Assignments are
+unqueued on backtracking past \fHsteparg/3\f(NR goals that
+queued them and undone on backtracking past \fHstep/0\f(NR
+goals that carried them out.  Thus, ``stepped destructive
+assignment'' is as backtrackable as ``backtrackable
+destructive assignment.''  However, stepped destructive
+assignment is meant to be used in such a way that
+backtracking over \fHstep/0\f(NR goals never occurs.
+.lP
+A \fHstep/0\f(NR goal is analogous to a clock pulse in a
+digital logic circuit: various operations proceed in real
+time throughout the system, but the ``state of the system,''
+embodied in register values in the digital logic circuit or
+compound terms in \fHsteparg/3\f(NR goals, does not change
+until the next clock pulse or \fHstep/0\f(NR goal.  Indeed,
+this analogy points toward the main motivation for stepped
+destructive assignment, which is to facilitate the
+simulation of finite state machines such as microprocessors
+by Prolog programs.
+.lP
+As with \fHsetarg/3\f(NR, you should not permit an argument
+you manipulate using \fHsteparg/3\f(NR and \fHstep/0\f(NR to
+be aliased.  If aliasing occurs, the effect of
+\fHsteparg/3\f(NR and \fHstep/0\f(NR on aliases of the
+argument is undefined.
+.lP
+Global dataflow analysis
+.tm index('analysis',\n%).
+(section 2-2-5) is incompatible
+with stepped destructive assignment.  You must not
+perform analysis on programs that use \fHsteparg/3\f(NR and \fHstep/0\f(NR.
+.lP
+Stepped destructive assignment is not available in any other
+Prolog implementation.
+.h3 "17-2-1." "\f(HBsteparg(\|\f[HBI]\h'-.3'+Number\f(HB, \f[HBI]+Term\f(HB, \f[HBI]+Arg\f(HB)\f(NR"
+.lP
+\fHsteparg(\|\f(HO\h'-.3'Number\fH, \f(HOTerm\fH,
+\f(HOArg\fH)\f(NR queues an assignment that sets the
+\f(HONumber\f(NR\|th argument of \f(HOTerm\f(NR to
+\f(HOArg\f(NR at the next \fHstep/0\f(NR goal.  This
+operation is destructive, meaning that the present value of
+the argument is irrelevant, but backtrackable, meaning that
+the assignment is unqueued in the event of failure before
+the next \fHstep/0\f(NR goal or undone in the event of
+failure after the next \fHstep/0\f(NR goal.
+\f(HONumber\f(NR must be instantiated to a positive integer,
+and \f(HOTerm\f(NR must be instantiated to something other
+than a number.  For example:
+.lP
+.nf
+\fC| ?- X = foo(1),
+     ( steparg(1, X, 2), write(X), nl, step, write(X), nl, fail
+     ; write(X), nl
+     ).
+foo(1)
+foo(2)
+foo(1)
+
+X = foo(1)
+
+| ?-\f(NR
+.fi
+.lP
+Note that Quintus Prolog does not provide \fHsteparg/3\f(NR.
+.lP
+If \f(HONumber\f(NR or \f(HOTerm\f(NR is not instantiated, an
+instantiation fault occurs.  If \f(HONumber\f(NR is
+instantiated to something other than a positive integer or
+if \f(HOTerm\f(NR is instantiated to a number, a type
+failure occurs.
+.h3 "17-2-2." "\f(HBstep\f(NR"
+.lP
+\fHstep\f(NR carries out assignments to arguments of
+compound terms queued by \fHsteparg/3\f(NR goals since the
+last \fHstep/0\f(NR goal.  This operation is destructive,
+meaning that the present values of the arguments are
+irrelevant, but backtrackable, meaning that the assignments
+are undone in the event of subsequent backtracking past the
+\fHstep/0\f(NR goal.  The preceding section includes an example.
+.lP
+Note that Quintus Prolog does not provide \fHstep/0\f(NR.
+.lP
+\fHstep/0\f(NR has no associated error conditions.
+.bp \" by-hand format fix
+\&

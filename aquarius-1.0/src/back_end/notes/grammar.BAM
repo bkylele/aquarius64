@@ -1,0 +1,687 @@
+/*
+ * back_end/notes/grammar.BAM is part of Aquarius Prolog.
+ *
+ * Copyright (C) 1992 Ralph Clarke Haygood.
+ */
+
+/*
+ * aea stands for alterable effective address.
+ */
+
+items([]).
+items([Item|Items]) :-
+	item(Item),
+	items(Items).
+
+
+item((:- verbose)).
+
+item((:- noverbose)).
+
+item((:- intermediate_input)).
+
+item((:- bam_input)).
+
+item(deref(Source, Destination)) :-
+	aea(Source),
+	aea(Destination).
+
+item(equal(Source1, Source2, Address)) :-
+	aea(Source1),
+	immediate(Source2),
+	label_expression(Address).
+item(equal(Source1, Source2, Address)) :-
+	aea(Source1),
+	aea(Source2),
+	label_expression(Address).
+
+item(unify_atomic(Source1, Source2, Address)) :-
+	aea(Source1),
+	immediate(Source2),
+	label_expression(Address).
+
+item(unify(Source1, Source2, Mode1, Mode2, fail)) :-
+	aea(Source1),
+	aea(Source2),
+	unify_mode(Mode1),
+	unify_mode(Mode2).
+
+item(trail(Source)) :-
+	aea(Source).
+
+item(move(Source, Destination)) :-
+	immediate(Source),
+	aea(Destination).
+item(move(Tag^(Source+Offset), Destination)) :-
+	pointer_tag(Tag),
+	aea(Source),
+	nonnegative(Offset),
+	aea(Destination).
+item(move(Tag^Source, Destination)) :-
+	pointer_tag(Tag),
+	aea(Source),
+	aea(Destination).
+item(move(Source, Destination)) :-
+	aea(Source),
+	aea(Destination).
+
+item(push(Source, Pointer, Increment)) :-
+	immediate(Source),
+	register(Pointer),
+	positive(Increment).
+item(push(Tag^(Source+Offset), Pointer, Increment)) :-
+	pointer_tag(Tag),
+	aea(Source),
+	nonnegative(Offset),
+	register(Pointer),
+	positive(Increment).
+item(push(Tag^Source, Pointer, Increment)) :-
+	pointer_tag(Tag),
+	aea(Source),
+	register(Pointer),
+	positive(Increment).
+item(push(Source, Pointer, Increment)) :-
+	aea(Source),
+	register(Pointer),
+	positive(Increment).
+
+item(adda(Base, Displacement, Destination)) :-
+	aea(Base),
+	integer(Displacement),
+	aea(Destination).
+item(adda(Base, Displacement, Destination)) :-
+	aea(Base),
+	aea(Displacement),
+	aea(Destination).
+
+item(fail).
+
+item(switch(Tag, Source, VarAddress, TagAddress, OtherAddress)) :-
+	denumerable_tag(Tag),
+	aea(Source),
+	label_expression(VarAddress),
+	label_expression(TagAddress),
+	label_expression(OtherAddress).
+item(switch(Tag, Source, VarAddress, TagAddress, OtherAddress)) :-
+	float_tag(Tag),
+	aea(Source),
+	label_expression(VarAddress),
+	label_expression(TagAddress),
+	label_expression(OtherAddress).
+item(switch(Tag, Source, VarAddress, TagAddress, OtherAddress)) :-
+	pointer_tag(Tag),
+	aea(Source),
+	label_expression(VarAddress),
+	label_expression(TagAddress),
+	label_expression(OtherAddress).
+
+item(test(Condition, Tag, Source, Address)) :-
+	equality_condition(Condition),
+	denumerable_tag(Tag),
+	aea(Source),
+	label_expression(Address).
+item(test(Condition, Tag, Source, Address)) :-
+	equality_condition(Condition),
+	float_tag(Tag),
+	aea(Source),
+	label_expression(Address).
+item(test(Condition, Tag, Source, Address)) :-
+	equality_condition(Condition),
+	pointer_tag(Tag),
+	aea(Source),
+	label_expression(Address).
+
+item(jump(Condition, Source1, Source2, Address)) :-
+	arithmetic_condition(Condition),
+	integer(Source1),
+	aea(Source2),
+	label_expression(Address).
+item(jump(Condition, Source1, Source2, Address)) :-
+	arithmetic_condition(Condition),
+	aea(Source1),
+	integer(Source2),
+	label_expression(Address).
+item(jump(Condition, Source1, Source2, Address)) :-
+	float_equality_condition(Condition),
+	float(Source1),
+	aea(Source2),
+	label_expression(Address).
+item(jump(Condition, Source1, Source2, Address)) :-
+	float_equality_condition(Condition),
+	aea(Source1),
+	float(Source2),
+	label_expression(Address).
+item(jump(Condition, Source1, Source2, Address)) :-
+	float_inequality_condition(Condition),
+	float(Source1),
+	aea(Source2),
+	label_expression(Address).
+item(jump(Condition, Source1, Source2, Address)) :-
+	float_inequality_condition(Condition),
+	aea(Source1),
+	float(Source2),
+	label_expression(Address).
+item(jump(Condition, Source1, Source2, Address)) :-
+	arithmetic_condition(Condition),
+	aea(Source1),
+	aea(Source2),
+	label_expression(Address).
+item(jump(Condition, Source1, Source2, Address)) :-
+	float_equality_condition(Condition),
+	aea(Source1),
+	aea(Source2),
+	label_expression(Address).
+item(jump(Condition, Source1, Source2, Address)) :-
+	float_inequality_condition(Condition),
+	aea(Source1),
+	aea(Source2),
+	label_expression(Address).
+
+item(hash(denumerable, Source, NumberOfPairs, Address)) :-
+	aea(Source),
+	positive(NumberOfPairs),
+	label_expression(Address).
+item(hash(float, Source, NumberOfPairs, Address)) :-
+	aea(Source),
+	positive(NumberOfPairs),
+	label_expression(Address).
+item(hash(structure, Source, NumberOfPairs, Address)) :-
+	aea(Source),
+	positive(NumberOfPairs),
+	label_expression(Address).
+
+item(choice(1/_, Arguments, Address)) :-
+	try_arguments(Arguments),
+	label_expression(Address).
+item(choice(I/N, Arguments, Address)) :-
+	positive(I),
+	positive(N),
+	I < N,
+	retry_or_trust_arguments(Arguments),
+	label_expression(Address).
+item(choice(N/N, Arguments, fail)) :-
+	positive(N),
+	retry_or_trust_arguments(Arguments).
+
+item(cut(Source)) :-
+	aea(Source).
+
+item(allocate(NumberOfPermanents)) :-
+	nonnegative(NumberOfPermanents).
+
+item(deallocate(_)).
+
+item(call(Procedure)) :-
+	procedure(Procedure).
+
+item(return).
+
+item(simple_call(Procedure)) :-
+	procedure(Procedure).
+
+item(simple_return).
+
+item(jump(Address)) :-
+	label_expression(Address).
+
+item(add(Source1, Source2, Destination)) :-
+	integer(Source1),
+	aea(Source2),
+	aea(Destination).
+item(add(Source1, Source2, Destination)) :-
+	aea(Source1),
+	integer(Source2),
+	aea(Destination).
+item(add(Source1, Source2, Destination)) :-
+	aea(Source1),
+	aea(Source2),
+	aea(Destination).
+
+item(sub(Source1, Source2, Destination)) :-
+	integer(Source1),
+	aea(Source2),
+	aea(Destination).
+item(sub(Source1, Source2, Destination)) :-
+	aea(Source1),
+	integer(Source2),
+	aea(Destination).
+item(sub(Source1, Source2, Destination)) :-
+	aea(Source1),
+	aea(Source2),
+	aea(Destination).
+
+item(mul(Source1, Source2, Destination)) :-
+	integer(Source1),
+	aea(Source2),
+	aea(Destination).
+item(mul(Source1, Source2, Destination)) :-
+	aea(Source1),
+	integer(Source2),
+	aea(Destination).
+item(mul(Source1, Source2, Destination)) :-
+	aea(Source1),
+	aea(Source2),
+	aea(Destination).
+
+item(div(Source1, Source2, Destination)) :-
+	integer(Source1),
+	aea(Source2),
+	aea(Destination).
+item(div(Source1, Source2, Destination)) :-
+	aea(Source1),
+	integer(Source2),
+	aea(Destination).
+item(div(Source1, Source2, Destination)) :-
+	aea(Source1),
+	aea(Source2),
+	aea(Destination).
+
+item(mod(Source1, Source2, Destination)) :-
+	integer(Source1),
+	aea(Source2),
+	aea(Destination).
+item(mod(Source1, Source2, Destination)) :-
+	aea(Source1),
+	integer(Source2),
+	aea(Destination).
+item(mod(Source1, Source2, Destination)) :-
+	aea(Source1),
+	aea(Source2),
+	aea(Destination).
+
+item(sll(Source1, Source2, Destination)) :-
+	integer(Source1),
+	aea(Source2),
+	aea(Destination).
+item(sll(Source1, Source2, Destination)) :-
+	aea(Source1),
+	integer(Source2),
+	aea(Destination).
+item(sll(Source1, Source2, Destination)) :-
+	aea(Source1),
+	aea(Source2),
+	aea(Destination).
+
+item(sra(Source1, Source2, Destination)) :-
+	integer(Source1),
+	aea(Source2),
+	aea(Destination).
+item(sra(Source1, Source2, Destination)) :-
+	aea(Source1),
+	integer(Source2),
+	aea(Destination).
+item(sra(Source1, Source2, Destination)) :-
+	aea(Source1),
+	aea(Source2),
+	aea(Destination).
+
+item(and(Source1, Source2, Destination)) :-
+	integer(Source1),
+	aea(Source2),
+	aea(Destination).
+item(and(Source1, Source2, Destination)) :-
+	aea(Source1),
+	integer(Source2),
+	aea(Destination).
+item(and(Source1, Source2, Destination)) :-
+	aea(Source1),
+	aea(Source2),
+	aea(Destination).
+
+item(or(Source1, Source2, Destination)) :-
+	integer(Source1),
+	aea(Source2),
+	aea(Destination).
+item(or(Source1, Source2, Destination)) :-
+	aea(Source1),
+	integer(Source2),
+	aea(Destination).
+item(or(Source1, Source2, Destination)) :-
+	aea(Source1),
+	aea(Source2),
+	aea(Destination).
+
+item(xor(Source1, Source2, Destination)) :-
+	integer(Source1),
+	aea(Source2),
+	aea(Destination).
+item(xor(Source1, Source2, Destination)) :-
+	aea(Source1),
+	integer(Source2),
+	aea(Destination).
+item(xor(Source1, Source2, Destination)) :-
+	aea(Source1),
+	aea(Source2),
+	aea(Destination).
+
+item(not(Source, Destination)) :-
+	aea(Source),
+	aea(Destination).
+
+item(fadd(Source1, Source2, Destination)) :-
+	float(Source1),
+	aea(Source2),
+	aea(Destination).
+item(fadd(Source1, Source2, Destination)) :-
+	aea(Source1),
+	float(Source2),
+	aea(Destination).
+item(fadd(Source1, Source2, Destination)) :-
+	aea(Source1),
+	aea(Source2),
+	aea(Destination).
+
+item(fsub(Source1, Source2, Destination)) :-
+	float(Source1),
+	aea(Source2),
+	aea(Destination).
+item(fsub(Source1, Source2, Destination)) :-
+	aea(Source1),
+	float(Source2),
+	aea(Destination).
+item(fsub(Source1, Source2, Destination)) :-
+	aea(Source1),
+	aea(Source2),
+	aea(Destination).
+
+item(fmul(Source1, Source2, Destination)) :-
+	float(Source1),
+	aea(Source2),
+	aea(Destination).
+item(fmul(Source1, Source2, Destination)) :-
+	aea(Source1),
+	float(Source2),
+	aea(Destination).
+item(fmul(Source1, Source2, Destination)) :-
+	aea(Source1),
+	aea(Source2),
+	aea(Destination).
+
+item(fdiv(Source1, Source2, Destination)) :-
+	float(Source1),
+	aea(Source2),
+	aea(Destination).
+item(fdiv(Source1, Source2, Destination)) :-
+	aea(Source1),
+	float(Source2),
+	aea(Destination).
+item(fdiv(Source1, Source2, Destination)) :-
+	aea(Source1),
+	aea(Source2),
+	aea(Destination).
+
+item(i2f(Source, Destination)) :-
+	aea(Source),
+	aea(Destination).
+
+item(f2i(Source, Destination)) :-
+	aea(Source),
+	aea(Destination).
+
+item(procedure(Procedure)) :-
+	procedure(Procedure).
+
+item(simple_procedure(Procedure)) :-
+	procedure(Procedure).
+
+item(label(Label)) :-
+	procedure(Label).
+item(label(Label)) :-
+	local_label(Label).
+item(label(Label)) :-
+	numeric_label(Label).
+
+item(pair(Key, Address)) :-
+	immediate(Key),
+	label_expression(Address).
+
+item(pragma(tag(Register, Tag))) :-
+	register(Register),
+	tag(Tag).
+
+item(pragma(push(term(Size)))) :-
+	positive(Size).
+
+item(pragma(push(_))).
+
+item(pragma(hash_length(NumberOfPairs))) :-
+	positive(NumberOfPairs).
+
+item(trail_bda(Source, Tag)) :-
+	aea(Source),
+	pointer_tag(Tag).
+
+item(queue_sda(Source1, Source2, Tag)) :-
+	aea(Source1),
+	immediate(Source2),
+	pointer_tag(Tag).
+item(queue_sda(Source1, Source2, Tag)) :-
+	aea(Source1),
+	aea(Source2),
+	pointer_tag(Tag).
+
+item(step).
+
+item(jump_nt(Condition, Source1, Source2, Address)) :-
+	unsigned_arithmetic_condition(Condition),
+	aea(Source1),
+	integer(Source2),
+	label_expression(Address).
+item(jump_nt(Condition, Source1, Source2, Address)) :-
+	unsigned_arithmetic_condition(Condition),
+	aea(Source1),
+	aea(Source2),
+	label_expression(Address).
+
+item(jump_reg(Source)) :-
+	register(Source).
+
+item(add_nt(Source1, Source2, Destination)) :-
+	aea(Source1),
+	integer(Source2),
+	aea(Destination).
+item(add_nt(Source1, Source2, Destination)) :-
+	aea(Source1),
+	aea(Source2),
+	aea(Destination).
+
+item(sub_nt(Source1, Source2, Destination)) :-
+	aea(Source1),
+	integer(Source2),
+	aea(Destination).
+item(sub_nt(Source1, Source2, Destination)) :-
+	aea(Source1),
+	aea(Source2),
+	aea(Destination).
+
+item(ord(integer, Source, Destination)) :-
+	integer(Source),
+	aea(Destination).
+item(ord(atom, Source, Destination)) :-
+	symbol(Source),
+	aea(Destination).
+item(ord(arity, Source, Destination)) :-
+	symbol(Source),
+	aea(Destination).
+item(ord(Mode, Source, Destination)) :-
+	ord_mode(Mode),
+	aea(Source),
+	aea(Destination).
+
+item(val(tint, Source, Destination)) :-
+	integer(Source),
+	aea(Destination).
+item(val(tint, Source, Destination)) :-
+	aea(Source),
+	aea(Destination).
+
+item(val(tatm, Source1, Source2, Destination)) :-
+	integer(Source1),
+	integer(Source2),
+	aea(Destination).
+item(val(tatm, Source1, Source2, Destination)) :-
+	integer(Source1),
+	aea(Source2),
+	aea(Destination).
+item(val(tatm, Source1, Source2, Destination)) :-
+	aea(Source1),
+	integer(Source2),
+	aea(Destination).
+item(val(tatm, Source1, Source2, Destination)) :-
+	aea(Source1),
+	aea(Source2),
+	aea(Destination).
+
+
+immediate(Float) :-
+	float(Float).
+immediate(Integer) :-
+	integer(Integer).
+immediate(Symbol) :-
+	symbol(Symbol).
+
+symbol(tatm^(Atom/Arity)) :-
+	atom(Atom),
+	positive(Arity).
+symbol(tatm^Atom) :-
+	atom(Atom).
+
+aea(Register) :-
+	register(Register).
+aea(Indirect) :-
+	indirect(Indirect).
+
+register(r(h)).
+register(r(b)).
+register(r(I)) :-
+	nonnegative(I).
+register(p(I)) :-
+	nonnegative(I).
+register(r(SystemRegisterName)) :-
+	system_register_name(SystemRegisterName).
+
+system_register_name(name_hash_table       ).
+system_register_name(atom_table		   ).
+system_register_name(atom_count		   ).
+system_register_name(system_heap_next      ).
+system_register_name(firm_heap_next	   ).
+system_register_name(ref_id_hash_table     ).
+system_register_name(integer_key_tree      ).
+system_register_name(stream_list	   ).
+system_register_name(terminal_list	   ).
+system_register_name(current_input_stream  ).
+system_register_name(current_output_stream ).
+system_register_name(clock		   ).
+system_register_name(call_block_free       ).
+system_register_name(ref_id_hash_block_free).
+system_register_name(clause_block_free     ).
+system_register_name(record_block_free     ).
+system_register_name(stream_block_free     ).
+system_register_name(state_block_free      ).
+system_register_name(terminal_block_free   ).
+system_register_name(top_level_b	   ).
+system_register_name(u0			   ).
+system_register_name(u1			   ).
+system_register_name(u2			   ).
+system_register_name(u3			   ).
+
+indirect([Register+Offset]) :-
+	register(Register),
+	nonnegative(Offset).
+indirect([Register-Offset]) :-
+	register(Register),
+	nonnegative(Offset).
+indirect([Register]) :-
+	register(Register).
+
+label_expression(e(Procedure)) :-
+	procedure(Procedure).
+label_expression(Procedure) :-
+	procedure(Procedure).
+label_expression(LocalLabel) :-
+	local_label(LocalLabel).
+label_expression(NumericLabel/f) :-
+	numeric_label(NumericLabel).
+label_expression(NumericLabel/b) :-
+	numeric_label(NumericLabel).
+
+procedure(Atom/Arity) :-
+	atom(Atom),
+	nonnegative(Arity).
+procedure(Atom) :-
+	atom(Atom).
+
+local_label(l(Procedure, I)) :-
+	procedure(Procedure),
+	positive(I).
+
+numeric_label(I) :-
+	positive(I).
+
+tag(DenumerableTag) :-
+	denumerable_tag(DenumerableTag).
+tag(FloatTag) :-
+	float_tag(FloatTag).
+tag(PointerTag) :-
+	pointer_tag(PointerTag).
+
+denumerable_tag(tatm).
+denumerable_tag(tint).
+
+float_tag(tflt).
+
+pointer_tag(tvar).
+pointer_tag(tlst).
+pointer_tag(tstr).
+
+unify_mode(nonvar).
+unify_mode(var).
+unify_mode(?).
+
+equality_condition(eq).
+equality_condition(ne).
+
+arithmetic_condition(eq).
+arithmetic_condition(ne).
+arithmetic_condition(lts).
+arithmetic_condition(ges).
+arithmetic_condition(gts).
+arithmetic_condition(les).
+
+float_equality_condition(feq).
+float_equality_condition(fne).
+
+float_inequality_condition(flts).
+float_inequality_condition(fges).
+float_inequality_condition(fgts).
+float_inequality_condition(fles).
+
+unsigned_arithmetic_condition(eq).
+unsigned_arithmetic_condition(ne).
+unsigned_arithmetic_condition(ltu).
+unsigned_arithmetic_condition(geu).
+unsigned_arithmetic_condition(gtu).
+unsigned_arithmetic_condition(leu).
+
+try_arguments([]).
+try_arguments([I|Arguments]) :-
+	nonnegative(I),
+	try_arguments(Arguments).
+
+retry_or_trust_arguments([]).
+retry_or_trust_arguments([no|Arguments]) :-
+	retry_or_trust_arguments(Arguments).
+retry_or_trust_arguments([I|Arguments]) :-
+	nonnegative(I),
+	retry_or_trust_arguments(Arguments).
+
+ord_mode(integer).
+ord_mode(atom).
+ord_mode(arity).
+
+
+nonnegative(I) :-
+	integer(I), I >= 0.
+
+positive(I) :-
+	integer(I), I > 0.

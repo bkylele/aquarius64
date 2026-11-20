@@ -1,0 +1,36 @@
+Dec 29, 1992: Tom Getzinger
+
+SPARC heap (h) offsets got too large when pushing a large term onto the
+heap.  I added a check to ensure the new offset created in peep_1_5 was
+valid.  This is a quick fix, however.  What if it was bad to begin with?
+We need a better all-around fix, one which doesn't mean doing address
+computation each time, but tries to minimize the adds to stack pointers.
+
+Mar 29, 1993: Tom Getzinger
+
+The back-end crashed on the SPARC when mapping test_lg_007.  Here's the
+output:
+
+mapping test_lg_007.b
+[DISASTER: bus error]
+firm heap: first: 16'3a5760
+firm heap: size:  16'38258
+firm heap: next:  16'3d1980
+system heap: first: 16'4860c0
+system heap: size:  16'8000
+system heap: next:  16'497af4
+atom table: first: 16'4a60c0
+atom table: size:  16'2000
+atom table: next:  16'4a7b94
+heap: first: 16'4ae0c0
+heap: size:  16'201000
+heap: next:  16'c73bd0
+trail: first: 16'14b60c0
+trail: size:  16'21000
+trail: next:  16'14b60c0
+stack: first: 16'153a0c0
+stack: size:  16'20000
+stack: next:  16'153a1e0
+pc: 0x3ee8
+
+Rats!  I rebuilt the back-end before finding out where that address was!

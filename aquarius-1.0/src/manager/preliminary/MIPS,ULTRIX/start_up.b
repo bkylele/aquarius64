@@ -1,0 +1,19 @@
+:- intermediate_input.
+procedure(start_up).
+	la(offboard_registers,'OffboardRegisters').
+	li(tag(tlst),tlst).
+	li(tag(tstr),tstr).
+	li(tag(tflt),tflt).
+	li(tag(tint),tint).
+	li(tag(tatm),tatm).
+	lw(cp,&(cp)).
+	lw(hb,&(hb)).
+	lw(h,&(h)).
+	lw(sda_queue_next,&(sda_queue_next)).
+	lw(tr,&(tr)).
+	lw(e,&(e)).
+	lw(b,&(b)).
+	li(overflow,0).
+	li(t(0),1).
+	sw(t(0),&(prolog_context)).
+	j(initialize).

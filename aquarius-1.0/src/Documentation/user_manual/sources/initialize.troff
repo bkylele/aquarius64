@@ -1,0 +1,63 @@
+.m1 0.9i
+.m4 1i
+.ll 5.5i
+.po 1.55i
+.fp 1 NR
+.fp 2 NI
+.fp 3 NB
+.fp 4 NBI
+.eh '%'''
+.oh '''%'
+.ef 'Aquarius Prolog User Manual'''
+.of '''Aquarius Prolog User Manual'
+.nr pp 10
+.nr tp 12
+.nr fi 0
+.de h1
+.eh '%''\\$1\ \ \\$2'
+.oh '\\$1\ \ \\$2''%'
+.sz 20
+.br
+\f(NB\\$1  \\$2
+.sp -.5
+.hl
+.sp -.9
+.(x
+\&
+.)x _
+.(x
+\\$1  \\$2
+.)x
+..
+.de h2
+.in \n($i
+.sz 16
+.sp 1.75
+\f(NB\\$1  \\$2
+.sp -.5
+.hl
+.sp -.9
+.(x
+\\$1  \\$2
+.)x
+..
+.de h3
+.in \n($i
+.sz 12
+.sp 1.75
+\f(NB\\$1  \\$2
+.sp -.5
+.hl
+.sp -.9
+.(x
+\\$1  \\$2
+.)x
+..
+.de lP
+.sp .5
+.lp
+..
+.de iP
+.sp .5
+.ip \\$1 \\$2
+..

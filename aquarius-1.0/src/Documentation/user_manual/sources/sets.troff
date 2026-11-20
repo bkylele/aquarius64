@@ -1,0 +1,139 @@
+.so initialize.troff
+.bp
+.h1 "15." "Sets and Bags"
+.lP
+This chapter describes predicates that collect all solutions to a goal.
+.h2 "15-1." "\f(HBsetof(\|\f[HBI]\h'-.3'?Template\f(HB, \f[HBI]+Generator\f(HB, \f[HBI]-Set\f(HB\|)\f(NR"
+.lP
+\fHsetof(\|\f(HO\h'-.3'Template\fH, \f(HOGenerator\fH,
+\f(HOSet\fH\|)\f(NR unifies \f(HOSet\f(NR with the set of all 
+instances of \f(HOTemplate\f(NR such that \f(HOGenerator\f(NR is
+provable, where this 
+set is nonempty.  \f(HOGenerator\f(NR is a goal to be invoked as by
+\fHcall/1\f(NR.
+\f(HOSet\f(NR is a list of terms in standard order with no duplicates.
+.lP
+The set to be enumerated should be enumerable in finite time.
+Instances of \f(HOTemplate\f(NR such that \f(HOGenerator\f(NR is
+provable may contain 
+variables, but \f(HOSet\f(NR is then only an imperfect representation of an
+infinite set.
+.lP
+If \f(HOGenerator\f(NR contains uninstantiated variables that do not also
+occur in \f(HOTemplate\f(NR, \fHsetof/3\f(NR can succeed
+nondeterminately, producing 
+alternative values of \f(HOSet\f(NR for different instantiations of these free
+variables in \f(HOGenerator\f(NR.  It is to allow for such usage that
+\f(HOSet\f(NR is 
+constrained to be nonempty.  For example:
+.lP
+.nf
+\fC| ?- consult(user).
+| likes(mary, food).
+| likes(mary, wine).
+| likes(john, wine).
+| likes(john, mary).
+|
+
+yes
+| ?- setof(X, likes(X, Y), Set).
+
+X = _29,
+Y = food,
+Set = [mary] ;
+
+X = _29,
+Y = mary,
+Set = [john] ;
+
+X = _29,
+Y = wine,
+Set = [john,mary] ;
+
+no
+| ?-\f(NR
+.fi
+.lP
+Note how backtracking generates alternative solutions.  All this data
+can also be collected with a single call; for example:
+.lP
+.nf
+\fC| ?- setof(likes(S, X), setof(Y, likes(Y, X), S), Set).
+
+S = _43,
+X = _59,
+Y = _81,
+Set = [likes([john],mary),likes([john,mary],wine),likes([mary],food)] ;
+
+no
+| ?-\f(NR
+.fi
+.lP
+An uninstantiated variable in \f(HOGenerator\f(NR that does not also occur
+in \f(HOTemplate\f(NR is not considered free if it is the first argument of a
+\fHfindall/3\f(NR, \fHbagof/3\f(NR or \fHsetof/3\f(NR structure, as
+\fCY\f(NR is in the preceding 
+example, or if it is explicitly existentially quantified, as \fCY\f(NR is
+in the following example,
+.lP
+.nf
+\fC| ?- setof(X, Y^likes(X, Y), Set).
+
+X = _29,
+Y = _43,
+Set = [john,mary] ;
+
+no
+| ?-\f(NR
+.fi
+.lP
+\f(HOX\fH\|^\f(HOGoal\f(NR means ``there exists \f(HOX\f(NR such that
+\f(HOGoal\f(NR is provable.''
+.lP
+If \f(HOSet\f(NR is instantiated to something other than a list, a type failure
+occurs.  Other error conditions may arise from execution of
+\f(HOGenerator\f(NR. 
+.br     \" by-hand format fix
+.sv 1.5 \" "
+.h2 "15-2." "\f(HBbagof(\|\f[HBI]\h'-.3'?Template\f(HB, \f[HBI]+Generator\f(HB, \f[HBI]-Bag\f(HB)\f(NR"
+.lP
+\fHbagof/3\f(NR is identical to \fHsetof/3\f(NR except that the list
+of provable 
+instances is not ordered and may contain duplicates.  Such lists are
+known as bags rather than sets.  Bags in general take less time
+and space to generate than sets.
+.lP
+As with \fHsetof/3\f(NR, if Bag is instantiated to something other than
+a list, a type failure occurs.  Other error conditions may arise
+from execution of \f(HOGenerator\f(NR.
+.bp \" by-hand format fix
+.h2 "15-3." "\f(HBfindall(\|\f[HBI]\h'-.3'?Template\f(HB, \f[HBI]+Generator\f(HB, \f[HBI]-List\f(HB)\f(NR"
+.lP
+\fHfindall/3\f(NR is identical to \fHbagof/3\f(NR except that all free
+variables in 
+\f(HOGenerator\f(NR (uninstantiated variables that do not also occur in
+\f(HOTemplate\f(NR) are taken to be existentially quantified.  As a corollary,
+\fHfindall/3\f(NR is determinate, and \f(HOList\f(NR may be empty.
+Dispensing with 
+free variable tracking in general saves time and space.
+.lP
+Note that Quintus Prolog does not provide \fHfindall/3\f(NR.
+\fHfindall/3\f(NR is 
+described on pp. 162-163 of Clocksin & Mellish.
+The code there has a bug, which Aquarius Prolog has not.
+.lP
+As with \fHbagof/3\f(NR, if List is instantiated to something other than
+a list, a type failure occurs.  Other error conditions may arise
+from execution of \f(HOGenerator\f(NR.
+.h2 "15-4." "\f[HBI]?X\f(HB\|^\f[HBI]+Goal\f(NR"
+.lP
+\f(HOX\fH\|^\f(HOGoal\f(NR means ``there exists \f(HOX\f(NR such that
+\f(HOGoal\f(NR is provable.''  Use of 
+this explicit existential quantifier outside \fHsetof/3\f(NR and
+\fHbagof/3\f(NR is 
+superfluous and is treated as equivalent to
+\fHcall(\|\f(HO\h'-.3'Goal\fH\|)\f(NR. 
+.lP
+\fH^ /2\f(NR has no associated error conditions.
+.bp \" by-hand format fix
+\&

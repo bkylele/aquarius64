@@ -1,0 +1,430 @@
+.so initialize.troff
+.bp
+.h1 "13." "The Clause Database"
+.lP
+The clause database stores dynamic predicate
+.tm index('dynamic predicates',\n%).
+clauses.  As a database,
+it associates an ordered list of terms with each nonnumeric principal
+functor; each term associated with a functor has the form of a
+dynamic predicate clause the functor of whose head is this functor.
+.lP
+Clauses are indexed on their first arguments.  The indexing speeds
+execution of dynamic predicates,
+.tm index('dynamic predicates',\n%).
+but it slows insertion into the
+clause database.  For an application that needs to insert items into
+a database and then refer to them seldom, it may be more efficient to
+use the internal database, which has no indexing; see chapter 14.
+.br      \" by-hand format fix
+.sv -1.35 \" "
+.in \n($i
+.sz 16
+.sp 1.75
+\f(NB13-1.  \kx\f(HBassert(\|\f[HBI]\h'-.3'+Clause\f(HB),
+.br
+\h'|\nxu'assert(\|\f[HBI]\h'-.3'+Clause\f(HB, \f[HBI]-Ref\f(HB\|)\f(NR
+.sp -.5
+.hl
+.sp -.9
+.(x
+13-1.  \f(HBassert(\|\f[HBI]\h'-.3'+Clause\f(HB), assert(\|\f[HBI]\h'-.3'+Clause\f(HB, \f[HBI]-Ref\f(HB\|)\f(NR
+.)x
+.br     \" by-hand format fix
+.sv -.1 \" "
+.lP
+\fHassert(\|\f(HO\h'-.3'Clause\fH)\f(NR adds \f(HOClause\f(NR to the
+clause database.  In principle the 
+position of the newly-added clause with respect to other clauses of
+the same predicate is arbitrary (though in practice Aquarius Prolog
+does observe a particular convention).  To make the position of the
+new clause explicit, use asserta/1 or assertz/1.  \f(HOClause\f(NR should be
+instantiated to a term having the form of a dynamic predicate
+.tm index('dynamic predicates',\n%).
+clause,
+that is, it should be instantiated to a nonnumeric term, and if it
+has the form \f(HOHead\fH :\(mi \f(HOBody\f(NR, \f(HOHead\f(NR should
+also be instantiated to a 
+nonnumeric term.
+.br     \" by-hand format fix
+.sv -.1 \" "
+.lP
+\fHassert(\|\f(HO\h'-.3'Clause\fH, \f(HORef\fH\|)\f(NR is equivalent
+to \fHassert(\|\f(HO\h'-.3'Clause\fH)\f(NR except that it 
+returns in \f(HORef\f(NR a database reference that uniquely identifies the
+newly-asserted clause.  It may be possible to guess a database
+reference so as to instantiate \f(HORef\f(NR to a value that unifies with the
+return value, but this is not encouraged; \f(HORef\f(NR should be
+uninstantiated.  \fHassert/2\f(NR fails if \f(HORef\f(NR is
+instantiated but does not 
+unify with the return value.
+.br     \" by-hand format fix
+.sv -.1 \" "
+.lP
+\fHassert/[1,2]\f(NR may not be applied to a static
+.tm index('static predicates',\n%).
+or built-in predicate.
+.br     \" by-hand format fix
+.sv -.1 \" "
+.lP
+Note that if you want to pass a term of the form \f(HOHead\fH :\(mi
+\f(HOBody\f(NR to 
+\fHassert/[1,2]\f(NR, you must put it in parentheses because the infix operator
+precedence of \fH:\(mi\f(NR is greater than 1000.  For example,
+.br     \" by-hand format fix
+.sv -.1 \" "
+.lP
+.nf
+\fC| ?- assert(a:-write(a)).\f(NR
+.fi
+.br     \" by-hand format fix
+.sv -.1 \" "
+.lP
+is a syntax error;
+.tm index('syntax errors',\n%).
+instead, write
+.br     \" by-hand format fix
+.sv -.1 \" "
+.lP
+.nf
+\fC| ?- assert((a:-write(a))).\f(NR
+.fi
+.br     \" by-hand format fix
+.sv -.1 \" "
+.lP
+If \f(HOClause\f(NR is not instantiated to a legal clause or if
+\f(HORef\f(NR is 
+instantiated to something other than a legal database reference, a
+type failure occurs.  An attempt to apply \fHassert/[1,2]\f(NR to a static
+.tm index('static predicates',\n%).
+or built-in predicate is a system restriction violation.
+.in \n($i
+.sz 16
+.sp 1.75
+\f(NB13-2.  \kx\f(HBasserta(\|\f[HBI]\h'-.3'+Clause\f(HB),
+.br
+\h'|\nxu'asserta(\|\f[HBI]\h'-.3'+Clause\f(HB, \f[HBI]-Ref\f(HB\|)\f(NR
+.sp -.5
+.hl
+.sp -.9
+.(x
+13-2.  \f(HBasserta(\|\f[HBI]\h'-.3'+Clause\f(HB), asserta(\|\f[HBI]\h'-.3'+Clause\f(HB, \f[HBI]-Ref\f(HB\|)\f(NR
+.)x
+.lP
+\fHasserta(\|\f(HO\h'-.3'Clause\fH)\f(NR adds \f(HOClause\f(NR to the
+clause database as the first clause 
+of a predicate.  \f(HOClause\f(NR should be instantiated to a term
+having the form 
+of a dynamic predicate
+.tm index('dynamic predicates',\n%).
+clause, that is, it should be instantiated to a
+nonnumeric term, and if it has the form \f(HOHead\fH :\(mi
+\f(HOBody\f(NR, \f(HOHead\f(NR should also 
+be instantiated to a nonnumeric term.
+.lP
+\fHasserta(\|\f(HO\h'-.3'Clause\fH, \f(HORef\fH\|)\f(NR is equivalent
+to \fHasserta(\|\f(HO\h'-.3'Clause\fH)\f(NR except that it
+returns in \f(HORef\f(NR a database reference that uniquely identifies the
+newly-asserted clause.  It may be possible to guess a database
+reference so as to instantiate \f(HORef\f(NR to a value that unifies with the
+return value, but this is not encouraged; \f(HORef\f(NR should be
+uninstantiated.  \fHasserta/2\f(NR fails if \f(HORef\f(NR is
+instantiated but does not unify with the return value.
+.lP
+\fHasserta/[1,2]\f(NR may not be applied to a static
+.tm index('static predicates',\n%).
+or built-in predicate.
+.lP
+Note that if you want to pass a term of the form \f(HOHead\fH :\(mi
+\f(HOBody\f(NR to 
+\fHasserta/[1,2]\f(NR, you must put it in parentheses because the
+infix operator precedence of \fH:\(mi\f(NR is greater than 1000.
+.lP
+If \f(HOClause\f(NR is not instantiated to a legal clause or if
+\f(HORef\f(NR is 
+instantiated to something other than a legal database reference, a
+type failure occurs.  An attempt to apply \fHasserta/[1,2]\f(NR to a static
+.tm index('static predicates',\n%).
+or built-in predicate is a system restriction violation.
+.in \n($i
+.sz 16
+.sp 1.75
+\f(NB13-3.  \kx\f(HBassertz(\|\f[HBI]\h'-.3'+Clause\f(HB),
+.br
+\h'|\nxu'assertz(\|\f[HBI]\h'-.3'+Clause\f(HB, \f[HBI]-Ref\f(HB\|)\f(NR
+.sp -.5
+.hl
+.sp -.9
+.(x
+13-3.  \f(HBassertz(\|\f[HBI]\h'-.3'+Clause\f(HB), assertz(\|\f[HBI]\h'-.3'+Clause\f(HB, \f[HBI]-Ref\f(HB\|)\f(NR
+.)x
+.lP
+\fHassertz(\|\f(HO\h'-.3'Clause\fH)\f(NR adds \f(HOClause\f(NR to the
+clause database as the last clause 
+of a predicate.  \f(HOClause\f(NR should be instantiated to a term
+having the form 
+of a dynamic predicate
+.tm index('dynamic predicates',\n%).
+clause, that is, it should be instantiated to a
+nonnumeric term, and if it has the form \f(HOHead\fH :\(mi
+\f(HOBody\f(NR, \f(HOHead\f(NR should also 
+be instantiated to a nonnumeric term.
+.lP
+\fHassertz(\|\f(HO\h'-.3'Clause\fH, \f(HORef\fH\|)\f(NR is equivalent
+to \fHassertz(\|\f(HO\h'-.3'Clause\fH)\f(NR except that it
+returns in \f(HORef\f(NR a database reference that uniquely identifies the
+newly-asserted clause.  It may be possible to guess a database
+reference so as to instantiate \f(HORef\f(NR to a value that unifies with the
+return value, but this is not encouraged; \f(HORef\f(NR should be
+uninstantiated.  \fHassertz/2\f(NR fails if \f(HORef\f(NR is
+instantiated but does not unify with the return value.
+.lP
+A newly-asserted clause is not
+seen by goals that search the database (nondeterminate \fHclause/[2,3]\f(NR
+goals, for example) and that were called before the \fHassertz/[1,2]\f(NR goal.
+.lP
+\fHassertz/[1,2]\f(NR may not be applied to a static
+.tm index('static predicates',\n%).
+or built-in predicate.
+.lP
+Note that if you want to pass a term of the form \f(HOHead\fH :\(mi
+\f(HOBody\f(NR to 
+\fHassertz/[1,2]\f(NR, you must put it in parentheses because the
+infix operator precedence of \fH:\(mi\f(NR is greater than 1000.
+.lP
+If \f(HOClause\f(NR is not instantiated to a legal clause or if
+\f(HORef\f(NR is 
+instantiated to something other than a legal database reference, a
+type failure occurs.  An attempt to apply \fHassertz/[1,2]\f(NR to a static
+.tm index('static predicates',\n%).
+or built-in predicate is a system restriction violation.
+.in \n($i
+.sz 16
+.sp 1.75
+\f(NB13-4.  \kx\f(HBclause(\|\f[HBI]\h'-.3'+Head\f(HB, \f[HBI]?Body\f(HB),
+.br
+\h'|\nxu'clause(\|\f[HBI]\h'-.3'?Head\f(HB, \f[HBI]?Body\f(HB, \f[HBI]?Ref\f(HB\|)\f(NR
+.sp -.5
+.hl
+.sp -.9
+.(x
+13-4.  \f(HBclause(\|\f[HBI]\h'-.3'+Head\f(HB, \f[HBI]?Body\f(HB), clause(\|\f[HBI]\h'-.3'?Head\f(HB, \f[HBI]?Body\f(HB, \f[HBI]?Ref\f(HB\|)\f(NR
+.)x
+.lP
+\fHclause(\|\f(HO\h'-.3'Head\fH, \f(HOBody\fH)\f(NR searches the
+clause database for a clause whose 
+head unifies with \f(HOHead\f(NR and whose body unifies with
+\f(HOBody\f(NR.  A unit clause is regarded as having a body consisting of the
+single goal \fHtrue\f(NR.  \f(HOHead\f(NR and \f(HOBody\f(NR are
+unified successively with each 
+head and body asserted for the dynamic predicate
+.tm index('dynamic predicates',\n%).
+associated with \f(HOHead\f(NR
+until a match is found or no more clauses remain.  Backtracking
+continues the search.
+.lP
+\fHclause(\|\f(HO\h'-.3'Head\fH, \f(HOBody\fH, \f(HORef\fH\|)\f(NR
+searches the clause database for a clause 
+whose head unifies with \f(HOHead\f(NR, whose body unifies with
+\f(HOBody\f(NR and whose 
+database reference unifies with \f(HORef\f(NR.
+If \f(HORef\f(NR is instantiated, \f(HOHead\f(NR and \f(HOBody\f(NR
+are unified with the head and 
+body associated with \f(HORef\f(NR.  Otherwise, \f(HOHead\f(NR and
+\f(HOBody\f(NR are unified 
+successively with each head and body asserted for the dynamic predicate
+.tm index('dynamic predicates',\n%).
+associated with \f(HOHead\f(NR until a match is found or no more
+clauses remain. 
+Backtracking continues the search.
+.lP
+\fHclause/[2,3]\f(NR may not applied to compiled or built-in
+predicates (for which 
+Aquarius Prolog does not retain clauses in any form resembling Prolog).
+A call to \fHclause/[2,3]\f(NR with an unknown predicate simply fails.
+.lP
+If both \f(HOHead\f(NR and \f(HORef\f(NR are not instantiated, an
+instantiation fault 
+occurs.  If \f(HOHead\f(NR is instantiated to something other than a legal
+clause head or if \f(HORef\f(NR is instantiated to something other than a
+legal database reference, a type failure occurs.  An attempt to
+apply \fHclause/[2,3]\f(NR to a compiled or built-in predicate is a system
+restriction violation.
+.h2 "13-5." "\f(HBretract(\|\f[HBI]\h'-.3'+Clause\f(HB\|)\f(NR"
+.lP
+\fHretract(\|\f(HO\h'-.3'Clause\fH)\f(NR erases the first clause in
+the clause database that 
+matches \f(HOClause\f(NR.  \fHretract(\|\f(HO\h'-.3'Clause\fH)\f(NR is
+nondeterminate; as backtracking 
+returns to it, successive clauses matching \f(HOClause\f(NR are erased.  If no
+clause matches, \fHretract(\|\f(HO\h'-.3'Clause\fH)\f(NR fails.
+\f(HOClause\f(NR must be instantiated to 
+a term having the form of a dynamic predicate
+.tm index('dynamic predicates',\n%).
+clause.
+A unit clause is regarded as having a body consisting of the single
+goal \fHtrue\f(NR.  For example:
+.lP
+.nf
+\fC| ?- retract((a(_) :- _)), fail.\f(NR
+.fi
+.lP
+erases every clause, including unit clauses, of the dynamic predicate
+\fHa/1\f(NR.
+.lP
+Retracted clauses continue to be seen by goals that search the
+database (nondeterminate \fHclause/[2,3]\f(NR goals, for example) that were
+called before the \fHretract/1\f(NR goal and whose scope of potential
+backtracking includes the retracted clauses.
+.lP
+\fHretract/1\f(NR may not be applied to static
+.tm index('static predicates',\n%).
+or built-in predicates.  A call
+to \fHretract/1\f(NR with an unknown predicate simply fails.
+.lP
+If \f(HOClause\f(NR is not instantiated to a legal clause, a type
+failure occurs. 
+An attempt to apply \fHretract/1\f(NR to a static
+.tm index('static predicates',\n%).
+or built-in predicate is a
+system restriction violation.
+.br     \" by-hand format fix
+.sv 1.5 \" "
+.h2 "13-6." "\f(HBretractall(\|\f[HBI]\h'-.3'+Head\f(HB\|)\f(NR"
+.lP
+\fHretractall(\|\f(HO\h'-.3'Head\fH\|)\f(NR erases every clause in the
+clause database whose head 
+matches \f(HOHead\f(NR.  \f(HOHead\f(NR must be instantiated to a term
+having the form of a 
+call to a dynamic predicate.
+.tm index('dynamic predicates',\n%).
+For example:
+.lP
+.nf
+\fC| ?- retractall(a(_)).\f(NR
+.fi
+.lP
+erases every clause of the dynamic predicate \fHa/1\f(NR.
+.lP
+Retracted clauses
+continue to be seen by goals that search the database (nondeterminate
+\fHclause/[2,3]\f(NR goals, for example) that were called before the
+\fHretractall/1\f(NR 
+goal and whose scope of potential backtracking includes the retracted clauses.
+.lP
+\fHretractall/1\f(NR may not be applied to static
+.tm index('static predicates',\n%).
+or built-in predicates.  A
+call to retractall with an unknown predicate succeeds with no effect.
+.lP
+\fHretractall/1\f(NR is useful for erasing every clause of a dynamic predicate
+.tm index('dynamic predicates',\n%).
+without forgetting that it is dynamic.  \fHabolish/[1,2]\f(NR not only erases
+the clauses but forgets everything about the predicate.  \fHretractall/1\f(NR
+only erases the clauses.
+.lP
+\fHretractall/1\f(NR is determinate; it erases every clause whose head
+matches \f(HOHead\f(NR.  No variables in \f(HOHead\f(NR are
+instantiated in the process. 
+If there is no clause whose head matches \f(HOHead\f(NR,
+\fHretractall/1\f(NR succeeds 
+with no effect.
+.lP
+If \f(HOHead\f(NR is not instantiated to a legal clause head, a type failure
+occurs.  An attempt to apply \fHretractall/1\f(NR to a static
+.tm index('static predicates',\n%).
+or built-in predicate is a system restriction violation.
+.bp \" by-hand format fix
+.h2 "13-7." "\f(HBabolish(\|\f[HBI]\h'-.3'+Predicates\f(HB)\f(NR"
+.lP
+\fHabolish(\|\f(HO\h'-.3'Predicates\fH)\f(NR abolishes the dynamic
+predicates
+.tm index('dynamic predicates',\n%).
+specified by 
+\f(HOPredicates\f(NR.  Not only their clauses but all knowledge of their
+existence is wiped out.  \f(HOPredicates\f(NR may be:
+.ip "\(bu" .2i
+a \f(HOName\fH\|/\f(HOArity\f(NR pair, specifying the dynamic
+predicate whose principal functor name is \f(HOName\f(NR with
+\f(HOArity\f(NR arguments;
+.ip "\(bu" .2i
+a list \fH[\f(HOPredicate1\fH, ..., \f(HOPredicateN\fH\|]\f(NR of
+predicate specifications in
+the above form, specifying all dynamic predicates specified by any
+of \f(HOPredicate1\f(NR through \f(HOPredicateN\f(NR.
+.lP
+Any dynamic predicate
+.tm index('dynamic predicates',\n%).
+may be abolished.  Static predicates
+.tm index('static predicates',\n%).
+may not be abolished; Aquarius Prolog differs from Quintus Prolog in this
+respect.  Built-in predicates may not be abolished.  A call to
+\fHabolish/1\f(NR with an unknown predicate succeeds with no effect.
+.lP
+Abolished predicates continue to be seen by goals that search the
+database (nondeterminate \fHclause/[2,3]\f(NR goals, for example) and that were
+called before the \fHabolish/1\f(NR goal.  For example:
+.lP
+.nf
+\fC| ?- consult(user).
+| :- dynamic a/1.
+| a(1).
+| a(2).
+|
+
+yes
+| ?- a(N), write(N), nl, abolish(a/1), fail.
+1
+2
+
+no
+| ?- a(N).
+[WARNING: a/1 is unknown:
+ call(a(_21))]
+
+no
+| ?-\f(NR
+.fi
+.lP
+If \f(HOPredicates\f(NR is not instantiated or if \f(HOPredicates\f(NR
+is a list of which 
+any element is not instantiated, an instantiation fault occurs.  If
+\f(HOPredicates\f(NR is instantiated to something other than a legal predicate
+specification or list of predicate specifications as described above,
+a type failure occurs.  An attempt to abolish a static
+.tm index('static predicates',\n%).
+or built-in predicate is a system restriction violation.
+.bp \" by-hand format fix
+.h2 "13-8." "\f(HBabolish(\|\f[HBI]\h'-.3'+Name\f(HB, \f[HBI]+Arity\f(HB)\f(NR"
+.lP
+\fHabolish(\|\f(HO\h'-.3'Name\fH, \f(HOArity\fH)\f(NR abolishes the
+dynamic predicate
+.tm index('dynamic predicates',\n%).
+whose principal functor name
+is \f(HOName\f(NR with \f(HOArity\f(NR arguments.  Not only
+its clauses but all knowledge of its existence is wiped out. 
+.lP
+Any dynamic predicate
+.tm index('dynamic predicates',\n%).
+may be abolished.  Static predicates
+.tm index('static predicates',\n%).
+may not be abolished; Aquarius Prolog differs from Quintus Prolog in this
+respect.  Built-in predicates may not be abolished.  A call to
+\fHabolish/2\f(NR with an unknown predicate succeeds with no effect.
+.lP
+Abolished predicates continue to be seen by goals that search the
+database (nondeterminate \fHclause/[2,3]\f(NR goals, for example) and that were
+called before the \fHabolish/2\f(NR goal.
+.lP
+\fHabolish/2\f(NR is a special case of \fHabolish/1\f(NR included for
+compatibility with earlier Prolog implementations.
+.lP
+If either of \f(HOName\f(NR or \f(HOArity\f(NR is not instantiated, an
+instantiation fault 
+occurs.  If \f(HOName\f(NR is instantiated to something other than an
+atom or if 
+\f(HOArity\f(NR is instantiated to something other than a nonnegative
+integer, a 
+type failure occurs.  An attempt to abolish a static
+.tm index('static predicates',\n%).
+or built-in predicate is a system restriction violation.

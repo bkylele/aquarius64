@@ -1,0 +1,35 @@
+head     1.1;
+branch   ;
+access   rhaygood;
+symbols  ;
+locks    ; strict;
+comment  @ * @;
+
+
+1.1
+date     93.02.12.14.19.19;  author tgetzing;  state Exp;
+branches ;
+next     ;
+
+
+desc
+@@
+
+
+
+1.1
+log
+@Initial revision
+@
+text
+@/*
+ * manager/sources/C/allocate.h is part of Aquarius Prolog.
+ *
+ * Copyright (C) 1992 Ralph Clarke Haygood.
+ */
+
+/*
+ * Declare functions defined in allocate.c.
+ */
+location allocate();
+@

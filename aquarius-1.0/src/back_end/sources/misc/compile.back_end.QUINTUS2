@@ -1,0 +1,10 @@
+/*
+ * back_end/sources/misc/compile.back_end.QUINTUS2 is part of Aquarius Prolog.
+ *
+ * Copyright (C) 1992 Ralph Clarke Haygood.
+ */
+
+unix( argv([Back_End,Output]) ),
+compile( Back_End ),
+create( Output ),
+halt.

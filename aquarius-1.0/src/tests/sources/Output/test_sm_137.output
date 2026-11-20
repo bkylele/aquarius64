@@ -1,0 +1,2 @@
+symbolic derivative of ((((((((x/x)/x)/x)/x)/x)/x)/x)/x)/x
+Result: (((((((((1*x-x*1)/x^2*x-x/x*1)/x^2*x-x/x/x*1)/x^2*x-x/x/x/x*1)/x^2*x-x/x/x/x/x*1)/x^2*x-x/x/x/x/x/x*1)/x^2*x-x/x/x/x/x/x/x*1)/x^2*x-x/x/x/x/x/x/x/x*1)/x^2*x-x/x/x/x/x/x/x/x/x*1)/x^2

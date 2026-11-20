@@ -1,0 +1,45 @@
+.so initialize.troff
+.bp
+.in \n($i
+.sz 18
+.sp 1.75
+\f(NBAppendix C.  Prospective Improvements\f(NR
+.sp -.5
+.hl
+.sp -.9
+.(x
+\&
+.)x _
+.(x
+Appendix C.  Prospective Improvements
+.)x
+.eh '%''Appendix C'
+.oh 'Appendix C''%'
+.lP
+Besides corrections of deficiencies and mistakes in version 1.0, we hope
+(though we do not promise) that subsequent versions of Aquarius Prolog will
+include at least some of the following:
+.iP "\(bu" .2i
+A substantially faster compiler.  The present compiler was
+written to generate code that runs fast, not to run fast
+itself.  We suspect that different choices of data
+structures for some purposes, for example, could speed it up
+considerably without reducing the quality of the code it generates.
+.iP "\(bu" .2i
+A compilation scheme that permits separate processing of
+files up to linking.
+.iP "\(bu" .2i
+More efficient garbage collectors using and generational techniques.
+.iP "\(bu" .2i
+Debugging tools.  It would not be difficult to add ``procedure
+box''-style debugging for interpreted code.  More difficult
+but more worthwhile would be a symbolic debugger for
+compiled code.
+.iP "\(bu" .2i
+A module system.  We have already implemented a prototype.
+.iP "\(bu" .2i
+A scheme for calling C from Prolog.  The run-time system
+already incorporates a scheme for internal use that is a
+large start toward this.
+.bp \" by-hand format fix
+\&

@@ -1,0 +1,6 @@
+Nov 9, 1992: Tom Getzinger
+Affected files: *
+Restructured the files, renaming test* to test_sm_0*, tesu* to test_sm_1*,
+bigtest* to test_md_0*, and adding test_bg_* from Peter's Benchmarks.  Also
+added benchmarks from Peter's dissertation which where missing.  I have
+set it up to compare the results with expected output files.

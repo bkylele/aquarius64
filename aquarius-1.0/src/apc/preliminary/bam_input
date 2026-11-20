@@ -1,0 +1,7 @@
+/*
+ * apc/sources/directives/bam_input is part of Aquarius Prolog.
+ *
+ * Copyright (C) 1992 Ralph Clarke Haygood.
+ */
+
+:- bam_input.

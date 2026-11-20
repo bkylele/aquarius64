@@ -1,0 +1,371 @@
+.so initialize.troff
+.bp
+.h1 "19." "Memory Management"
+.tm index('memory management',\n%).
+.lP
+This chapter discusses memory management in
+Aquarius Prolog and how programs can monitor and influence it.  More
+than any other chapter, this one deals
+with the internal workings of Aquarius Prolog.  The features
+it describes are highly specific to Aquarius Prolog; very
+little here corresponds in detail to Quintus
+Prolog or any other implementation besides Aquarius Prolog.  It
+should be possible to use Aquarius Prolog extensively
+without knowledge of this chapter.
+.br    \" by-hand format fix
+.sv -1 \" "
+.h2 "19-1." "Memory Organization"
+.lP
+Aquarius Prolog maintains data in seven sections of memory
+that may change size during program execution.  The sections
+and their contents are as follows:
+.iP "heap" 1.25i
+variables, compound terms
+.iP "trail" 1.25i
+variable binding records, backtrackable destructive assignment records
+.iP "stack" 1.25i
+predicate activation records, backtracking records 
+.iP "firm\ heap" 1.25i
+atom names, asserted clauses, recorded terms
+.iP "system\ heap" 1.25i
+descriptors for atoms, functors, database items etc.
+.iP "atom\ table" 1.25i
+for each atom, a pointer to a descriptor
+.iP "SDA\ queue" 1.25i
+stepped destructive assignment records
+.lP
+Each section has the same general structure:
+.lP
+.so memory_diagram.troff
+.bp    \" by-hand format fix
+\fHsize\f(NR is the total amount of memory allocated for
+the section.  \fHactive_size\f(NR is the amount of
+memory containing live data; this varies continually during
+program execution.  Thus, the amount of memory available for
+additional live data is the difference between \fHsize\f(NR
+and \fHactive_size\f(NR.  If this becomes less than
+\fHmargin\f(NR, an overflow is said to occur.  The section
+is in danger of exceeding its memory allocation.  If
+\fHactive_size\f(NR becomes greater than \fHsize\f(NR, a
+.u hard
+overflow is said to occur.  This is a disaster, because if
+another section lies beyond this one, part of it has been
+overwritten and thus lost, or if not, a reference has been
+made beyond the limit of virtual memory allocated so far
+(known as the break in UNIXese), a fatal mistake (known as a
+segmentation violation).  To forestall disaster,
+Aquarius Prolog monitors the
+growth of each section during program execution.  When a section
+overflows, it is expanded, any sections lying beyond
+it being shifted to make room for this, unless it is the
+heap, trail or firm heap.  These three sections often
+contain large numbers of objects that, though within
+\fHactive_size\f(NR, are no longer accessible to
+computation; these are called garbage.  When the heap, trail
+or firm heap overflows, the manager first attempts to
+reclaim inaccessible objects; this is called garbage
+collection.  Only if garbage collection fails to reclaim
+enough memory is the section expanded.  One twist in this
+scheme deserves mention: when the heap overflows, not only
+the heap but the trail is garbage collected, assuming the
+trail has not been garbage collected since the last time the
+heap was garbage collected; this is because the trail is full
+of references to the heap, and whatever of these are garbage
+when the heap is garbage collected may reduce the efficiency of
+memory reclamation.
+.lP
+All this memory management is automatic, but occasionally
+you may wish to exercise some control over it.
+There are two main ways to do this.  First, you may
+specify at program start-up many of the parameters according
+to which the Aquarius Prolog memory manager
+operates (section 19-2).  Second, you may invoke the heap
+garbage collector explicitly using \fHgarbage_collect/0\f(NR
+(section 19-3).
+.br    \" by-hand format fix
+.sv -1 \" "
+.h2 "19-2." "Memory Management Parameters"
+.lP
+For each section, three parameters are initialized at
+program start-up: \fHinitial_size\f(NR, \fHmargin\f(NR and
+\fHexpansion_factor\f(NR.  \fHinitial_size\f(NR is simply
+the initial value of \fHsize\f(NR, explained above along
+with \fHmargin\f(NR.  \fHexpansion_factor\f(NR
+is multiplied by \fHsize\f(NR to obtain the increment by
+which the section is expanded when this is necessary.  For
+example, if \fHexpansion_factor\f(NR is 0.25, \fHsize\f(NR
+increases by one quarter whenever the section expands.  For
+the heap, trail and firm heap, there is one other parameter:
+\fHgarbage_collection_margin\f(NR.  This is the minimum
+amount of memory that garbage collection must reclaim to
+prevent the section from being expanded when it overflows.
+Finally, all sections are affected by the
+\fHoverflow_check_frequency\f(NR.  This is approximately the
+number of times per second Aquarius Prolog checks to see
+whether any section has overflowed.
+.lP
+\fHoverflow_check_frequency\f(NR is an integral number of
+checks per second, \fHexpansion_factor\f(NR is a
+dimensionless integer or floating point number and
+\fHinitial_size\f(NR, \fHmargin\f(NR and
+\fHgarbage_collection_margin\f(NR are integral numbers of
+32-bit words.  On all platforms supported so far, the
+smallest unit of memory with which Aquarius Prolog
+ordinarily works is the 32-bit word.  In particular, this is
+the space occupied by a variable or atomic term.
+.lP
+By default, Aquarius Prolog uses what are thought to be
+reasonable values for all these parameters, so that usually
+you need not pay any attention to them.\s-2\v'-.4m'*\v'.4m'\s+2
+.(f
+\s-2\v'-.4m'*\v'.4m'\s+2 
+'in +.08i
+Examine \f(HO<installation
+directory>\fH/include/memory.h\f(NR for the default values.
+.in -.08i
+.)f
+But if you wish, you may specify any of them using command
+line arguments.  All memory management arguments have the
+form
+.sp .75
+\fH-aP\f(HO<memory management parameter acronym>\fH=\f(HO<number>\f(NR.
+.sp .75
+This form has been chosen to avoid conflicts with forms that
+are significant to user programs.  Note that no spaces separate
+the equal sign from the other components.  Arguments of this
+form are seen by the Aquarius Prolog memory manager only,
+that is, they are not returned to programs by \fHunix/1\f(NR
+(section 18-1).  Specifically, recognized memory management
+arguments are the following:
+.iP "\fH-aPHIS=\f(HO<number>\f(NR,\ \fH-aPHM=\f(HO<number>\f(NR\ and\ \fH-aPHEF=\f(HO<number>\f(NR" .2i
+specify heap \fHinitial_size\f(NR, \fHmargin\f(NR and
+\fHexpansion_factor\f(NR, respectively.
+.br     \" by-hand format fix
+.sv -.2 \" "
+.iP "\fH-aPTIS=\f(HO<number>\f(NR,\ \fH-aPTM=\f(HO<number>\f(NR\ and\ \fH-aPTEF=\f(HO<number>\f(NR" .2i
+specify trail \fHinitial_size\f(NR, \fHmargin\f(NR and
+\fHexpansion_factor\f(NR, respectively.
+.br     \" by-hand format fix
+.sv -.2 \" "
+.iP "\fH-aPSIS=\f(HO<number>\f(NR,\ \fH-aPSM=\f(HO<number>\f(NR\ and\ \fH-aPSEF=\f(HO<number>\f(NR" .2i
+specify stack \fHinitial_size\f(NR, \fHmargin\f(NR and
+\fHexpansion_factor\f(NR, respectively.
+.br     \" by-hand format fix
+.sv -.2 \" "
+.iP "\fH-aPFHIS=\f(HO<number>\f(NR,\ \fH-aPFHM=\f(HO<number>\f(NR\ and\ \fH-aPFHEF=\f(HO<number>\f(NR" .2i
+specify firm heap \fHinitial_size\f(NR, \fHmargin\f(NR and
+\fHexpansion_factor\f(NR, respectively.
+.br     \" by-hand format fix
+.sv -.2 \" "
+.iP "\fH-aPSHIS=\f(HO<number>\f(NR,\ \fH-aPSHM=\f(HO<number>\f(NR\ and\ \fH-aPSHEF=\f(HO<number>\f(NR" .2i
+specify system heap \fHinitial_size\f(NR, \fHmargin\f(NR and
+\fHexpansion_factor\f(NR, respectively.
+.br     \" by-hand format fix
+.sv -.2 \" "
+.iP "\fH-aPATIS=\f(HO<number>\f(NR,\ \fH-aPATM=\f(HO<number>\f(NR\ and\ \fH-aPATEF=\f(HO<number>\f(NR" .2i
+specify atom table \fHinitial_size\f(NR, \fHmargin\f(NR and
+\fHexpansion_factor\f(NR, respectively.
+.br     \" by-hand format fix
+.sv -.2 \" "
+.iP "\fH-aPSQIS=\f(HO<number>\f(NR,\ \fH-aPSQM=\f(HO<number>\f(NR\ and\ \fH-aPSQEF=\f(HO<number>\f(NR" .2i
+specify SDA queue \fHinitial_size\f(NR, \fHmargin\f(NR and
+\fHexpansion_factor\f(NR, respectively.
+.br     \" by-hand format fix
+.sv -.2 \" "
+.iP "\fH-aPHGCM=\f(HO<number>\f(NR" .2i
+specifies heap \fHgarbage_collection_margin\f(NR.
+.br     \" by-hand format fix
+.sv -.2 \" "
+.iP "\fH-aPTGCM=\f(HO<number>\f(NR" .2i
+specifies trail \fHgarbage_collection_margin\f(NR.
+.br     \" by-hand format fix
+.sv -.2 \" "
+.iP "\fH-aPFHGCM=\f(HO<number>\f(NR" .2i
+specifies firm heap \fHgarbage_collection_margin\f(NR.
+.br     \" by-hand format fix
+.sv -.2 \" "
+.iP "\fH-aPOCF=\f(HO<number>\f(NR" .2i
+specifies \fHoverflow_check_frequency\f(NR.
+.lP
+Command line argument processing is sensitive to prefixes
+such as \fH-aPHIS=\f(NR.  If the string following the equal
+sign is not appropriate, this is reported (as a disaster),
+and execution terminates (with exit code \(mi1).
+.lP
+Several limitations of this arrangement should be noted.
+First, for the firm heap, system heap or atom table, there
+is a minimum \fHinitial_size\f(NR determined by the atoms
+and functors seen during compilation.  Specifying an
+\fHinitial_size\f(NR smaller than this has no effect.
+Thus, what one specifies is a lower bound, that is, the
+\fHinitial_size\f(NR is at least whatever one specifies
+for any of these sections.  Second, on all platforms supported so
+far, the maximum attainable \fHoverflow_check_frequency\f(NR
+is about 100 checks per second.  Specifying a rate larger
+than this is unlikely to have any effect.
+.lP
+In practice, you are likely to be most interested in
+adjusting the heap \fHgarbage_collection_margin\f(NR and
+\fHexpansion_factor\f(NR.  If both are small, the heap
+grows slowly, and garbage collections are fast and frequent.
+This may be undesirable, because the total amount of time
+spent garbage collecting may be greater than it would be if
+the heap were larger, making garbage collections less
+frequent.  This is especially true if the program
+periodically executes a deep failure, since this immediately
+reclaims a large fraction of the heap.  On the other hand,
+when the heap grows large, as it quickly may if either
+\fHgarbage_collection_margin\f(NR or
+\fHexpansion_factor\f(NR is large, each garbage collection
+takes a long time, perhaps several seconds.
+This is unacceptable in interactive applications.  It
+may be unacceptable even in noninteractive applications
+if the heap grows too large in relation to the physical
+memory available, because garbage collection may become
+dominated by paging.\s-2\v'-.4m'*\v'.4m'\s+2
+.(f
+\s-2\v'-.4m'*\v'.4m'\s+2 
+'in +.08i
+Paging can be reduced and garbage collection performance
+generally improved using generational techniques such
+as have become common in Lisp and SmallTalk implementations.
+These may eventually be introduced into Aquarius Prolog.
+.in -.08i
+.)f
+For each program, you must determine by intuition and
+experiment what values of \fHgarbage_collection_margin\f(NR
+and \fHexpansion_factor\f(NR are best.
+.br    \" by-hand format fix
+.sv -1 \" "
+.h2 "19-3." "\f(HBgarbage_collect\f(NR"
+.lP
+\fHgarbage_collect\f(NR invokes the heap garbage collector
+explicitly.  The heap is not expanded even if the number of
+words reclaimed is less than the heap garbage collection
+margin, so \fHgarbage_collect/0\f(NR is effective only
+when a large fraction of the heap is garbage.  Note that if
+the trail has not been garbage collected since the last time
+the heap was garbage collected, \fHgarbage_collect/0\f(NR
+causes the trail as well as the heap to be garbage collected.
+.lP
+\fHgarbage_collect/0\f(NR has no associated error
+conditions.
+.bp \" by-hand format fix
+.h2 "19-4." "\f(HBstatistics(\|\f[HBI]\h'-.3'?Specifier\f(HB, \f[HBI]?Statistics\f(HB)\f(NR"
+.lP
+\fHstatistics/2\f(NR is discussed in this chapter because most of
+the data obtainable using it pertain to memory management.
+It broadly resembles \fHstatistics/2\f(NR of other
+Prolog implementations, but some aspects of it are
+particular to Aquarius Prolog.
+.lP
+\fHstatistics(\|\f(HO\h'-.3'Specifier\fH,
+\f(HOStatistics\fH\|)\f(NR unifies \f(HOStatistics\f(NR with a
+list of execution statistics associated with \f(HOSpecifier\f(NR.  If
+\f(HOSpecifier\f(NR is not instantiated, backtracking instantiates it
+successively to each recognized specifier.  Recognized
+specifiers and statistics associated with them are as
+follows:
+.br      \" by-hand format fix
+.sv -.15 \" "
+.iP "\fHruntime\f(NR" 2i
+\fH[\f(HOTotal\fH, \f(HOIncrement\|\fH]\f(NR
+.sp .3
+\f(HOTotal\fH is UNIX user time in milliseconds consumed by the process so
+far; \f(HOIncrement\fH is UNIX user time in milliseconds consumed since the
+last \fHstatistics/[0,2]\f(NR goal, if any, or by the
+process so far, if none.  Garbage collection time is included.
+.br      \" by-hand format fix
+.sv -.15 \" "
+.iP "\fHmemory\f(NR" 2i
+\fH[\f(HOSize\fH, \fH0\fH]\f(NR
+.sp .3
+\f(HOSize\f(NR is the size in bytes of the UNIX data
+segment.  Ordinarily, this accounts for most of the
+memory used by Aquarius Prolog.
+.br      \" by-hand format fix
+.sv -.15 \" "
+.iP "\fHcore\f(NR" 2i
+\fH[\f(HOSize\fH, \fH0\fH]\f(NR
+.sp .3
+\fHcore\f(NR is a synonym for \fHmemory\f(NR.
+.br      \" by-hand format fix
+.sv -.15 \" "
+.iP "\fHoverflows\f(NR" 2i
+\fH[\f(HOTime\fH]\f(NR
+.sp .3
+\f(HOTime\f(NR is UNIX user time in milliseconds consumed handling memory
+section overflows so far.  Garbage collection time is
+included.
+.br      \" by-hand format fix
+.sv -.15 \" "
+.iP "\fHmemory(\f(HOSection\fH)\f(NR" 2i
+\fH[\f(HOActive\fH, \f(HOFree\fH]\f(NR
+.sp .3
+\f(HOActive\f(NR is \fHactive_size\f(NR in bytes of memory section
+\f(HOSection\f(NR.  \f(HOFree\f(NR is \fHsize\f(NR minus
+\fHactive_size\f(NR in bytes; this is memory that is allocated for
+\f(HOSection\f(NR but not in use at present, including \fHmargin\f(NR.
+.br      \" by-hand format fix
+.sv -.15 \" "
+.iP "\fHgarbage_collections(\f(HOSection\fH)\f(NR" 2i
+\fH[\f(HOCount\fH, \f(HOFreed\fH, \f(HOTime\fH]\f(NR
+.sp .3
+\f(HOCount\f(NR is how many garbage collections of memory
+section \f(HOSection\f(NR have occurred so far, \f(HOFreed\f(NR is
+how many bytes they have reclaimed, and \f(HOTime\f(NR is
+how much UNIX user time in milliseconds they have consumed.
+.br      \" by-hand format fix
+.sv -.15 \" "
+.iP "\fHshifts(\f(HOSection\fH)\f(NR" 2i
+\fH[\f(HOCount\fH, \f(HOTime\fH]\f(NR
+.sp .3
+\f(HOCount\f(NR is how many shifts of memory section
+\f(HOSection\f(NR have occurred so far, and
+\f(HOTime\f(NR is how much UNIX user time in
+milliseconds they have consumed.
+.lP
+\f(HOSection\f(NR should be one of \fHheap\f(NR,
+\fHtrail\f(NR, \fHstack\f(NR, \fHfirm_heap\f(NR,
+\fHsystem_heap\f(NR, \fHatom_table\f(NR or
+\fHsda_queue\f(NR.
+.lP
+If \f(HOSpecifier\f(NR is instantiated to something other
+than a recognized specifier or if \f(HOStatistics\f(NR is
+instantiated to something other than a list, a type failure
+occurs.
+.h2 "19-5." "\f(HBstatistics\f(NR"
+.lP
+\fHstatistics\f(NR displays on the standard output stream an
+execution statistics summary.  For example:
+.lP
+.nf
+\fC| ?- statistics.
+
+memory section     total bytes    active      free   shifts   time spent
+-----------------  ----------- --------- ---------   ------   ----------
+   system space
+      firm heap         174928     23054    151874        0        0.000
+      system heap        32768     10078     22690        0        0.000
+      atom table          8192       898      7294        0        0.000
+   global space
+      heap             2101248       268   2100980        0        0.000
+      trail             135168         0    135168        0        0.000
+      SDA queue           2048         0      2048        0        0.000
+   local space
+      stack             131072        30    131042        0        0.000
+memory (total)        20622264
+
+memory section   garbage collections   bytes freed   time spent
+--------------   -------------------   -----------   ----------
+   firm heap                       0             0        0.000
+   heap                            0             0        0.000
+   trail                           0             0        0.000
+
+0.050 seconds runtime, 0.000 seconds handling overflows
+
+yes
+| ?-\f(NR
+.fi
+.lP
+\fHstatistics/0\f(NR has no associated error conditions.

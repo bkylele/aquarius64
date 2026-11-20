@@ -1,0 +1,31 @@
+Mastermind at your service.
+Colors: black, green, white, blue, red, yellow
+Example format for entering code: [yellow,blue,white,black].
+Do you want to make or to break codes (make/break)?
+Enter code;  I promise not to look.
+My first probe is : [green,blue,green,black]
+Score : 1 black and 0 white.
+
+My next probe is: [green,white,white,white]
+Score: 0 black and 0 white.
+
+My next probe is: [black,black,black,black]
+Score: 0 black and 0 white.
+
+My next probe is: [blue,blue,blue,blue]
+Score: 1 black and 0 white.
+
+My next probe is: [red,blue,red,red]
+Score: 2 black and 0 white.
+
+My next probe is: [red,blue,yellow,yellow]
+Score: 2 black and 2 white.
+
+My next probe is: [yellow,blue,yellow,red]
+Score: 4 black and 0 white.
+
+The code must be: [yellow,blue,yellow,red]
+Do you want another game (yes/no)?
+
+Mastermind was pleased to serve you.
+

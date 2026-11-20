@@ -1,0 +1,157 @@
+.so initialize.troff
+.nr % 0
+\&
+.bp
+.h1 "1." "Introduction"
+.lP
+Aquarius Prolog is a high-performance, multiple-platform Prolog
+implementation developed since 1989 by the Aquarius Project
+at the University of California, Berkeley and the Trojan
+Project at the University of Southern California.  Aquarius
+Prolog includes
+.br     \" by-hand format fix
+.sv -.1 \" "
+.iP "\(bu" .2i
+a state-of-the-art Prolog compiler.
+.tm index('compiler',\n%).
+The compiler
+.tm index('compiler',\n%).
+is built
+around an execution model for Prolog, the Berkeley Abstract
+Machine (BAM),
+.tm index('Berkeley Abstract Machine (BAM)',\n%).
+that retains desirable features of the Warren
+Abstract Machine (WAM),
+.tm index('Warren Abstract Machine (WAM)',\n%).
+a standard execution model for
+Prolog, but allows for significant further optimizations
+and is considerably easier to map onto actual general-purpose
+machines;
+.br     \" by-hand format fix
+.sv -.1 \" "
+.iP "\(bu" .2i
+a back-end
+.tm index('back-end',\n%).
+that maps the BAM
+.tm index('Berkeley Abstract Machine (BAM)',\n%).
+onto various actual
+general-purpose machines;
+.br     \" by-hand format fix
+.sv -.1 \" "
+.iP "\(bu" .2i
+a run-time system
+.tm index('run-time system',\n%).
+offering substantially the same built-in
+predicates and memory management
+.tm index('memory management',\n%).
+as Quintus Prolog,
+.tm index('Quintus Prolog',\n%).
+a leading commercial system, with
+additions such as two kinds of destructive
+assignment;
+.tm index('destructive assignment',\n%).
+.br     \" by-hand format fix
+.sv -.1 \" "
+.iP "\(bu" .2i
+a top-level
+.tm index('top-level',\n%).
+for program development;
+.br     \" by-hand format fix
+.sv -.1 \" "
+.iP "\(bu" .2i
+source code and notes.  It is hoped these will stimulate and
+support experiments and extensions.
+.br     \" by-hand format fix
+.sv -.1 \" "
+.lP
+This user manual characterizes these facilities for Prolog
+programmers, that is, it deals with how to use Aquarius Prolog,
+not how Aquarius Prolog works internally.  To find out
+about the latter, consult the source code and notes and the
+references at the end of this chapter.
+.br       \" by-hand format fix
+.sv -1.35 \" "
+.h2 "1-1." "Overview of the User Manual"
+.lP
+This document is meant primarily as a reference,
+something to consult when you have a question about what
+Aquarius Prolog can or should do.  Throughout, it assumes
+you are acquainted with Prolog.  For an introducation to
+Prolog, try W. F. Clocksin and C. S. Mellish, Programming in
+Prolog, second edition, Springer-Verlag, 1984, hereafter
+occasionally cited as Clocksin & Mellish.
+.lP
+In this document, chapter 2
+explains how to compile and run programs in Aquarius
+Prolog, and chapter 3 explains how to load and interpret programs; first-time
+users should examine these before
+attempting much else.  The rest of the user manual describes
+the syntax of Aquarius Prolog (chapter 4), error behavior
+.tm index('error behavior',\n%).
+(chapter 5),
+built-in predicates and control structures
+(chapters 6-18) and memory
+management
+.tm index('memory management',\n%).
+(chapter 19).  Appendices
+summarize limits
+.tm index('limits',\n%).
+of Aquarius Prolog (appendix A), error data
+(appendix B) and prospective improvements (appendix C).
+.bp \" by-hand format fix
+.h2 "1-2." "Notational Conventions"
+.lP
+The user manual entry for each built-in predicate or control structure
+begins with a goal template such as
+.lP
+\fHnumbervars(\|\f(HO\h'-.3'?Term\fH, \f(HO+FirstVar\fH,
+\f(HO\(miLastVar\fH\|)\f(NR 
+.lP
+\f(HOTerm\f(NR, \f(HOFirstVar\f(NR and \f(HOLastVar\f(NR are
+meta-variables
+.tm index('meta-variables',\n%).
+naming the arguments 
+of a generic \fHnumbervars/3\f(NR goal.  The characters
+preceding them are mode annotations;
+.tm index('mode annotations',\n%).
+their meaning is the same here as in
+Quintus Prolog
+.tm index('Quintus Prolog',\n%).
+documentation:
+.iP "+" .2i
+.tm index('''+'', mode annotation',\n%).
+This argument is an input.  It should be initially
+instantiated, or an error condition occurs.
+.iP "\(mi" .2i
+.tm index('''-'', mode annotation',\n%).
+This argument is an output.  Any value supplied
+for this argument is unified with the actual output value from the
+predicate or control structure, and if this unification fails, the goal fails.
+.iP "?" .2i
+.tm index('''?'', mode annotation',\n%).
+This argument is neither always an input nor always an output.  It
+may be either, and it may be initially instantiated or not,
+depending on the purpose of the goal.
+.h2 "1-3." "References"
+.lP
+See the following for information about the internal workings and history of
+Aquarius Prolog:
+.sp
+Ralph Clarke Haygood and Peter Van Roy, ``Aquarius Prolog: from Compiler
+to System,'' \f(NIin preparation\f(NR.
+.sp
+Bruce K. Holmer, Barton Sano, Michael Carlton, Peter Van
+Roy, Ralph Haygood, Joan M. Pendleton, Tep Dobry, William R.
+Bush and Alvin M. Despain,
+``Fast Prolog with an Extended General Purpose
+Architecture,'' The 17th International Symposium on Computer
+Architecture, IEEE Computer Society Press, 1990, pp. 282-291.
+.sp
+Peter Lodewijk Van Roy, ``Can Logic Programming Execute as
+Fast as Imperative Programming?'' Report No. UCB/CSD
+90/600, Ph.D. dissertation, University of California,
+Berkeley, December 1990.
+.sp
+Peter Van Roy and Alvin M. Despain,
+``High Performance Logic Programming with the Aquarius Prolog Compiler,''
+IEEE Computer, IEEE Computer Society Press, January 1992, pp. 54-68.

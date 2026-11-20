@@ -1,0 +1,3545 @@
+head     1.11;
+branch   ;
+access   tgetzing csu crago obenland parer bao rhaygood;
+symbols  ;
+locks    ; strict;
+comment  @@;
+
+
+1.11
+date     93.04.09.11.31.28;  author tgetzing;  state Exp;
+branches ;
+next     1.10;
+
+1.10
+date     93.03.11.17.29.22;  author tgetzing;  state Exp;
+branches ;
+next     1.9;
+
+1.9
+date     93.03.09.17.32.06;  author tgetzing;  state Exp;
+branches ;
+next     1.8;
+
+1.8
+date     93.03.05.15.23.32;  author tgetzing;  state Exp;
+branches ;
+next     1.7;
+
+1.7
+date     93.03.05.09.10.22;  author tgetzing;  state Exp;
+branches ;
+next     1.6;
+
+1.6
+date     93.03.04.08.12.06;  author tgetzing;  state Exp;
+branches ;
+next     1.5;
+
+1.5
+date     93.02.22.17.37.33;  author parer;  state Exp;
+branches ;
+next     1.4;
+
+1.4
+date     93.02.17.07.49.32;  author parer;  state Exp;
+branches ;
+next     1.3;
+
+1.3
+date     93.02.14.07.23.50;  author tgetzing;  state Exp;
+branches ;
+next     1.2;
+
+1.2
+date     93.02.13.13.36.31;  author tgetzing;  state Exp;
+branches ;
+next     1.1;
+
+1.1
+date     93.02.12.09.00.28;  author tgetzing;  state Exp;
+branches ;
+next     ;
+
+
+desc
+@This file defines the translation of unification instructions from BAM code
+into target assembly code.
+@
+
+
+1.11
+log
+@Added (conditionally) modes to the deref instruction.
+@
+text
+@/*
+ * back_end/sources/Prolog/unification.cpp is part of Aquarius Prolog.
+ *
+ * Copyright (C) 1992-3 Ralph Clarke Haygood, Thomas W. Getzinger.
+ */
+
+#include "config.h"
+#include "cpu.h"
+#include "memory.h"
+#include "registers.h"
+#include "terms.h"
+
+acc_info(state, X, Out, In, Out=[X|In]).
+acc_info(  dcg, X, Out, In, Out=[X|In]).
+
+pred_info( get_denumerable_tag, 2, [dcg]).
+pred_info( get_float_tag,       2, [dcg]).
+pred_info( get_pointer_tag,     2, [dcg]).
+pred_info( remove_pointer_tag,  2, [dcg]).
+
+
+pred_info( b_aea_to_i1_register,      2, [state,dcg]).
+pred_info( b_ea_to_i1_operand,        2, [state,dcg]).
+pred_info( b_ea_to_i1_register,       2, [state,dcg]).
+pred_info( b_immediate_to_i1_operand, 2, [state,dcg]).
+pred_info( i1_operand_to_b_aea,       2, [state,dcg]).
+#if MC68020
+pred_info( i1_data_register_to_b_aea, 2, [state,dcg]).
+#endif
+pred_info( b_register_to_i1_register, 2, [state,dcg]).
+pred_info( i1_operand_to_b_register,  2, [state,dcg]).
+
+pred_info( tag_available,        2, [state]).
+pred_info( fetch_push_term_data, 2, [state]).
+pred_info( store_push_term_data, 2, [state]).
+
+pred_info( pragma,             1, [state,dcg]).
+#if DEREF_WITH_MODE
+pred_info( deref,              3, [state,dcg]).
+#else
+pred_info( deref,              2, [state,dcg]).
+#endif
+pred_info( unify,              5, [state,dcg]).
+pred_info( trail,              1, [state,dcg]).
+pred_info( trail_register,     1, [state,dcg]).
+pred_info( unify_atomic,       3, [state,dcg]).
+pred_info( equal,              5, [state,dcg]).
+pred_info( move,               2, [state,dcg]).
+pred_info( push,               3, [state,dcg]).
+pred_info( adda,               3, [state,dcg]).
+pred_info( pad,                1, [state,dcg]).
+#if BDA
+pred_info( trail_bda,          1, [state,dcg]).
+#endif
+#if SDA
+pred_info( queue_sda,          2, [state,dcg]).
+pred_info( step,               0, [state,dcg]).
+#endif
+#if CONST_TERMS
+pred_info( word,               1, [state,dcg]).
+#endif
+pred_info( unify,              4, [state,dcg]).
+pred_info( general_unify,      2, [state,dcg]).
+pred_info( push_1,             3, [state,dcg]).
+pred_info( scale_displacement, 2, [dcg]).
+
+% pass 1: BAM (.b) to intermediate 1
+% unification instructions
+
+
+#if MC68020
+deref(Source, Destination) -->>
+	b_ea_to_i1_register(Source, SourceRegister),
+	( Destination == Source, !,
+	   WorkRegister = SourceRegister
+	; var(SourceRegister), !,
+	   WorkRegister = SourceRegister
+	; [movl(SourceRegister, WorkRegister),
+	   maybe_allocate_temporary(WorkRegister)]
+	),
+	[movl(WorkRegister, Temporary),
+	 allocate_data_temporary(Temporary),
+	 label(Label1),
+	 andl(POINTER_TAG_MASK, Temporary),
+# if TVAR != 0
+	 cmpb(tvar, Temporary),
+# endif
+	 jne(Label2),
+	 movl([WorkRegister-tvar], Temporary),
+	 cmpl(WorkRegister, Temporary),
+	 jeq(Label2),
+	 movl(Temporary, WorkRegister),
+	 free_data_temporary(Temporary),
+	 jmp(Label1),
+	 label(Label2)],
+	i1_operand_to_b_aea(WorkRegister, Destination),
+	[maybe_free_temporary(WorkRegister)].
+#endif
+
+#if SPARC
+# if DEREF_WITH_MODE
+deref(Source, Destination, Mode) -->>
+	b_ea_to_i1_register(Source, SourceRegister),
+	( Destination == Source, !,
+	   WorkRegister = SourceRegister
+	; var(SourceRegister), !,
+	   WorkRegister = SourceRegister
+	; [mov(SourceRegister, WorkRegister),
+	   maybe_allocate_temporary(WorkRegister)]
+	),
+	[label(Label1)],
+	( Mode == any ->
+#  if TVAR != 0
+	    get_pointer_tag(WorkRegister, Temporary2),
+	    [allocate_temporary(Temporary2),
+	     cmp(Temporary2, tvar),
+	     free_temporary(Temporary2)],
+#  else
+	    get_pointer_tag(WorkRegister, zero),
+#  endif
+	    [bne(Label2),
+	     nop,
+	     ld([WorkRegister-tvar], Temporary),
+	     allocate_temporary(Temporary),
+	     cmp(WorkRegister, Temporary),
+	     bne(Label1),
+	     mov(Temporary, WorkRegister),
+	     free_temporary(Temporary),
+	     label(Label2)]
+	; Mode == var ->
+	    [ld([WorkRegister-tvar], Temporary),
+	     allocate_temporary(Temporary),
+	     cmp(WorkRegister, Temporary),
+	     bne(Label1),
+	     mov(Temporary, WorkRegister),
+	     free_temporary(Temporary)]
+	; % Mode == nonvar ->
+#  if TVAR != 0
+	    get_pointer_tag(WorkRegister, Temporary2),
+	    [allocate_temporary(Temporary2),
+	     cmp(Temporary2, tvar),
+	     free_temporary(Temporary2)],
+#  else
+	    get_pointer_tag(WorkRegister, zero),
+#  endif
+	    [bne(Label2),
+	     nop,
+	     ld([WorkRegister-tvar], WorkRegister),
+	     label(Label3)],
+#  if TVAR != 0
+	    get_pointer_tag(WorkRegister, Temporary3),
+	    [allocate_temporary(Temporary3),
+	     cmp(Temporary3, tvar),
+	     free_temporary(Temporary3)],
+#  else
+	    get_pointer_tag(WorkRegister, zero),
+#  endif
+	    ['beq,a'(Label3),
+	     ld([WorkRegister-tvar], WorkRegister),
+	     label(Label2)]
+	),
+	i1_operand_to_b_aea(WorkRegister, Destination),
+	[maybe_free_temporary(WorkRegister)].
+# else
+deref(Source, Destination) -->>
+	b_ea_to_i1_register(Source, SourceRegister),
+	( Destination == Source, !,
+	   WorkRegister = SourceRegister
+	; var(SourceRegister), !,
+	   WorkRegister = SourceRegister
+	; [mov(SourceRegister, WorkRegister),
+	   maybe_allocate_temporary(WorkRegister)]
+	),
+	[label(Label1)],
+#  if TVAR != 0
+	get_pointer_tag(WorkRegister, Temporary2),
+	[allocate_temporary(Temporary2),
+	 cmp(Temporary2, tvar),
+	 free_temporary(Temporary2)],
+#  else
+	get_pointer_tag(WorkRegister, zero),
+#  endif
+	[bne(Label2),
+	 nop,
+	 ld([WorkRegister-tvar], Temporary),
+	 allocate_temporary(Temporary),
+	 cmp(WorkRegister, Temporary),
+	 bne(Label1),
+	 mov(Temporary, WorkRegister),
+	 free_temporary(Temporary),
+	 label(Label2)],
+	i1_operand_to_b_aea(WorkRegister, Destination),
+	[maybe_free_temporary(WorkRegister)].
+# endif
+#endif
+
+#if MIPS
+deref(Source, Destination) -->>
+	b_ea_to_i1_register(Source, SourceRegister),
+	( Destination == Source, !,
+	   WorkRegister = SourceRegister
+	; var(SourceRegister), !,
+	   WorkRegister = SourceRegister
+	; [move(WorkRegister, SourceRegister),
+	   maybe_allocate_temporary(WorkRegister)]
+	),
+	[label(Label1)],
+	get_pointer_tag(WorkRegister, Temporary),
+	[allocate_temporary(Temporary),
+	 bne(Temporary, tag(tvar), Label2),
+	 lw(Temporary, WorkRegister-tvar),
+	 noreorder,
+	 bne(Temporary, WorkRegister, Label1),
+	 move(WorkRegister, Temporary),
+	 free_temporary(Temporary),
+	 reorder,
+	 label(Label2)],
+	i1_operand_to_b_aea(WorkRegister, Destination),
+	[maybe_free_temporary(WorkRegister)].
+#endif
+
+#if PARISC
+deref(Source, Destination) -->>
+	b_ea_to_i1_register(Source, SourceRegister),
+	( Destination == Source, !,
+	   WorkRegister = SourceRegister
+	; var(SourceRegister), !,
+	   WorkRegister = SourceRegister
+	; [copy(SourceRegister, WorkRegister),
+	   maybe_allocate_temporary(WorkRegister)]
+	),
+	[copy(WorkRegister, Temporary),
+	 allocate_temporary(Temporary),
+	 label(Label1),
+# if TVAR != 0
+	 extru(Temporary, 31, BITS_PER_POINTER_TAG, Temporary),
+	 'comib,<>'(tvar, Temporary, Label2),
+	 nop,
+# else
+	 'extru,='(Temporary, 31, BITS_PER_POINTER_TAG, Temporary),
+	 b(Label2),
+# endif
+	 ldw([WorkRegister-tvar], Temporary),
+	 'comb,='(WorkRegister, Temporary, Label2),
+	 copy(Temporary, WorkRegister),
+	 free_temporary(Temporary),
+	 b(Label1),
+	 nop,
+	 label(Label2)],
+	i1_operand_to_b_aea(WorkRegister, Destination),
+	[maybe_free_temporary(WorkRegister)].
+#endif
+
+
+#if MC68020
+equal(Source1, Source2, Address, Insts1, Insts2) -->>
+# if BAM_MODS
+	optimize_equal(Insts1, Address, EqualAddress, Insts2),
+# else
+	Insts2 = Insts1,
+# endif
+	b_ea_to_i1_operand(Source1, Source1Operand),
+	b_ea_to_i1_operand(Source2, Source2Operand),
+	( i1_immediate(Source1Operand) ->
+	    ( i1_immediate(Source2Operand) ->
+		[movl(Source2Operand, Source2Register),
+		 allocate_temporary(Source2Register),
+		 cmpl(Source1Operand, Source2Register),
+		 free_temporary(Source2Register)]
+	    ;
+		[cmpl(Source1Operand, Source2Operand)]
+	    )
+	;
+	    [cmpl(Source2Operand, Source1Operand)]
+	),
+	[maybe_free_temporary(Source1Operand),
+	 maybe_free_temporary(Source2Operand)],
+# if BAM_MODS
+	( nonvar(EqualAddress), !,
+	  [jeq(EqualAddress)]
+	; [jne(Address)]
+	).
+# else
+	[jne(Address)].
+# endif
+#endif
+
+#if SPARC
+equal(Source1, Source2, Address, Insts1, Insts2) -->>
+# if BAM_MODS
+	optimize_equal(Insts1, Address, EqualAddress, Insts2),
+# else
+	Insts2 = Insts1,
+# endif
+	b_ea_to_i1_operand(Source1, Source1Operand),
+	b_ea_to_i1_operand(Source2, Source2Operand),
+	( i1_immediate(Source1Operand) ->
+	    ( i1_immediate(Source2Operand) ->
+		[mov(Source2Operand, Source2Register),
+		 allocate_temporary(Source2Register),
+		 cmp(Source2Register, Source1Operand),
+		 free_temporary(Source2Register)]
+	    ;
+		[cmp(Source2Operand, Source1Operand)]
+	    )
+	;
+	    [cmp(Source1Operand, Source2Operand)]
+	),
+	[maybe_free_temporary(Source1Operand),
+	 maybe_free_temporary(Source2Operand)],
+# if BAM_MODS
+	( nonvar(EqualAddress), !,
+	  [beq(EqualAddress)]
+	; [bne(Address)]
+	),
+	[nop].
+# else
+	[bne(Address),nop].
+# endif
+#endif
+
+#if MIPS
+equal(Source1, Source2, Address, Insts1, Insts2) -->>
+# if BAM_MODS
+	optimize_equal(Insts1, Address, EqualAddress, Insts2),
+# else
+	Insts2 = Insts1,
+# endif
+	b_ea_to_i1_operand(Source1, Source1Operand),
+	b_ea_to_i1_operand(Source2, Source2Operand),
+	( i1_immediate(Source1Operand) ->
+	    ( i1_immediate(Source2Operand) ->
+		[li(Source2Register, Source2Operand),
+		 allocate_temporary(Source2Register)],
+# if BAM_MODS
+		( nonvar(EqualAddress), !,
+		  [beq(Source2Register, Source1Operand, EqualAddress)]
+		; [bne(Source2Register, Source1Operand, Address)]
+		),
+# else
+		[bne(Source2Register, Source1Operand, Address)],
+# endif
+		[free_temporary(Source2Register)]
+	    ; % \+ i1_immediate(Source2Operand) ->
+# if BAM_MODS
+		( nonvar(EqualAddress), !,
+		  [beq(Source2Operand, Source1Operand, EqualAddress)]
+		; [bne(Source2Operand, Source1Operand, Address)]
+		)
+# else
+		[bne(Source2Operand, Source1Operand, Address)]
+# endif
+	    )
+	; % \+ i1_immediate(Source1Operand) ->
+# if BAM_MODS
+	    ( nonvar(EqualAddress), !,
+	      [beq(Source1Operand, Source2Operand, EqualAddress)]
+	    ; [bne(Source1Operand, Source2Operand, Address)]
+	    )
+# else
+	    [bne(Source1Operand, Source2Operand, Address)]
+# endif
+	),
+	[maybe_free_temporary(Source1Operand),
+	 maybe_free_temporary(Source2Operand)].
+#endif
+
+#if PARISC
+This is OLD BAM style.  It needs to look like the above
+equal(Source1, Source2, Address) -->>
+	b_immediate_to_i1_immediate(Source2, Source2Immediate), !,
+	b_aea_to_i1_register(Source1, Source1Register),
+	['comib,<>'(Source2Immediate, Source1Register, Address),
+	 maybe_free_temporary(Source1Register),
+	 nop].
+equal(Source1, Source2, Address) -->>
+	b_aea_to_i1_register(Source1, Source1Register),
+	b_aea_to_i1_register(Source2, Source2Register),
+	['comb,<>'(Source1Register, Source2Register, Address),
+	 maybe_free_temporary(Source2Register),
+	 maybe_free_temporary(Source1Register),
+	 nop].
+#endif
+
+#if BAM_MODS
+optimize_equal([jump(EqualLabel),label(Label)|Insts], Label, EqualLabel,
+	                        [label(Label)|Insts]) :- !.
+optimize_equal([fail,label(Label)|Insts], Label, fail,
+	            [label(Label)|Insts]) :- !.
+optimize_equal(Insts, _, _, Insts).
+#endif
+
+
+unify(Source1, Source2, Mode1, Mode2, fail) -->>
+	b_aea_to_i1_register(Source1, Source1Register),
+	b_aea_to_i1_register(Source2, Source2Register),
+	( Mode1 == nonvar, !,
+	  ( Mode2 == nonvar, !,
+	    unify(nonvar, nonvar, Source1Register, Source2Register)
+	  ; Mode2 == var, !,
+	    unify(nonvar, var, Source1Register, Source2Register)
+	  ; % Mode2 == any,
+	    unify(nonvar, any, Source1Register, Source2Register)
+	  )
+	; Mode1 == var, !,
+	  ( Mode2 == nonvar, !,
+	    unify(nonvar, var, Source2Register, Source1Register)
+	  ; Mode2 == var, !,
+	    unify(var, var, Source1Register, Source2Register)
+	  ; % Mode2 == any,
+	    unify(var, any, Source1Register, Source2Register)
+	  )
+	; % Mode1 == any,
+	  ( Mode2 == nonvar, !,
+	    unify(nonvar, any, Source2Register, Source1Register)
+	  ; Mode2 == var, !,
+	    unify(var, any, Source2Register, Source1Register)
+	  ; % Mode2 == any,
+	    unify(any, any, Source1Register, Source2Register)
+	  )
+	),
+	[maybe_free_temporary(Source2Register),
+	 maybe_free_temporary(Source1Register)].
+
+#if MC68020
+unify(nonvar, nonvar, Source1Register, Source2Register) -->> !,
+	general_unify(Source1Register, Source2Register).
+unify(nonvar, var, Source1Register, Source2Register) -->> !,
+	[movl(Source1Register, [Source2Register-tvar])],
+	trail_register(Source2Register),
+	[movl(Source1Register, Source2Register)]. % TG 1/12/93
+unify(nonvar, any, Source1Register, Source2Register) -->> !,
+	get_pointer_tag(Source2Register, Temporary),
+	[allocate_data_temporary(Temporary),
+# if TVAR != 0
+	 cmpb(tvar, Temporary),
+# endif
+	 free_data_temporary(Temporary),
+	 jne(Label1)],
+	unify(nonvar, var, Source1Register, Source2Register),
+	[jmp(Label2),
+	 label(Label1)],
+	unify(nonvar, nonvar, Source1Register, Source2Register),
+	[label(Label2)].
+unify(var, var, Source1Register, Source2Register) -->> !,
+	[cmpl(Source2Register, Source1Register),
+	 jpl(Label1),
+	 movl(Source1Register, [Source2Register-tvar])],
+	trail_register(Source2Register),
+	[jmp(Label2),
+	 label(Label1),
+	 movl(Source2Register, [Source1Register-tvar])],
+	trail_register(Source1Register),
+	[label(Label2)].
+unify(var, any, Source1Register, Source2Register) -->> !,
+	get_pointer_tag(Source2Register, Temporary),
+	[allocate_data_temporary(Temporary),
+# if TVAR != 0
+	 cmpb(tvar, Temporary),
+# endif
+	 free_data_temporary(Temporary),
+	 jne(Label1)],
+	unify(var, var, Source1Register, Source2Register),
+	[jmp(Label2),
+	 label(Label1)],
+	unify(nonvar, var, Source2Register, Source1Register),
+	[label(Label2)].
+unify(any, any, Source1Register, Source2Register) -->>
+	get_pointer_tag(Source2Register, Temporary),
+	[allocate_data_temporary(Temporary),
+# if TVAR != 0
+	 cmpb(tvar, Temporary),
+# endif
+	 free_data_temporary(Temporary),
+	 jne(Label1)],
+	unify(var, any, Source2Register, Source1Register),
+	[jmp(Label2),
+	 label(Label1)],
+	unify(nonvar, any, Source2Register, Source1Register),
+	[label(Label2)].
+#endif
+
+#if SPARC
+unify(nonvar, nonvar, Source1Register, Source2Register) -->> !,
+	general_unify(Source1Register, Source2Register).
+unify(nonvar, var, Source1Register, Source2Register) -->> !,
+	[st(Source1Register, [Source2Register-tvar])],
+	trail_register(Source2Register),
+	[mov(Source1Register, Source2Register)]. % TG 1/12/93
+unify(nonvar, any, Source1Register, Source2Register) -->> !,
+# if TVAR != 0
+	get_pointer_tag(Source2Register, Temporary),
+	[allocate_temporary(Temporary),
+	 cmp(Temporary, tvar),
+	 free_temporary(Temporary)],
+# else
+	get_pointer_tag(Source2Register, zero),
+# endif
+	[bne(Label1),
+	 nop],
+	unify(nonvar, var, Source1Register, Source2Register),
+	[ba(Label2),nop,
+	 label(Label1)],
+	unify(nonvar, nonvar, Source1Register, Source2Register),
+	[label(Label2)].
+unify(var, var, Source1Register, Source2Register) -->> !,
+	[cmp(Source1Register, Source2Register),
+	 bgeu(Label1),
+	 nop,
+	 st(Source1Register, [Source2Register-tvar])],
+	trail_register(Source2Register),
+	[ba(Label2),nop,
+	 label(Label1),
+	 st(Source2Register, [Source1Register-tvar])],
+	trail_register(Source1Register),
+	[label(Label2)].
+unify(var, any, Source1Register, Source2Register) -->> !,
+# if TVAR != 0
+	get_pointer_tag(Source2Register, Temporary),
+	[allocate_temporary(Temporary),
+	 cmp(Temporary, tvar),
+	 free_temporary(Temporary)],
+# else
+	get_pointer_tag(Source2Register, zero),
+# endif
+	[bne(Label1),
+	 nop],
+	unify(var, var, Source1Register, Source2Register),
+	[ba(Label2),nop,
+	 label(Label1)],
+	unify(nonvar, var, Source2Register, Source1Register),
+	[label(Label2)].
+unify(any, any, Source1Register, Source2Register) -->>
+# if TVAR != 0
+	get_pointer_tag(Source2Register, Temporary),
+	[allocate_temporary(Temporary),
+	 cmp(Temporary, tvar),
+	 free_temporary(Temporary)],
+# else
+	get_pointer_tag(Source2Register, zero),
+# endif
+	[bne(Label1),
+	 nop],
+	unify(var, any, Source2Register, Source1Register),
+	[ba(Label2),nop,
+	 label(Label1)],
+	unify(nonvar, any, Source2Register, Source1Register),
+	[label(Label2)].
+#endif
+
+#if MIPS
+unify(nonvar, nonvar, Source1Register, Source2Register) -->> !,
+	general_unify(Source1Register, Source2Register).
+unify(nonvar, var, Source1Register, Source2Register) -->> !,
+	[sw(Source1Register, Source2Register-tvar)],
+	trail_register(Source2Register),
+	[move(Source2Register, Source1Register)]. % TG 1/12/93
+unify(nonvar, any, Source1Register, Source2Register) -->> !,
+	get_pointer_tag(Source2Register, Temporary),
+	[allocate_temporary(Temporary),
+	 bne(Temporary, tag(tvar), Label1),
+	 free_temporary(Temporary)],
+	unify(nonvar, var, Source1Register, Source2Register),
+	[j(Label2),
+	 label(Label1)],
+	unify(nonvar, nonvar, Source1Register, Source2Register),
+	[label(Label2)].
+unify(var, var, Source1Register, Source2Register) -->> !,
+	[bgeu(Source1Register, Source2Register, Label1),
+	 sw(Source1Register, Source2Register-tvar)],
+	trail_register(Source2Register),
+	[j(Label2),
+	 label(Label1),
+	 sw(Source2Register, Source1Register-tvar)],
+	trail_register(Source1Register),
+	[label(Label2)].
+unify(var, any, Source1Register, Source2Register) -->> !,
+	get_pointer_tag(Source2Register, Temporary),
+	[allocate_temporary(Temporary),
+	 bne(Temporary, tag(tvar), Label1),
+	 free_temporary(Temporary)],
+	unify(var, var, Source1Register, Source2Register),
+	[j(Label2),
+	 label(Label1)],
+	unify(nonvar, var, Source2Register, Source1Register),
+	[label(Label2)].
+unify(any, any, Source1Register, Source2Register) -->>
+	get_pointer_tag(Source2Register, Temporary),
+	[allocate_temporary(Temporary),
+	 bne(Temporary, tag(tvar), Label1),
+	 free_temporary(Temporary)],
+	unify(var, any, Source2Register, Source1Register),
+	[j(Label2),
+	 label(Label1)],
+	unify(nonvar, any, Source2Register, Source1Register),
+	[label(Label2)].
+#endif
+
+#if PARISC
+unify(nonvar, nonvar, Source1Register, Source2Register) -->> !,
+	general_unify(Source1Register, Source2Register).
+unify(nonvar, var, Source1Register, Source2Register) -->> !,
+	[stw(Source1Register, [Source2Register-tvar])],
+	trail_register(Source2Register),
+	[copy(Source1Register, Source2Register)]. % TG 1/12/93
+unify(nonvar, any, Source1Register, Source2Register) -->> !,
+	get_pointer_tag(Source2Register, Temporary),
+	[allocate_temporary(Temporary),
+	 'comib,<>'(tvar, Temporary, Label1),
+	 free_temporary(Temporary),
+	 nop],
+	unify(nonvar, var, Source1Register, Source2Register),
+	[b(Label2),
+	 nop,
+	 label(Label1)],
+	unify(nonvar, nonvar, Source1Register, Source2Register),
+	[label(Label2)].
+unify(var, var, Source1Register, Source2Register) -->> !,
+	['comb,>>'(Source1Register, Source2Register, Label1),
+	 nop,
+	 stw(Source1Register, [Source2Register-tvar])],
+	trail_register(Source2Register),
+	[b(Label2),
+	 nop,
+	 label(Label1),
+	 stw(Source2Register, [Source1Register-tvar])],
+	trail_register(Source1Register),
+	[label(Label2)].
+unify(var, any, Source1Register, Source2Register) -->> !,
+	get_pointer_tag(Source2Register, Temporary),
+	[allocate_temporary(Temporary),
+	 'comib,<>'(tvar, Temporary, Label1),
+	 free_temporary(Temporary),
+	 nop],
+	unify(var, var, Source1Register, Source2Register),
+	[b(Label2),
+	 nop,
+	 label(Label1)],
+	unify(nonvar, var, Source2Register, Source1Register),
+	[label(Label2)].
+unify(any, any, Source1Register, Source2Register) -->>
+	get_pointer_tag(Source2Register, Temporary),
+	[allocate_temporary(Temporary),
+	 'comib,<>'(tvar, Temporary, Label1),
+	 free_temporary(Temporary),
+	 nop],
+	unify(var, any, Source2Register, Source1Register),
+	[b(Label2),
+	 nop,
+	 label(Label1)],
+	unify(nonvar, any, Source2Register, Source1Register),
+	[label(Label2)].
+#endif
+
+#if MC68020
+general_unify(dt(0), at(0)) -->> !,
+	[lea(Label, tcp),
+	 jmp(general_unify),
+	 label(Label)].
+general_unify(dt(0), Source2Register) -->> !,
+	[movl(Source2Register, at(0)),
+	 allocate_address_temporary(at(0)),
+	 lea(Label, tcp),
+	 jmp(general_unify),
+	 free_address_temporary(at(0)),
+	 label(Label)].
+general_unify(Source1Register, at(0)) -->> !,
+	[movl(Source1Register, dt(0)),
+	 allocate_data_temporary(dt(0)),
+	 lea(Label, tcp),
+	 jmp(general_unify),
+	 free_data_temporary(dt(0)),
+	 label(Label)].
+general_unify(Source1Register, Source2Register) -->>
+	[movl(Source1Register, dt(0)),
+	 allocate_data_temporary(dt(0)),
+	 movl(Source2Register, at(0)),
+	 allocate_address_temporary(at(0)),
+	 lea(Label, tcp),
+	 jmp(general_unify),
+	 free_address_temporary(at(0)),
+	 free_data_temporary(dt(0)),
+	 label(Label)].
+#endif
+
+#if SPARC
+general_unify(t(0), t(1)) -->> !,
+	[sethi(hi(general_unify), tcp),
+	 jmpl(tcp+lo(general_unify), tcp),
+	 nop].
+general_unify(t(0), Source2Register) -->> !,
+	[mov(Source2Register, t(1)),
+	 allocate_temporary(t(1)),
+         sethi(hi(general_unify), tcp),
+         jmpl(tcp+lo(general_unify), tcp),
+         nop,
+	 free_temporary(t(1))].
+general_unify(Source1Register, t(1)) -->> !,
+	[mov(Source1Register, t(0)),
+	 allocate_temporary(t(0)),
+         sethi(hi(general_unify), tcp),
+         jmpl(tcp+lo(general_unify), tcp),
+         nop,
+	 free_temporary(t(0))].
+general_unify(Source1Register, Source2Register) -->>
+	[mov(Source1Register, t(0)),
+	 allocate_temporary(t(0)),
+	 mov(Source2Register, t(1)),
+	 allocate_temporary(t(1)),
+         sethi(hi(general_unify), tcp),
+         jmpl(tcp+lo(general_unify), tcp),
+         nop,
+	 free_temporary(t(1)),
+	 free_temporary(t(0))].
+#endif
+
+#if MIPS
+general_unify(t(0), t(1)) -->> !,
+	[la(tcp, Label),
+	 j(general_unify),
+	 label(Label)].
+general_unify(t(0), Source2Register) -->> !,
+	[move(t(1), Source2Register),
+	 allocate_temporary(t(1)),
+	 la(tcp, Label),
+	 j(general_unify),
+	 free_temporary(t(1)),
+	 label(Label)].
+general_unify(Source1Register, t(1)) -->> !,
+	[move(t(0), Source1Register),
+	 allocate_temporary(t(0)),
+	 la(tcp, Label),
+	 j(general_unify),
+	 free_temporary(t(0)),
+	 label(Label)].
+general_unify(Source1Register, Source2Register) -->>
+	[move(t(0), Source1Register),
+	 allocate_temporary(t(0)),
+	 move(t(1), Source2Register),
+	 allocate_temporary(t(1)),
+	 la(tcp, Label),
+	 j(general_unify),
+	 free_temporary(t(1)),
+	 free_temporary(t(0)),
+	 label(Label)].
+#endif
+
+#if PARISC
+general_unify(t(0), t(1)) -->> !,
+	[bl(general_unify, tcp),
+	 nop].
+general_unify(t(0), Source2Register) -->> !,
+	[bl(general_unify, tcp),
+	 copy(Source2Register, t(1)),
+	 allocate_temporary(t(1)),
+	 free_temporary(t(1))].
+general_unify(Source1Register, t(1)) -->> !,
+	[bl(general_unify, tcp),
+	 copy(Source1Register, t(0)),
+	 allocate_temporary(t(0)),
+	 free_temporary(t(0))].
+general_unify(Source1Register, Source2Register) -->>
+	[copy(Source1Register, t(0)),
+	 allocate_temporary(t(0)),
+	 bl(general_unify, tcp),
+	 copy(Source2Register, t(1)),
+	 allocate_temporary(t(1)),
+	 free_temporary(t(1)),
+	 free_temporary(t(0))].
+#endif
+
+
+trail(Source) -->>
+	b_aea_to_i1_register(Source, SourceRegister),
+	trail_register(SourceRegister),
+	[maybe_free_temporary(SourceRegister)].
+
+#if MC68020
+trail_register(SourceRegister) -->>
+	[cmpl(hb, SourceRegister),
+	 jpl(Label),
+# if BDA
+	 movl(SourceRegister, [post_increment(tr)]),
+# endif
+	 movl(SourceRegister, [post_increment(tr)]),
+	 label(Label)].
+#endif
+
+#if SPARC
+trail_register(SourceRegister) -->>
+	[cmp(SourceRegister, hb),
+	 bgeu(Label),
+	 nop,
+# if BDA
+	 add(tr, word(2), tr),
+	 st(SourceRegister, [tr-word(2)]),
+# else
+	 add(tr, word(1), tr),
+# endif
+	 st(SourceRegister, [tr-word(1)]),
+	 label(Label)].
+#endif
+
+#if MIPS
+trail_register(SourceRegister) -->>
+	[bgeu(SourceRegister, hb, Label),
+	 sw(SourceRegister, tr+word(0)),
+# if BDA
+	 sw(SourceRegister, tr+word(1)),
+	 addu(tr, word(2)),
+# else
+	 addu(tr, word(1)),
+# endif
+	 label(Label)].
+#endif
+
+#if PARISC
+trail_register(SourceRegister) -->>
+	['comb,>>'(hb, SourceRegister, Label),
+	 nop,
+# if BDA
+	 stwm(SourceRegister, [tr+word(1)]),
+# endif
+	 stwm(SourceRegister, [tr+word(1)]),
+	 label(Label)].
+#endif
+
+
+#if MC68020
+unify_atomic(Source1, Source2, Address) -->>
+	b_ea_to_i1_operand(Source2, Source2Operand),
+	b_aea_to_i1_register(Source1, Source1Register),
+	get_pointer_tag(Source1Register, Temporary),
+	[allocate_data_temporary(Temporary),
+# if TVAR != 0
+	 cmpb(tvar, Temporary),
+# endif
+	 free_data_temporary(Temporary),
+	 jne(Label1),
+	 movl(Source2Operand, [Source1Register-tvar]),
+	 jmp(Label2),
+	 label(Label1),
+	 cmpl(Source2Operand, Source1Register),
+	 maybe_free_temporary(Source2Operand),
+	 maybe_free_temporary(Source1Register),
+	 jne(Address),
+	 label(Label2)].
+#endif
+
+#if SPARC
+unify_atomic(Source1, Source2, Address) -->>
+	b_ea_to_i1_register(Source2, Temporary2),
+	b_aea_to_i1_register(Source1, Source1Register),
+# if TVAR != 0
+	get_pointer_tag(Source1Register, Temporary),
+	[allocate_temporary(Temporary),
+	 cmp(Temporary, tvar),
+	 free_temporary(Temporary)],
+# else
+	get_pointer_tag(Source1Register, zero),
+# endif
+	['beq,a'(Label),
+	 st(Temporary2, [Source1Register-tvar]),
+	 cmp(Source1Register, Temporary2),
+	 maybe_free_temporary(Source1Register),
+	 maybe_free_temporary(Temporary2),
+	 bne(Address),
+	 nop,
+	 label(Label)].
+#endif
+
+#if MIPS
+unify_atomic(Source1, Source2, Address) -->>
+	b_ea_to_i1_register(Source2, Source2Register),
+	b_aea_to_i1_register(Source1, Source1Register),
+	get_pointer_tag(Source1Register, Temporary),
+	[allocate_temporary(Temporary),
+	 bne(Temporary, tag(tvar), Label1),
+	 sw(Source2Register, Source1Register-tvar),
+	 free_temporary(Temporary),
+	 j(Label2),
+	 label(Label1),
+	 bne(Source1Register, Source2Register, Address),
+	 maybe_free_temporary(Source2Register),
+	 maybe_free_temporary(Source1Register),
+	 label(Label2)].
+#endif
+
+#if PARISC
+unify_atomic(Source1, Source2, Address) -->>
+	b_ea_to_i1_register(Source2, Source2Operand),
+	b_aea_to_i1_register(Source1, Source1Register),
+	get_pointer_tag(Source1Register, Temporary),
+	[allocate_temporary(Temporary),
+	 'comib,<>'(tvar, Temporary, Label1),
+	 nop,
+	 set(Source2Operand, Temporary),
+	 b(Label2),
+	 stw(Temporary, [Source1Register-tvar]),
+	 free_temporary(Temporary),
+	 label(Label1),
+	 'comib,<>'(Source2Operand, Source1Register, Address),
+	 maybe_free_temporary(Source2Operand),
+	 maybe_free_temporary(Source1Register),
+	 nop,
+	 label(Label2)].
+#endif
+
+
+#if MC68020
+move(Tag^(Source+Offset), Destination) -->>
+	pointer_tag(Tag), !,
+	b_aea_to_i1_register(Source, SourceRegister),
+	( tag_available(Source, OldTag), !,
+	  [movl(SourceRegister, DestinationRegister),
+	   maybe_free_temporary(SourceRegister),
+	   maybe_allocate_temporary(DestinationRegister),
+	   addl(Tag+word(Offset)-OldTag, DestinationRegister)]
+	; remove_pointer_tag(SourceRegister, DestinationRegister),
+	  [maybe_free_temporary(SourceRegister),
+	   maybe_allocate_temporary(DestinationRegister),
+	   addl(Tag+word(Offset), DestinationRegister)]
+	),
+	i1_operand_to_b_aea(DestinationRegister, Destination),
+	[maybe_free_temporary(DestinationRegister)].
+move(Tag^Source, Destination) -->>
+	pointer_tag(Tag), !,
+	b_aea_to_i1_register(Source, SourceRegister),
+	( tag_available(Source, OldTag), !,
+	  [movl(SourceRegister, DestinationRegister),
+	   maybe_free_temporary(SourceRegister),
+	   maybe_allocate_temporary(DestinationRegister),
+	   addl(Tag-OldTag, DestinationRegister)]
+	; remove_pointer_tag(SourceRegister, DestinationRegister),
+	  [maybe_free_temporary(SourceRegister),
+	   maybe_allocate_temporary(DestinationRegister),
+	   addl(Tag, DestinationRegister)]
+	),
+	i1_operand_to_b_aea(DestinationRegister, Destination),
+	[maybe_free_temporary(DestinationRegister)].
+move(Source, Destination) -->>
+	b_ea_to_i1_operand(Source, SourceOperand), !,
+	i1_operand_to_b_aea(SourceOperand, Destination),
+	[maybe_free_temporary(SourceOperand)].
+#endif
+
+#if SPARC
+move(Tag^(r(h)+Offset), Destination) -->>
+	pointer_tag(Tag), !,
+	( fetch_push_term_data(HOffset, Size), Size > 0, !,
+	  [add(h, Tag+word(Offset)+word(HOffset), DestinationRegister)]
+	; [add(h, Tag+word(Offset), DestinationRegister)]
+	),
+	[maybe_allocate_temporary(DestinationRegister)],
+	i1_operand_to_b_aea(DestinationRegister, Destination),
+	[maybe_free_temporary(DestinationRegister)].
+move(Tag^(Source+Offset), Destination) -->>
+	pointer_tag(Tag), !,
+	b_aea_to_i1_register(Source, SourceRegister),
+	( tag_available(Source, OldTag), !,
+	  [add(SourceRegister, Tag+word(Offset)-OldTag, DestinationRegister),
+	   maybe_free_temporary(SourceRegister),
+	   maybe_allocate_temporary(DestinationRegister)]
+	; remove_pointer_tag(SourceRegister, DestinationRegister),
+	  [maybe_free_temporary(SourceRegister),
+	   maybe_allocate_temporary(DestinationRegister),
+	   add(DestinationRegister, Tag+word(Offset), DestinationRegister)]
+	),
+	i1_operand_to_b_aea(DestinationRegister, Destination),
+	[maybe_free_temporary(DestinationRegister)].
+move(Tag^r(h), Destination) -->>
+	pointer_tag(Tag), !,
+	( fetch_push_term_data(HOffset, Size), Size > 0, !,
+	  [add(h, Tag+word(HOffset), DestinationRegister)]
+	; [add(h, Tag, DestinationRegister)]
+	),
+	[maybe_allocate_temporary(DestinationRegister)],
+	i1_operand_to_b_aea(DestinationRegister, Destination),
+	[maybe_free_temporary(DestinationRegister)].
+# if CONST_TERMS
+move(Tag^Label, Destination) -->>
+	pointer_tag(Tag), 
+	is_a_label(Label), !,
+	[set(Tag^Label, DestinationRegister),
+	 maybe_allocate_temporary(DestinationRegister)],
+	i1_operand_to_b_aea(DestinationRegister, Destination),
+	[maybe_free_temporary(DestinationRegister)].
+# endif 
+move(Tag^Source, Destination) -->>
+	pointer_tag(Tag), !,
+	b_aea_to_i1_register(Source, SourceRegister),
+	( tag_available(Source, OldTag), !,
+	  [add(SourceRegister, Tag-OldTag, DestinationRegister),
+	   maybe_free_temporary(SourceRegister),
+	   maybe_allocate_temporary(DestinationRegister)]
+	; remove_pointer_tag(SourceRegister, DestinationRegister),
+	  [maybe_free_temporary(SourceRegister),
+	   maybe_allocate_temporary(DestinationRegister),
+	   add(DestinationRegister, Tag, DestinationRegister)]
+	),
+	i1_operand_to_b_aea(DestinationRegister, Destination),
+	[maybe_free_temporary(DestinationRegister)].
+move(Source, Destination) -->>
+	b_ea_to_i1_operand(Source, SourceOperand), !,
+	i1_operand_to_b_aea(SourceOperand, Destination),
+	[maybe_free_temporary(SourceOperand)].
+#endif
+
+#if MIPS
+move(Tag^(r(h)+Offset), Destination) -->>
+	pointer_tag(Tag), !,
+	( fetch_push_term_data(HOffset, Size), Size > 0, !,
+	  [addu(DestinationRegister, h, word(HOffset)+word(Offset)+Tag)]
+	; [addu(DestinationRegister, h, word(Offset)+Tag)]
+	),
+	[maybe_allocate_temporary(DestinationRegister)],
+	i1_operand_to_b_aea(DestinationRegister, Destination),
+	[maybe_free_temporary(DestinationRegister)].
+move(Tag^(Source+Offset), Destination) -->>
+	pointer_tag(Tag), !,
+	b_aea_to_i1_register(Source, SourceRegister),
+	( tag_available(Source, OldTag), !,
+	  [addu(DestinationRegister, SourceRegister, word(Offset)+Tag-OldTag),
+	   maybe_free_temporary(SourceRegister),
+	   maybe_allocate_temporary(DestinationRegister)]
+	; remove_pointer_tag(SourceRegister, DestinationRegister),
+	  [maybe_free_temporary(SourceRegister),
+	   maybe_allocate_temporary(DestinationRegister),
+	   addu(DestinationRegister, DestinationRegister, word(Offset)+Tag)]
+	),
+	i1_operand_to_b_aea(DestinationRegister, Destination),
+	[maybe_free_temporary(DestinationRegister)].
+move(Tag^r(h), Destination) -->>
+	pointer_tag(Tag), !,
+	( fetch_push_term_data(HOffset, Size), Size > 0, !,
+	  [addu(DestinationRegister, h, word(HOffset)+Tag)]
+	; [addu(DestinationRegister, h, Tag)]
+	),
+	[maybe_allocate_temporary(DestinationRegister)],
+	i1_operand_to_b_aea(DestinationRegister, Destination),
+	[maybe_free_temporary(DestinationRegister)].
+move(Tag^Source, Destination) -->>
+	pointer_tag(Tag), !,
+	b_aea_to_i1_register(Source, SourceRegister),
+	( tag_available(Source, OldTag), !,
+	  [addu(DestinationRegister, SourceRegister, Tag-OldTag),
+	   maybe_free_temporary(SourceRegister),
+	   maybe_allocate_temporary(DestinationRegister)]
+	; remove_pointer_tag(SourceRegister, DestinationRegister),
+	  [maybe_free_temporary(SourceRegister),
+	   maybe_allocate_temporary(DestinationRegister),
+	   addu(DestinationRegister, DestinationRegister, Tag)]
+	),
+	i1_operand_to_b_aea(DestinationRegister, Destination),
+	[maybe_free_temporary(DestinationRegister)].
+move(Source, Destination) -->>
+	b_ea_to_i1_register(Source, SourceRegister), !,
+	i1_operand_to_b_aea(SourceRegister, Destination),
+	[maybe_free_temporary(SourceRegister)].
+#endif
+
+#if PARISC
+move(Tag^(Source+Offset), Destination) -->>
+	pointer_tag(Tag), !,
+	b_aea_to_i1_register(Source, SourceRegister),
+	( tag_available(Source, OldTag), !,
+	  [addi(Tag+word(Offset)-OldTag, SourceRegister, DestinationRegister),
+	   maybe_free_temporary(SourceRegister),
+	   maybe_allocate_temporary(DestinationRegister)]
+	; remove_pointer_tag(SourceRegister, DestinationRegister),
+	  [maybe_free_temporary(SourceRegister),
+	   maybe_allocate_temporary(DestinationRegister),
+	   addi(Tag+word(Offset), DestinationRegister, DestinationRegister)]
+	),
+	i1_operand_to_b_aea(DestinationRegister, Destination),
+	[maybe_free_temporary(DestinationRegister)].
+move(Tag^Source, Destination) -->>
+	pointer_tag(Tag), !,
+	b_aea_to_i1_register(Source, SourceRegister),
+	( tag_available(Source, OldTag), !,
+	  [addi(Tag-OldTag, SourceRegister, DestinationRegister),
+	   maybe_free_temporary(SourceRegister),
+	   maybe_allocate_temporary(DestinationRegister)]
+	; remove_pointer_tag(SourceRegister, DestinationRegister),
+	  [maybe_free_temporary(SourceRegister),
+	   maybe_allocate_temporary(DestinationRegister),
+	   addi(Tag, DestinationRegister, DestinationRegister)]
+	),
+	i1_operand_to_b_aea(DestinationRegister, Destination),
+	[maybe_free_temporary(DestinationRegister)].
+move(Source, Destination) -->>
+	b_ea_to_i1_operand(Source, SourceOperand), !,
+	i1_operand_to_b_aea(SourceOperand, Destination),
+	[maybe_free_temporary(SourceOperand)].
+#endif
+
+
+#if MC68020
+push(Tag^(Source+Offset), Pointer, Increment) -->>
+	pointer_tag(Tag), !,
+	b_aea_to_i1_register(Source, SourceRegister),
+	( tag_available(Source, OldTag), !,
+	  [movl(SourceRegister, Temporary),
+	   maybe_free_temporary(SourceRegister),
+	   allocate_temporary(Temporary),
+	   addl(Tag+word(Offset)-OldTag, Temporary)]
+	; remove_pointer_tag(SourceRegister, Temporary),
+	  [maybe_free_temporary(SourceRegister),
+	   allocate_temporary(Temporary),
+	   addl(Tag+word(Offset), Temporary)]
+	),
+	push_1(Temporary, Pointer, Increment),
+	[free_temporary(Temporary)].
+push(Tag^Source, Pointer, Increment) -->>
+	pointer_tag(Tag), !,
+	b_aea_to_i1_register(Source, SourceRegister),
+	( tag_available(Source, OldTag), !,
+	  [movl(SourceRegister, Temporary),
+	   maybe_free_temporary(SourceRegister),
+	   allocate_temporary(Temporary),
+	   addl(Tag-OldTag, Temporary)]
+	; remove_pointer_tag(SourceRegister, Temporary),
+	  [maybe_free_temporary(SourceRegister),
+	   allocate_temporary(Temporary),
+	   addl(Tag, Temporary)]
+	),
+	push_1(Temporary, Pointer, Increment),
+	[free_temporary(Temporary)].
+push(Source, Pointer, Increment) -->>
+	b_ea_to_i1_operand(Source, SourceOperand),
+	push_1(SourceOperand, Pointer, Increment),
+	[maybe_free_temporary(SourceOperand)].
+#endif
+
+#if SPARC
+# if CONST_TERMS
+push(Tag^Label, Pointer, Increment) -->>
+	pointer_tag(Tag), 
+	is_a_label(Label),!,
+	[set(Tag^Label, Temporary),
+	 allocate_temporary(Temporary)],
+	push_1(Temporary, Pointer, Increment),
+	[free_temporary(Temporary)].
+# endif
+push(Tag^(r(h)+Offset), Pointer, Increment) -->>
+	pointer_tag(Tag), !,
+	( fetch_push_term_data(HOffset, Size), Size > 0, !,
+	  [add(h, Tag+word(Offset)+word(HOffset), Temporary)]
+	; [add(h, Tag+word(Offset), Temporary)]
+	),
+	[allocate_temporary(Temporary)],
+	push_1(Temporary, Pointer, Increment),
+	[free_temporary(Temporary)].
+push(Tag^(Source+Offset), Pointer, Increment) -->>
+	pointer_tag(Tag), !,
+	b_aea_to_i1_register(Source, SourceRegister),
+	( tag_available(Source, OldTag), !,
+	  [add(SourceRegister, Tag+word(Offset)-OldTag, Temporary),
+	   maybe_free_temporary(SourceRegister),
+	   allocate_temporary(Temporary)]
+	; remove_pointer_tag(SourceRegister, Temporary),
+	  [maybe_free_temporary(SourceRegister),
+	   allocate_temporary(Temporary),
+	   add(Temporary, Tag+word(Offset), Temporary)]
+	),
+	push_1(Temporary, Pointer, Increment),
+	[free_temporary(Temporary)].
+push(Tag^r(h), Pointer, Increment) -->>
+	pointer_tag(Tag), !,
+	( fetch_push_term_data(HOffset, Size), Size > 0, !,
+	  [add(h, Tag+word(HOffset), Temporary)]
+	; [add(h, Tag, Temporary)]
+	),
+	[allocate_temporary(Temporary)],
+	push_1(Temporary, Pointer, Increment),
+	[free_temporary(Temporary)].
+push(Tag^Source, Pointer, Increment) -->>
+	pointer_tag(Tag), !,
+	b_aea_to_i1_register(Source, SourceRegister),
+	( tag_available(Source, OldTag), !,
+	  [add(SourceRegister, Tag-OldTag, Temporary),
+	   maybe_free_temporary(SourceRegister),
+	   allocate_temporary(Temporary)]
+	; remove_pointer_tag(SourceRegister, Temporary),
+	  [maybe_free_temporary(SourceRegister),
+	   allocate_temporary(Temporary),
+	   add(Temporary, Tag, Temporary)]
+	),
+	push_1(Temporary, Pointer, Increment),
+	[free_temporary(Temporary)].
+
+push(Source, Pointer, Increment) -->>
+	b_ea_to_i1_register(Source, SourceRegister),
+	push_1(SourceRegister, Pointer, Increment),
+	[maybe_free_temporary(SourceRegister)].
+#endif
+
+#if MIPS
+push(Tag^(r(h)+Offset), Pointer, Increment) -->>
+	pointer_tag(Tag), !,
+	( fetch_push_term_data(HOffset, Size), Size > 0, !,
+	  [addu(Temporary, h, word(HOffset)+word(Offset)+Tag)]
+	; [addu(Temporary, h, word(Offset)+Tag)]
+	),
+	[allocate_temporary(Temporary)],
+	push_1(Temporary, Pointer, Increment),
+	[free_temporary(Temporary)].
+push(Tag^(Source+Offset), Pointer, Increment) -->>
+	pointer_tag(Tag), !,
+	b_aea_to_i1_register(Source, SourceRegister),
+	( tag_available(Source, OldTag), !,
+	  [addu(Temporary, SourceRegister, word(Offset)+Tag-OldTag),
+	   maybe_free_temporary(SourceRegister),
+	   allocate_temporary(Temporary)]
+	; remove_pointer_tag(SourceRegister, Temporary),
+	  [maybe_free_temporary(SourceRegister),
+	   allocate_temporary(Temporary),
+	   addu(Temporary, Temporary, word(Offset)+Tag)]
+	),
+	push_1(Temporary, Pointer, Increment),
+	[free_temporary(Temporary)].
+push(Tag^r(h), Pointer, Increment) -->>
+	pointer_tag(Tag), !,
+	( fetch_push_term_data(HOffset, Size), Size > 0, !,
+	  [addu(Temporary, h, word(HOffset)+Tag)]
+	; [addu(Temporary, h, Tag)]
+	),
+	[allocate_temporary(Temporary)],
+	push_1(Temporary, Pointer, Increment),
+	[free_temporary(Temporary)].
+push(Tag^Source, Pointer, Increment) -->>
+	pointer_tag(Tag), !,
+	b_aea_to_i1_register(Source, SourceRegister),
+	( tag_available(Source, OldTag), !,
+	  [addu(Temporary, SourceRegister, Tag-OldTag),
+	   maybe_free_temporary(SourceRegister),
+	   allocate_temporary(Temporary)]
+	; remove_pointer_tag(SourceRegister, Temporary),
+	  [maybe_free_temporary(SourceRegister),
+	   allocate_temporary(Temporary),
+	   addu(Temporary, Temporary, Tag)]
+	),
+	push_1(Temporary, Pointer, Increment),
+	[free_temporary(Temporary)].
+push(Source, Pointer, Increment) -->>
+	b_ea_to_i1_register(Source, SourceRegister),
+	push_1(SourceRegister, Pointer, Increment),
+	[maybe_free_temporary(SourceRegister)].
+#endif
+
+#if PARISC
+push(Tag^(Source+Offset), Pointer, Increment) -->>
+	pointer_tag(Tag), !,
+	b_aea_to_i1_register(Source, SourceRegister),
+	( tag_available(Source, OldTag), !,
+	  [addi(Tag+word(Offset)-OldTag, SourceRegister, Temporary),
+	   maybe_free_temporary(SourceRegister),
+	   allocate_temporary(Temporary)]
+	; remove_pointer_tag(SourceRegister, Temporary),
+	  [maybe_free_temporary(SourceRegister),
+	   allocate_temporary(Temporary),
+	   addi(Tag+word(Offset), Temporary, Temporary)]
+	),
+	push_1(Temporary, Pointer, Increment),
+	[free_temporary(Temporary)].
+push(Tag^Source, Pointer, Increment) -->>
+	pointer_tag(Tag), !,
+	b_aea_to_i1_register(Source, SourceRegister),
+	( tag_available(Source, OldTag), !,
+	  [addi(Tag-OldTag, SourceRegister, Temporary),
+	   maybe_free_temporary(SourceRegister),
+	   allocate_temporary(Temporary)]
+	; remove_pointer_tag(SourceRegister, Temporary),
+	  [maybe_free_temporary(SourceRegister),
+	   allocate_temporary(Temporary),
+	   addi(Tag, Temporary, Temporary)]
+	),
+	push_1(Temporary, Pointer, Increment),
+	[free_temporary(Temporary)].
+push(Source, Pointer, Increment) -->>
+	b_ea_to_i1_register(Source, SourceRegister),
+	push_1(SourceRegister, Pointer, Increment),
+	[maybe_free_temporary(SourceRegister)].
+#endif
+
+#if MC68020
+push_1(SourceRegister, r(h), 1) -->> !,
+	[movl(SourceRegister, [post_increment(h)])].
+push_1(SourceRegister, r(h), Increment) -->> !,
+	[movl(SourceRegister, [h+word(0)]),
+	 addl(word(Increment), h)].
+push_1(SourceRegister, Pointer, Increment) -->>
+	b_register_to_i1_register(Pointer, PointerRegister),
+	( tag_available(Pointer, PointerTag), !,
+	  [movl(SourceRegister, [PointerRegister-PointerTag])]
+	; remove_pointer_tag(PointerRegister, Temporary),
+	  [allocate_data_temporary(Temporary),
+	   movl(SourceRegister, [Temporary-0]),
+	   free_data_temporary(Temporary)]
+	),
+	[addl(word(Increment), PointerRegister)],
+	i1_operand_to_b_register(PointerRegister, Pointer),
+	[maybe_free_temporary(PointerRegister)].
+#endif
+
+#if SPARC
+% Following assumes maximum offset and maximum immediate are the same
+push_1(SourceRegister, r(h), Increment) -->> !,
+	( fetch_push_term_data(HOffset, Size), Size > 0, !,
+	  HOffset1 is HOffset+Increment,
+	  ( HOffset1 < MAXIMUM_OFFSET, !,
+	    [st(SourceRegister, [h+word(HOffset)])],
+	    ( HOffset1 < Size, !,
+	      store_push_term_data(HOffset1, Size)
+	    ; store_push_term_data(0, 0),
+	      [add(h, word(Size), h)]
+	    )
+	  ; align_offset( HOffset, AOffset ),
+	    [st(SourceRegister, [h+word(HOffset)]),
+	     add(h, word(AOffset), h)],
+	    Size1 is Size - AOffset,
+	    Increment1 is Increment + HOffset - AOffset,
+	    ( Increment1 < Size1, !,
+	      store_push_term_data(Increment1, Size1)
+	    ;
+	      store_push_term_data(0, 0),
+	      [add(h, word(Size1), h)]
+	    )
+	  )
+	; [st(SourceRegister, [h+word(0)]),
+	   add(h, word(Increment), h)]
+	).
+push_1(SourceOperand, Pointer, Increment) -->>
+	b_register_to_i1_register(Pointer, PointerRegister),
+	( tag_available(Pointer, PointerTag), !,
+	  [st(SourceOperand, [PointerRegister-PointerTag])]
+	; remove_pointer_tag(PointerRegister, Temporary),
+	  [allocate_temporary(Temporary),
+	   st(SourceOperand, [Temporary-0]),
+	   free_temporary(Temporary)]
+	),
+	[add(PointerRegister, word(Increment), PointerRegister)],
+	i1_operand_to_b_register(PointerRegister, Pointer),
+	[maybe_free_temporary(PointerRegister)].
+#endif
+
+#if MIPS
+push_1(SourceRegister, r(h), Increment) -->> !,
+	( fetch_push_term_data(HOffset, Size), Size > 0, !,
+	  ( HOffset < MAXIMUM_OFFSET, !,
+	    [sw(SourceRegister, h+word(HOffset))],
+	    HOffset1 is HOffset+Increment,
+	    ( HOffset1 < Size, !,
+	       store_push_term_data(HOffset1, Size)
+	    ; store_push_term_data(0, 0),
+	      [addu(h, word(Size))]
+	    )
+	  ; [addu(h, word(HOffset)),
+	     sw(SourceRegister, h+word(0))],
+	    Size1 is Size-HOffset,
+	    ( Increment < Size1, !,
+	      store_push_term_data(Increment, Size1)
+	    ; store_push_term_data(0, 0),
+	      [addu(h, word(Size1))]
+	    )
+	  )
+	; [sw(SourceRegister, h+word(0))],
+	  [addu(h, word(Increment))]
+	).
+push_1(SourceRegister, Pointer, Increment) -->>
+	b_register_to_i1_register(Pointer, PointerRegister),
+	( tag_available(Pointer, PointerTag), !,
+	  [sw(SourceRegister, PointerRegister-PointerTag)]
+	; remove_pointer_tag(PointerRegister, Temporary),
+	  [allocate_temporary(Temporary),
+	   sw(SourceRegister, Temporary-0),
+	   free_temporary(Temporary)]
+	),
+	[addu(PointerRegister, word(Increment))],
+	i1_operand_to_b_register(PointerRegister, Pointer),
+	[maybe_free_temporary(PointerRegister)].
+#endif
+
+#if PARISC
+push_1(SourceRegister, r(h), Increment) -->>
+	Increment >= 0, !,
+	[stwm(SourceRegister, [h+word(Increment)])].
+push_1(SourceRegister, r(h), Increment) -->> !,
+	[stw(SourceRegister, [h+word(0)]),
+	 addi(word(Increment), h, h)].
+push_1(SourceRegister, Pointer, Increment) -->>
+	b_register_to_i1_register(Pointer, PointerRegister),
+	( tag_available(Pointer, PointerTag), !,
+	  [stw(SourceRegister, [PointerRegister-PointerTag])]
+	; remove_pointer_tag(PointerRegister, Temporary),
+	  [allocate_temporary(Temporary),
+	   stw(SourceRegister, [Temporary-0]),
+	   free_temporary(Temporary)]
+	),
+	[addi(word(Increment), PointerRegister, PointerRegister)],
+	i1_operand_to_b_register(PointerRegister, Pointer),
+	[maybe_free_temporary(PointerRegister)].
+#endif
+
+
+#if MC68020
+adda(Base, Displacement, Destination) -->>
+	integer(Displacement), !,
+	b_aea_to_i1_register(Base, BaseRegister),
+	[movl(BaseRegister, DestinationRegister),
+	 maybe_free_temporary(BaseRegister),
+	 maybe_allocate_temporary(DestinationRegister),
+	 addl(word(Displacement), DestinationRegister)],
+	i1_operand_to_b_aea(DestinationRegister, Destination),
+	[maybe_free_temporary(DestinationRegister)].
+adda(Base, Displacement, Base) -->> !,
+	b_aea_to_i1_register(Base, BaseRegister),
+	b_aea_to_i1_register(Displacement, DisplacementRegister),
+	scale_displacement(DisplacementRegister, Temporary),
+	[maybe_free_temporary(DisplacementRegister),
+	 allocate_data_temporary(Temporary),
+	 addl(Temporary, BaseRegister),
+	 free_data_temporary(Temporary)],
+	i1_operand_to_b_aea(BaseRegister, Base),
+	[maybe_free_temporary(BaseRegister)].
+adda(Base, Displacement, Destination) -->>
+	b_aea_to_i1_register(Displacement, DisplacementRegister),
+	scale_displacement(DisplacementRegister, DestinationRegister),
+	[maybe_free_temporary(DisplacementRegister),
+	 maybe_allocate_data_temporary(DestinationRegister)],
+	b_aea_to_i1_register(Base, BaseRegister),
+	[addl(BaseRegister, DestinationRegister),
+	 maybe_free_temporary(BaseRegister)],
+	i1_data_register_to_b_aea(DestinationRegister, Destination),
+	[maybe_free_data_temporary(DestinationRegister)].
+#endif
+
+#if SPARC
+adda(r(h), Displacement, r(h)) -->>
+	integer(Displacement),
+        ( fetch_push_term_data(HOffset, Size), Size > 0, !,
+           HOffset1 is HOffset+Displacement,
+          ( HOffset1 < Size, !,
+             store_push_term_data(HOffset1, Size)
+          ; store_push_term_data(0, 0),
+            [add(h, word(Size), h)]
+          )
+        ; [add(h, word(Displacement), h)]
+        ).
+adda(r(h), Displacement, r(h)) -->>
+	( fetch_push_term_data(HOffset, Size), Size > 0, !,
+	  [add(h, word(Size), h)],
+	  store_push_term_data(0, 0)
+	; true
+	),
+	b_aea_to_i1_register(Displacement, DisplacementRegister),
+	scale_displacement(DisplacementRegister, Temporary),
+	[maybe_free_temporary(DisplacementRegister),
+	 allocate_temporary(Temporary),
+	 add(h, Temporary, h),
+	 free_temporary(Temporary)].
+adda(Base, Displacement, Destination) -->>
+	integer(Displacement), !,
+	b_aea_to_i1_register(Base, BaseRegister),
+	[add(BaseRegister, word(Displacement), DestinationRegister),
+	 maybe_free_temporary(BaseRegister),
+	 maybe_allocate_temporary(DestinationRegister)],
+	i1_operand_to_b_aea(DestinationRegister, Destination),
+	[maybe_free_temporary(DestinationRegister)].
+adda(Base, Displacement, Destination) -->>
+	b_aea_to_i1_register(Displacement, DisplacementRegister),
+	scale_displacement(DisplacementRegister, Temporary),
+	[maybe_free_temporary(DisplacementRegister),
+	 allocate_temporary(Temporary)],
+	b_aea_to_i1_register(Base, BaseRegister),
+	[add(Temporary, BaseRegister, DestinationRegister),
+	 maybe_free_temporary(BaseRegister),
+	 free_temporary(Temporary),
+	 maybe_allocate_temporary(DestinationRegister)],
+	i1_operand_to_b_aea(DestinationRegister, Destination),
+	[maybe_free_temporary(DestinationRegister)].
+#endif
+
+#if MIPS
+adda(r(h), Displacement, r(h)) -->>
+	integer(Displacement), !,
+        ( fetch_push_term_data(HOffset, Size), Size > 0, !,
+           HOffset1 is HOffset+Displacement,
+          ( HOffset1 < Size, !,
+             store_push_term_data(HOffset1, Size)
+          ; store_push_term_data(0, 0),
+            [addu(h, word(Size))]
+          )
+        ; [addu(h, word(Displacement))]
+        ).
+adda(Base, Displacement, Destination) -->>
+	integer(Displacement), !,
+	b_aea_to_i1_register(Base, BaseRegister),
+	[addu(DestinationRegister, BaseRegister, word(Displacement)),
+	 maybe_free_temporary(BaseRegister),
+	 maybe_allocate_temporary(DestinationRegister)],
+	i1_operand_to_b_aea(DestinationRegister, Destination),
+	[maybe_free_temporary(DestinationRegister)].
+adda(Base, Displacement, Destination) -->>
+	b_aea_to_i1_register(Displacement, DisplacementRegister),
+	scale_displacement(DisplacementRegister, Temporary),
+	[maybe_free_temporary(DisplacementRegister),
+	 allocate_temporary(Temporary)],
+	b_aea_to_i1_register(Base, BaseRegister),
+	[addu(DestinationRegister, Temporary, BaseRegister),
+	 maybe_free_temporary(BaseRegister),
+	 free_temporary(Temporary),
+	 maybe_allocate_temporary(DestinationRegister)],
+	i1_operand_to_b_aea(DestinationRegister, Destination),
+	[maybe_free_temporary(DestinationRegister)].
+#endif
+
+#if PARISC
+adda(Base, Displacement, Destination) -->>
+	integer(Displacement), !,
+	b_aea_to_i1_register(Base, BaseRegister),
+	[addi(word(Displacement), BaseRegister, DestinationRegister),
+	 maybe_free_temporary(BaseRegister),
+	 maybe_allocate_temporary(DestinationRegister)],
+	i1_operand_to_b_aea(DestinationRegister, Destination),
+	[maybe_free_temporary(DestinationRegister)].
+adda(Base, Displacement, Base) -->> !,
+	b_aea_to_i1_register(Base, BaseRegister),
+	b_aea_to_i1_register(Displacement, DisplacementRegister),
+	scale_displacement(DisplacementRegister, Temporary),
+	[maybe_free_temporary(DisplacementRegister),
+	 allocate_temporary(Temporary),
+	 add(Temporary, BaseRegister, BaseRegister),
+	 free_temporary(Temporary)],
+	i1_operand_to_b_aea(BaseRegister, Base),
+	[maybe_free_temporary(BaseRegister)].
+adda(Base, Displacement, Destination) -->>
+	b_aea_to_i1_register(Displacement, DisplacementRegister),
+	scale_displacement(DisplacementRegister, DestinationRegister),
+	[maybe_free_temporary(DisplacementRegister),
+	 maybe_allocate_temporary(DestinationRegister)],
+	b_aea_to_i1_register(Base, BaseRegister),
+	[add(BaseRegister, DestinationRegister, DestinationRegister),
+	 maybe_free_temporary(BaseRegister)],
+	i1_operand_to_b_aea(DestinationRegister, Destination),
+	[maybe_free_temporary(DestinationRegister)].
+#endif
+
+
+#if MC68020 | PARISC
+% This is a nop on some machines
+pad(_Increment) -->> !.
+#endif
+
+#if SPARC
+pad(Increment) -->>
+        ( fetch_push_term_data(HOffset, Size), Size > 0, !,
+           HOffset1 is HOffset+Increment,
+          ( HOffset1 < Size, !,
+             store_push_term_data(HOffset1, Size)
+          ; store_push_term_data(0, 0),
+            [add(h, word(Size), h)]
+          )
+        ; [add(h, word(Increment), h)]
+        ).
+#endif
+
+#if MIPS
+pad(Increment) -->>
+        ( fetch_push_term_data(HOffset, Size), Size > 0, !,
+           HOffset1 is HOffset+Increment,
+          ( HOffset1 < Size, !,
+             store_push_term_data(HOffset1, Size)
+          ; store_push_term_data(0, 0),
+            [addu(h, word(Size))]
+          )
+        ; [addu(h, word(Increment))]
+        ).
+#endif
+
+
+#if MC68020 | PARISC
+pragma(push(_)) -->>
+	true.
+#endif
+
+#if MIPS | SPARC
+pragma(push(term(Size))) -->> !,
+	store_push_term_data(0, Size).
+pragma(push(_)) -->>
+	true.
+#endif
+
+
+#if BDA
+# if MC68020
+trail_bda(Source) -->>
+	b_aea_to_i1_register(Source, SourceRegister),
+	[cmpl(hb, SourceRegister),
+	 jpl(Label),
+	 movl(SourceRegister, Temporary1),
+	 maybe_free_temporary(SourceRegister),
+	 allocate_prefer_address_temporary(Temporary1)],
+	( tag_available(SourceRegister, Tag), !,
+	  [subl(Tag, Temporary1)]
+	; remove_pointer_tag(Temporary1, Temporary1)
+	),
+	[movl([Temporary1-0], Temporary2),
+	 allocate_temporary(Temporary2),
+	 movl(Temporary1, [post_increment(tr)]),
+	 movl(Temporary2, [post_increment(tr)]),
+	 free_temporary(Temporary2),
+	 free_temporary(Temporary1),
+	 label(Label)].
+# endif
+
+# if SPARC
+trail_bda(Source) -->>
+	b_aea_to_i1_register(Source, SourceRegister),
+	[cmp(SourceRegister, hb),
+	 bgeu(Label)],
+	( tag_available(SourceRegister, Tag), !,
+	  [sub(SourceRegister, Tag, Temporary1)]
+	; remove_pointer_tag(SourceRegister, Temporary1)
+	),
+	[maybe_free_temporary(SourceRegister),
+	 allocate_temporary(Temporary1),
+	 ld([Temporary1-0], Temporary2),
+	 allocate_temporary(Temporary2),
+	 st(Temporary1, [tr+word(0)]),
+	 st(Temporary2, [tr+word(1)]),
+	 free_temporary(Temporary2),
+	 free_temporary(Temporary1),
+	 add(tr, word(2), tr),
+	 label(Label)].
+# endif
+
+# if MIPS
+trail_bda(Source) -->>
+	b_aea_to_i1_register(Source, SourceRegister),
+	[noreorder,
+	 bgeu(SourceRegister, hb, Label)],
+	( tag_available(SourceRegister, Tag), !,
+	  [subu(Temporary1, SourceRegister, Tag)]
+	; remove_pointer_tag(SourceRegister, Temporary1)
+	),
+	[maybe_free_temporary(SourceRegister),
+	 allocate_temporary(Temporary1),
+	 reorder,
+	 lw(Temporary2, Temporary1-0),
+	 allocate_temporary(Temporary2),
+	 sw(Temporary1, tr+word(0)),
+	 sw(Temporary2, tr+word(1)),
+	 free_temporary(Temporary2),
+	 free_temporary(Temporary1),
+	 addu(tr, word(2)),
+	 label(Label)].
+# endif
+
+# if PARISC
+trail_bda(Source) -->>
+	b_aea_to_i1_register(Source, SourceRegister),
+	['comb,>>'(hb, SourceRegister, Label1)],
+	( tag_available(SourceRegister, Tag), !,
+	  [addi(-Tag, SourceRegister, Temporary1)]
+	; remove_pointer_tag(SourceRegister, Temporary1)
+	),
+	[maybe_free_temporary(SourceRegister),
+	 allocate_prefer_address_temporary(Temporary1),
+	 ldw([Temporary1-0], Temporary2),
+	 allocate_temporary(Temporary2),
+	 stwm(Temporary1, [t+word(1)]),
+	 stwm(Temporary2, [tr+word(1)]),
+	 free_temporary(Temporary2),
+	 free_temporary(Temporary1),
+	 label(Label)].
+# endif
+#endif
+
+
+#if SDA
+# if MC68020
+queue_sda(Source1, Source2) -->>
+	b_ea_to_i1_operand(Source2, Source2Operand),
+	[movl([&(sda_queue_next)], Temporary1),
+	 allocate_address_temporary(Temporary1)],
+	b_aea_to_i1_register(Source1, Source1Register),
+	[movl(Source1Register, Temporary2),
+	 maybe_free_temporary(Source1Register),
+	 allocate_temporary(Temporary2)],
+        ( tag_available(Source1Register, Tag), !,
+	  [subl(Tag, Temporary2)]
+	; remove_pointer_tag(Temporary2, Temporary2)
+	),
+	[movl(Temporary2, [post_increment(Temporary1)]),
+	 free_temporary(Temporary2),
+	 movl(Source2Operand, [post_increment(Temporary1)]),
+	 movl(Temporary1, [&(sda_queue_next)]),
+	 free_address_temporary(Temporary1)].
+# endif
+
+# if SPARC
+queue_sda(Source1, Source2) -->>
+	b_ea_to_i1_operand(Source2, Source2Operand),
+	b_aea_to_i1_register(Source1, Source1Register),
+        ( tag_available(Source1Register, Tag), !,
+          [xor(Source1Register, Tag, Temporary1),
+           maybe_free_temporary(Source1Register),
+           allocate_temporary(Temporary1)]
+        ; remove_pointer_tag(Source1Register, Temporary1),
+          [maybe_free_temporary(Source1Register),
+           allocate_temporary(Temporary1)]
+        ),
+	[st(Temporary1, [sda_queue_next+word(0)]),
+	 free_temporary(Temporary1),
+	 st(Source2Operand, [sda_queue_next+word(1)]),
+	 maybe_free_temporary(Source2Operand),
+	 add(sda_queue_next, word(2), sda_queue_next)].
+# endif
+
+# if MIPS
+queue_sda(Source1, Source2) -->>
+	b_ea_to_i1_register(Source2, Source2Register),
+	b_aea_to_i1_register(Source1, Source1Register),
+        ( tag_available(Source1Register, Tag), !,
+	  [subu(Temporary, Source1Register, Tag)]
+	; remove_pointer_tag(Source1Register, Temporary)
+	),
+	[maybe_free_temporary(Source1Register),
+	 allocate_temporary(Temporary),
+	 sw(Temporary, sda_queue_next+word(0)),
+	 free_temporary(Temporary),
+	 sw(Source2Register, sda_queue_next+word(1)),
+	 maybe_free_temporary(Source2Register),
+	 addu(sda_queue_next, word(2))].
+# endif
+
+# if PARISC
+queue_sda(Source1, Source2, Tag) -->>
+	b_ea_to_i1_operand(Source2, Source2Operand),
+	[ldw([&(sda_queue_next)], Temporary1),
+	 allocate_temporary(Temporary1)],
+	b_aea_to_i1_register(Source1, Source1Register),
+        ( tag_available(Source1Register, Tag), !,
+	  [addi(-Tag, Source1Register, Temporary2)]
+	; remove_pointer_tag(Source1Register, Temporary2)
+	),
+	[maybe_free_temporary(Source1Register),
+	 allocate_temporary(Temporary2),
+	 stwm(Temporary2, [Temporary1+word(1)]),
+	 free_temporary(Temporary2),
+	 set(Source2Operand, Temporary3),
+	 allocate_temporary(Temporary3),
+	 stwm(Temporary3, [Temporary1+word(1)]),
+	 free_temporary(Temporary3),
+	 stw(Temporary1, [&(sda_queue_next)]),
+	 free_temporary(Temporary1)].
+# endif
+
+
+# if MC68020
+step -->>
+	[movl([&(sda_queue)], Temporary1),
+	 allocate_address_temporary(Temporary1),
+	 cmpl([&(sda_queue_next)], Temporary1),
+	 jeq(Label3),
+	 label(Label1),
+	 movl([post_increment(Temporary1)], Temporary2),
+	 allocate_temporary(Temporary2),
+	 cmpl(hb, Temporary2),
+	 jpl(Label2),
+	 movl(Temporary2, [post_increment(tr)]),
+	 movl([Temporary2-0], Temporary3),
+	 allocate_temporary(Temporary3),
+	 movl(Temporary3, [post_increment(tr)]),
+	 label(Label2),
+	 movl([post_increment(Temporary1)], Temporary3),
+	 movl(Temporary3, [Temporary2-0]),
+	 free_temporary(Temporary3),
+	 free_temporary(Temporary2),
+	 cmpl([&(sda_queue_next)], Temporary1),
+	 free_address_temporary(Temporary1),
+	 jne(Label1),
+	 movl([&(sda_queue)], [&(sda_queue_next)]),
+	 label(Label3)].
+# endif
+
+# if SPARC
+step -->>
+	[ld([&(sda_queue)], Temporary1),
+	 allocate_temporary(Temporary1),
+	 cmp(Temporary1, sda_queue_next),
+	 beq(Label3),
+	 nop,
+	 label(Label1),
+	 ld([Temporary1+word(0)], Temporary2),
+	 allocate_temporary(Temporary2),
+	 cmp(Temporary2, hb),
+	 bgeu(Label2),
+	 nop,
+	 st(Temporary2, [tr+word(0)]),
+	 ld([Temporary2-0], Temporary3),
+	 allocate_temporary(Temporary3),
+	 st(Temporary3, [tr+word(1)]),
+	 add(tr, word(2), tr),
+	 label(Label2),
+	 ld([Temporary1+word(1)], Temporary3),
+	 add(Temporary1, word(2), Temporary1),
+	 st(Temporary3, [Temporary2-0]),
+	 free_temporary(Temporary3),
+	 free_temporary(Temporary2),
+	 cmp(Temporary1, sda_queue_next),
+	 bne(Label1),
+	 nop,
+	 free_temporary(Temporary1),
+	 ld([&(sda_queue)], sda_queue_next),
+	 label(Label3)].
+# endif
+
+# if MIPS
+step -->>
+	[lw(Temporary1, &(sda_queue)),
+	 allocate_temporary(Temporary1),
+	 beq(Temporary1, sda_queue_next, Label3),
+	 label(Label1),
+	 lw(Temporary2, Temporary1+word(0)),
+	 allocate_temporary(Temporary2),
+	 bgeu(Temporary2, hb, Label2),
+	 sw(Temporary2, tr+word(0)),
+	 lw(Temporary3, Temporary2-0),
+	 allocate_temporary(Temporary3),
+	 sw(Temporary3, tr+word(1)),
+	 addu(tr, word(2)),
+	 label(Label2),
+	 lw(Temporary3, Temporary1+word(1)),
+	 addu(Temporary1, word(2)),
+	 sw(Temporary3, Temporary2-0),
+	 free_temporary(Temporary3),
+	 free_temporary(Temporary2),
+	 bne(Temporary1, sda_queue_next, Label1),
+	 free_temporary(Temporary1),
+	 lw(sda_queue_next, &(sda_queue)),
+	 label(Label3)].
+# endif
+
+# if PARISC
+step -->>
+	[ldw([&(sda_queue)], Temporary1),
+	 allocate_temporary(Temporary1),
+	 ldw([&(sda_queue_next)], Temporary4),
+	 allocate_temporary(Temporary4),
+	 stw(Temporary1, [&(sda_queue_next)]),
+	 'comb,='([Temporary4, Temporary1, Label3),
+	 nop,
+	 label(Label1),
+	 ldwm([Temporary1+word(1)], Temporary2),
+	 allocate_temporary(Temporary2),
+	 'comb,>>'(hb, Temporary2, Label2),
+	 nop,
+	 stwm(Temporary2, [tr+word(1)]),
+	 ldw([Temporary2-0], Temporary3),
+	 allocate_temporary(Temporary3),
+	 stwm(Temporary3, [tr+word(1)]),
+	 label(Label2),
+	 stw(Temporary3, [Temporary2-0]),
+	 free_temporary(Temporary3),
+	 free_temporary(Temporary2),
+	 ldwm([Temporary1+word(1)], Temporary3),
+	 'comb,<>'(Temporary4, Temporary1, Label1),
+	 free_temporary(Temporary1),
+	 free_temporary(Temporary4),
+	 nop,
+	 label(Label3)].
+# endif
+#endif
+
+
+#if CONST_TERMS
+# if SPARC
+word(Tag^Label) -->>
+	pointer_tag(Tag),
+	is_a_label(Label),!,
+	[word(Tag^Label)].
+
+word(Source) -->>
+	b_immediate_to_i1_immediate(Source, SourceImmediate), !,
+	[word(SourceImmediate)].
+# endif
+#endif
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Utility predicates
+
+#if SPARC
+# if HEAP_ALIGN_2
+align_offset( Offset, AOffset ) :-
+	AOffset is Offset /\ -2. % Assumes two's complement
+# else
+align_offset( Offset, Offset ).
+# endif
+#endif
+
+
+#if MC68020
+scale_displacement(SourceRegister, Temporary) -->>
+	[movl(SourceRegister, Temporary),
+	 lsll(LOG_2_BYTES_PER_WORD, Temporary)].
+#endif
+
+#if SPARC
+scale_displacement(SourceRegister, Temporary) -->>
+	[sll(SourceRegister, LOG_2_BYTES_PER_WORD, Temporary)].
+#endif
+
+#if MIPS
+scale_displacement(SourceRegister, Temporary) -->>
+	[sll(Temporary, SourceRegister, LOG_2_BYTES_PER_WORD)].
+#endif
+
+#if PARISC
+scale_displacement(SourceRegister, Temporary) -->>
+	Specifier is 31 - LOG_2_BYTES_PER_WORD,
+	[zdep(SourceRegister, Specifier, Specifier, Temporary)].
+#endif
+
+
+#if CONST_TERMS
+% Define some BAM argument classification predicates
+
+is_a_label(l(P,N)) :- proc_label(P), pos(N).
+is_a_label(i(P,N)) :- proc_label(P), pos(N).
+is_a_label(s(P,N)) :- proc_label(P), pos(N).
+is_a_label(n(P,N)) :- proc_label(P), pos(N).
+is_a_label(P)      :- proc_label(P).
+
+proc_label(N/A) :- atom(N), nat(A).
+proc_label(P) :- atom(P).
+
+pos(N) :- integer(N), N > 0.
+
+nat(N) :- integer(N), N >= 0.
+
+imm(tint^I)     :- integer(I).
+imm(tflt^F)     :- float(F).
+imm(tatm^(N/A)) :- atom(N), nat(A).
+imm(tatm^A)     :- atom(A).
+imm(I)          :- integer(I).
+#endif
+@
+
+
+1.10
+log
+@*** empty log message ***
+@
+text
+@d38 3
+d42 1
+d101 64
+d175 1
+a175 1
+# if TVAR != 0
+d180 1
+a180 1
+# else
+d182 1
+a182 1
+# endif
+d194 1
+@
+
+
+1.9
+log
+@*** empty log message ***
+@
+text
+@d285 1
+a285 1
+	; % \+ i1_immedate(Source1Operand) ->
+@
+
+
+1.8
+log
+@ Fixed bugs in MIPS code for BAM mods
+@
+text
+@d1654 1
+a1654 1
+	b_ea_to_i1_operand(Source2, Source2Operand),
+a1662 2
+	 li(Temporary, Source2Operand),
+	 sw(Temporary, sda_queue_next+word(1)),
+d1664 2
+@
+
+
+1.7
+log
+@Removed module system stuff
+Fixed problems with new 68K stuff
+@
+text
+@d69 1
+a69 1
+	b_ea_to_i1_operand(Source, SourceRegister),
+d98 1
+a98 1
+	b_ea_to_i1_operand(Source, SourceRegister),
+d130 1
+a130 1
+	b_ea_to_i1_operand(Source, SourceRegister),
+d155 1
+a155 1
+	b_ea_to_i1_operand(Source, SourceRegister),
+d264 1
+a264 1
+		[li(Source2Operand, Source2Register),
+d275 1
+a275 1
+	    ;
+d278 2
+a279 2
+		  [beq(Source1Operand, Source2Operand, EqualAddress)]
+		; [bne(Source1Operand, Source2Operand, Address)]
+d282 1
+a282 1
+		[bne(Source1Operand, Source2Operand, Address)]
+d285 1
+a285 1
+	;
+d288 2
+a289 2
+	      [beq(Source2Operand, Source1Operand, EqualAddress)]
+	    ; [bne(Source2Operand, Source1Operand, Address)]
+d292 1
+a292 1
+	    [bne(Source2Operand, Source1Operand, Address)]
+d805 1
+a805 1
+	b_ea_to_i1_register(Source2, Source2Operand),
+d810 1
+a810 2
+	 li(Source2Operand, Source2Immediate),
+	 sw(Temporary, Source1Register-tvar),
+d814 2
+a815 2
+	 bne(Source1Register, Source2Operand, Address),
+	 maybe_free_temporary(Source2Operand),
+d988 3
+a990 3
+	b_ea_to_i1_operand(Source, SourceOperand), !,
+	i1_operand_to_b_aea(SourceOperand, Destination),
+	[maybe_free_temporary(SourceOperand)].
+d1570 1
+a1570 1
+trail_bda(Source, Tag) -->>
+d1573 1
+a1573 1
+	 bgeu(SourceRegister, hb, Label),
+d1592 1
+a1592 1
+trail_bda(Source, Tag) -->>
+@
+
+
+1.6
+log
+@Removed module system stuff
+Fixed b/i1 operand translation
+@
+text
+@d81 1
+a81 1
+#if TVAR != 0
+d83 1
+a83 1
+#endif
+d107 1
+a107 1
+#if TVAR != 0
+d112 1
+a112 2
+#endif
+#if TVAR == 0
+d114 1
+a114 1
+#endif
+d166 1
+a166 1
+#if TVAR != 0
+d170 1
+a170 1
+#else
+d173 1
+a173 1
+#endif
+d186 1
+a186 1
+# if MC68020
+d188 1
+a188 1
+#  if BAM_MODS
+d190 1
+a190 1
+#  else
+d192 1
+a192 1
+#  endif
+d209 1
+a209 1
+#  if BAM_MODS
+d214 1
+a214 1
+#  else
+a215 1
+#  endif
+d217 1
+d219 1
+a219 1
+# if SPARC
+d221 1
+a221 1
+#  if BAM_MODS
+d223 1
+a223 1
+#  else
+d225 1
+a225 1
+#  endif
+d242 1
+a242 1
+#  if BAM_MODS
+d248 1
+a248 1
+#  else
+a249 1
+#  endif
+d251 1
+d253 1
+a253 1
+# if MIPS
+d255 1
+a255 1
+#  if BAM_MODS
+d257 1
+a257 1
+#  else
+d259 1
+a259 1
+#  endif
+d266 1
+a266 1
+#  if BAM_MODS
+d271 1
+a271 1
+#  else
+d273 1
+a273 1
+#  endif
+d276 1
+a276 1
+#  if BAM_MODS
+d281 1
+a281 1
+#  else
+d283 1
+a283 1
+#  endif
+d286 1
+a286 1
+#  if BAM_MODS
+d291 1
+a291 1
+#  else
+d293 1
+a293 1
+#  endif
+d297 1
+a297 1
+# endif
+d299 1
+a299 1
+# if PARISC
+d314 1
+a314 1
+# endif
+d316 1
+a316 1
+# if BAM_MODS
+d322 1
+a322 1
+# endif
+d366 1
+a366 1
+#if TVAR != 0
+d368 1
+a368 1
+#endif
+d389 1
+a389 1
+#if TVAR != 0
+d391 1
+a391 1
+#endif
+d402 1
+a402 1
+#if TVAR != 0
+d404 1
+a404 1
+#endif
+d422 1
+a422 1
+#if TVAR != 0
+d427 1
+a427 2
+#endif
+#if TVAR == 0
+d429 1
+a429 1
+#endif
+d449 1
+a449 1
+#if TVAR != 0
+d454 1
+a454 2
+#endif
+#if TVAR == 0
+d456 1
+a456 1
+#endif
+d465 1
+a465 1
+#if TVAR != 0
+d470 1
+a470 2
+#endif
+#if TVAR == 0
+d472 1
+a472 1
+#endif
+d739 1
+a739 1
+#if BDA
+d790 1
+a790 2
+# endif
+# if TVAR == 0
+d842 1
+a842 1
+# if MC68020
+d877 1
+a877 1
+# endif
+d879 1
+a879 1
+# if SPARC
+d912 1
+a912 4
+
+
+
+#if CONST_TERMS
+d920 1
+a920 4
+#endif 
+
+
+
+a938 43
+# endif
+
+#if CONST_TERMS
+is_a_label(l(P,N)) :-
+        proc_label(P),
+        pos(N).
+is_a_label(i(P,N)) :-
+        proc_label(P),
+        pos(N).
+is_a_label(s(P,N)) :-
+        proc_label(P),
+        pos(N).
+is_a_label(n(P,N)) :-
+        proc_label(P),
+        pos(N).
+is_a_label(P) :-
+        proc_label(P).
+
+proc_label(N/A) :-
+        atom(N),
+        nat(A).
+proc_label(P) :-
+        atom(P).
+
+pos(N) :-
+        integer(N),
+        N > 0.
+
+nat(N) :-
+        integer(N),
+        N >= 0.
+
+imm(tint^I) :-
+	integer(I).
+imm(tflt^F) :-
+	float(F).
+imm(tatm^(N/A)) :-
+	atom(N),
+	nat(A).
+imm(tatm^A) :-
+	atom(A).
+imm(I) :-
+	integer(I).
+d941 1
+a941 2
+
+# if MIPS
+d992 1
+a992 1
+# endif
+d994 1
+a994 1
+# if PARISC
+d1027 1
+a1027 1
+# endif
+d1030 1
+a1030 1
+# if MC68020
+d1064 2
+a1065 2
+	[maybe_free_temporary(SourceRegister)].
+# endif
+d1067 2
+a1068 3
+# if SPARC
+
+#if CONST_TERMS
+d1076 1
+a1076 3
+
+#endif
+
+d1128 1
+a1128 1
+# endif
+d1130 1
+a1130 1
+# if MIPS
+d1181 1
+a1181 1
+# endif
+d1183 1
+a1183 1
+# if PARISC
+d1216 1
+a1216 1
+# endif
+d1218 1
+a1218 1
+# if MC68020
+d1236 1
+a1236 1
+# endif
+d1238 1
+a1238 1
+# if SPARC
+d1277 1
+d1279 1
+a1279 9
+#  if HEAP_ALIGN_2
+align_offset( Offset, AOffset ) :-
+	AOffset is Offset /\ -2. % Assumes two's complement
+#  else
+align_offset( Offset, Offset ).
+#  endif
+# endif
+
+# if MIPS
+d1314 1
+a1314 1
+# endif
+d1316 1
+a1316 1
+# if PARISC
+d1335 1
+a1335 1
+# endif
+d1338 1
+a1338 1
+# if MC68020
+d1368 1
+a1368 1
+# endif
+d1370 1
+a1370 1
+# if SPARC
+d1414 1
+a1414 1
+# endif
+d1416 1
+a1416 1
+# if MIPS
+d1448 1
+a1448 1
+# endif
+d1450 1
+a1450 1
+# if PARISC
+d1479 1
+a1479 1
+# endif
+d1482 1
+a1482 1
+# if MC68020 | PARISC
+d1485 1
+a1485 1
+# endif
+d1487 1
+a1487 1
+# if SPARC
+d1498 1
+a1498 1
+# endif
+d1500 1
+a1500 1
+# if MIPS
+d1511 1
+a1511 1
+# endif
+d1514 1
+a1514 1
+# if MC68020 | PARISC
+d1517 1
+a1517 1
+# endif
+d1519 1
+a1519 1
+# if MIPS | SPARC
+d1524 1
+a1524 1
+# endif
+d1528 1
+a1528 1
+#  if MC68020
+d1547 1
+a1547 1
+#  endif
+d1549 1
+a1549 1
+#  if SPARC
+d1568 1
+a1568 1
+#  endif
+d1570 1
+a1570 1
+#  if MIPS
+d1590 1
+a1590 1
+#  endif
+d1592 1
+a1592 1
+#  if PARISC
+d1609 1
+a1609 1
+#  endif
+d1614 1
+a1614 1
+#  if MC68020
+d1618 1
+a1618 1
+	 allocate_temporary(Temporary1)],
+d1631 2
+a1632 2
+	 free_temporary(Temporary1)].
+#  endif
+d1634 1
+a1634 1
+#  if SPARC
+d1651 1
+a1651 1
+#  endif
+d1653 1
+a1653 1
+#  if MIPS
+d1668 1
+a1668 1
+#  endif
+d1670 1
+a1670 1
+#  if PARISC
+a1689 1
+#  endif
+d1693 1
+a1693 1
+#  if MC68020
+d1718 1
+a1718 1
+#  endif
+d1720 1
+a1720 1
+#  if SPARC
+d1750 1
+a1750 1
+#  endif
+d1752 1
+a1752 1
+#  if MIPS
+d1776 1
+a1776 1
+#  endif
+d1778 1
+a1778 1
+#  if PARISC
+d1806 1
+a1806 1
+#  endif
+d1809 1
+d1811 1
+a1811 1
+#if SPARC
+d1820 1
+d1822 11
+d1835 2
+a1836 1
+# if MC68020
+d1840 1
+a1840 1
+# endif
+d1842 1
+a1842 1
+# if SPARC
+d1845 1
+a1845 1
+# endif
+d1847 1
+a1847 1
+# if MIPS
+d1850 1
+a1850 1
+# endif
+d1852 1
+a1852 1
+# if PARISC
+d1856 25
+a1880 1
+# endif
+@
+
+
+1.5
+log
+@*** empty log message ***
+@
+text
+@d4 1
+a4 1
+ * Copyright (C) 1992 Ralph Clarke Haygood, Thomas W. Getzinger.
+a12 46
+#if MODULAR
+module	unification.
+import	b_aea_imm_to_i1_operand/7,
+	b_aea_to_i1_register/6,
+	b_immediate_to_i1_immediate/2,
+	b_register_to_i1_register/6,
+	fetch_push_term_data/4,
+	get_pointer_tag/4,
+	i1_register_to_b_aea/6,
+	i1_register_to_b_register/6,
+	remove_pointer_tag/4,
+	store_push_term_data/4,
+	tag_available/3.
+export	pragma/5,
+	deref/6,
+	unify/9,
+	trail/5,
+	unify_atomic/7,
+	equal/7,
+	move/6,
+	push/7,
+	adda/7,
+	pad/5
+# if BDA
+	,trail_bda/5
+# endif
+# if SDA
+	,queue_sda/6,
+	 step/4
+# endif
+	.
+#endif
+
+#if MODULAR && SOURCE
+#if AQUARIUS
+#include "b_to_i1.modes"
+:- option(analyze).
+:- option(float).
+:- notoption(comment).
+#endif
+
+:- prolog_flag(character_escapes, _, on).
+
+:- dynamic verbose/0, intermediate_input/0, profile/0.
+#endif
+
+a22 1
+#if SPARC
+d27 1
+a27 3
+#else
+pred_info( i1_register_to_b_aea,      2, [state,dcg]).
+# if MC68020
+a28 1
+# endif
+a66 6
+#if MODULAR && (MODES | SOURCE)
+:- ENTRY(deref(A,B,C,D,E,F),(uninit_reg(D),uninit_reg(F)),nonvar(C),
+	(nonvar(A),nonvar(B),nonvar(C)),n).
+#endif
+
+#if SOURCE
+a184 1
+#endif
+a186 6
+#if MODULAR && (MODES | SOURCE)
+:- ENTRY(equal(A,B,C,D,E,F,G),(uninit_reg(E),uninit_reg(G)),nonvar(D),
+	(nonvar(A),nonvar(B),nonvar(D)),n).
+#endif
+
+#if SOURCE
+a323 1
+#endif
+a325 6
+#if MODULAR && (MODES | SOURCE)
+:- ENTRY(unify(A,B,C,D,E,F,G,H,I),(uninit(G),uninit_reg(I)),nonvar(F),
+	(nonvar(A),nonvar(B),ground(E),nonvar(F)),n).
+#endif
+
+#if SOURCE
+a705 1
+#endif
+a707 6
+#if MODULAR && (MODES | SOURCE)
+:- ENTRY(trail(A,B,C,D,E),(uninit(C),uninit_reg(E)),nonvar(B),
+	(nonvar(A),nonvar(B)),n).
+#endif
+
+#if SOURCE
+a761 1
+#endif
+a763 6
+#if MODULAR && (MODES | SOURCE)
+:- ENTRY(unify_atomic(A,B,C,D,E,F,G),(uninit(E),uninit_reg(G)),nonvar(D),
+	(nonvar(A),ground(B),nonvar(D),nonvar(F)),n).
+#endif
+
+#if SOURCE
+a844 1
+#endif
+a846 6
+#if MODULAR && (MODES | SOURCE)
+:- ENTRY(move(A,B,C,D,E,F),(uninit_reg(D),uninit_reg(F)),nonvar(C),
+	(nonvar(A),nonvar(B),nonvar(C)),n).
+#endif
+
+#if SOURCE
+a1082 1
+#endif
+a1084 6
+#if MODULAR && (MODES | SOURCE)
+:- ENTRY(push(A,B,C,D,E,F,G),(uninit_reg(E),uninit_reg(G)),nonvar(D),
+	(nonvar(A),nonvar(B),nonvar(D)),n).
+#endif
+
+#if SOURCE
+a1400 1
+#endif
+a1402 6
+#if MODULAR && (MODES | SOURCE)
+:- ENTRY(adda(A,B,C,D,E,F,G),(uninit(E),uninit(G)),nonvar(D),
+	(nonvar(A),nonvar(B),nonvar(C),nonvar(D)),n).
+#endif
+
+#if SOURCE
+d1522 1
+a1522 1
+	i1_register_to_b_aea(DestinationRegister, Destination),
+a1544 1
+#endif
+a1546 6
+#if MODULAR && (SPARC || MIPS) && (MODES || SOURCE)
+:- ENTRY(pad(A,B,C,D,E),(uninit(C),uninit(E)),nonvar(B),
+	(nonvar(B),nonvar(C)),n).
+#endif
+
+#if SOURCE
+a1576 1
+#endif
+a1578 6
+#if MODULAR && (MODES | SOURCE)
+:- ENTRY(pragma(A,B,C,D,E),(uninit_reg(C),uninit_reg(E)),nonvar(B),
+	(nonvar(A),nonvar(B),nonvar(C)),n).
+#endif
+
+#if SOURCE
+a1589 1
+#endif
+a1592 6
+# if MODULAR && (MODES | SOURCE)
+:- ENTRY(trail_bda(A,B,C,D,E,F),(uninit(D),uninit_reg(F)),nonvar(C),
+	(nonvar(A),nonvar(C)),n).
+# endif
+
+# if SOURCE
+a1674 1
+# endif
+a1678 5
+# if MODULAR && (MODES | SOURCE)
+????????????
+# endif
+
+# if SOURCE
+a1758 5
+# if MODULAR && (MODES | SOURCE)
+???????????
+# endif
+
+# if SOURCE
+a1872 1
+# endif
+a1887 1
+#if SOURCE
+a1908 6
+#endif
+
+
+#if MODULAR
+end unification.
+#endif
+@
+
+
+1.4
+log
+@changed const_term to word for #if CONST_TERM
+@
+text
+@@
+
+
+1.3
+log
+@Modified equal so it wouldn't generate a warning about testing an unbound
+variable.  It was doing the right thing, but was annoying.
+@
+text
+@d106 1
+a106 1
+pred_info( const_term,         1, [state,dcg]).
+d2015 1
+a2015 1
+const_term(Tag^Label) -->>
+d2018 1
+a2018 1
+	[const_term(Tag^Label)].
+d2020 1
+a2020 1
+const_term(Source) -->>
+d2022 1
+a2022 1
+	[const_term(SourceImmediate)].
+@
+
+
+1.2
+log
+@ Committed to some BAM changes.
+@
+text
+@d273 1
+d278 3
+d306 1
+d312 3
+d330 1
+d335 3
+d340 1
+d345 3
+d350 1
+d355 3
+@
+
+
+1.1
+log
+@Initial revision
+@
+text
+@a36 1
+#  if BAM_MODS
+a37 3
+#  else
+	,trail_bda/6
+#  endif
+a39 1
+#  if BAM_MODS
+a40 3
+#  else
+	,queue_sda/7,
+#  endif
+a69 1
+# if BAM_MODS
+a73 5
+# else
+pred_info( b_immediate_to_i1_operand, 3, [state,dcg]).
+pred_info( b_aea_imm_to_i1_operand,   3, [state,dcg]).
+pred_info( i1_register_to_b_aea,      2, [state,dcg]).
+# endif
+a80 1
+#if BAM_MODS
+a81 3
+#else
+pred_info( i1_register_to_b_register, 2, [state,dcg]).
+#endif
+a92 1
+#if BAM_MODS
+a93 3
+#else
+pred_info( equal,              3, [state,dcg]).
+#endif
+a98 1
+# if BAM_MODS
+a99 3
+# else
+pred_info( trail_bda,          2, [state,dcg]).
+# endif
+a101 1
+# if BAM_MODS
+a102 3
+# else
+pred_info( queue_sda,          3, [state,dcg]).
+# endif
+a124 1
+# if BAM_MODS
+a125 3
+# else
+	b_aea_to_i1_register(Source, SourceRegister),
+# endif
+a147 1
+# if BAM_MODS
+a148 3
+# else
+	i1_register_to_b_aea(WorkRegister, Destination),
+# endif
+a153 1
+# if BAM_MODS
+a154 3
+# else
+	b_aea_to_i1_register(Source, SourceRegister),
+# endif
+a180 1
+# if BAM_MODS
+a181 3
+# else
+	i1_register_to_b_aea(WorkRegister, Destination),
+# endif
+a186 1
+# if BAM_MODS
+a187 3
+# else
+	b_aea_to_i1_register(Source, SourceRegister),
+# endif
+a205 1
+# if BAM_MODS
+a206 3
+# else
+	i1_register_to_b_aea(WorkRegister, Destination),
+# endif
+a211 1
+# if BAM_MODS
+a212 3
+# else
+	b_aea_to_i1_register(Source, SourceRegister),
+# endif
+a237 1
+# if BAM_MODS
+a238 3
+# else
+	i1_register_to_b_aea(WorkRegister, Destination),
+# endif
+d250 1
+a250 2
+#if MC68020
+# if BAM_MODS
+d252 1
+d254 3
+a276 14
+# else
+equal(Source1, Source2, Address) -->>
+	b_immediate_to_i1_immediate(Source2, Source2Immediate), !,
+	b_aea_to_i1_register(Source1, Source1Register),
+	[cmpl(Source2Immediate, Source1Register),
+	 maybe_free_temporary(Source1Register),
+	 jne(Address)].
+equal(Source1, Source2, Address) -->>
+	b_aea_to_i1_register(Source1, Source1Register),
+	b_aea_to_i1_register(Source2, Source2Register),
+	[cmpl(Source2Register, Source1Register),
+	 maybe_free_temporary(Source2Register),
+	 maybe_free_temporary(Source1Register),
+	 jne(Address)].
+a277 1
+#endif
+d279 1
+a279 2
+#if SPARC
+# if BAM_MODS
+d281 1
+d283 3
+a306 9
+# else
+equal(Source1, Source2, Address) -->>
+	b_aea_to_i1_register(Source1, Source1Register),
+	b_aea_imm_to_i1_operand(Source2, Source2Operand, tagged),
+	[cmp(Source1Register, Source2Operand),
+	 maybe_free_temporary(Source1Register),
+	 maybe_free_temporary(Source2Operand),
+	 bne(Address),
+	 nop].
+a307 1
+#endif
+d309 1
+a309 2
+#if MIPS
+# if BAM_MODS
+d311 1
+d313 3
+a340 12
+# else
+equal(Source1, Source2, Address) -->>
+	b_immediate_to_i1_immediate(Source2, Source2Immediate), !,
+	b_aea_to_i1_register(Source1, Source1Register),
+	[bne(Source1Register, Source2Immediate, Address),
+	 maybe_free_temporary(Source1Register)].
+equal(Source1, Source2, Address) -->>
+	b_aea_to_i1_register(Source1, Source1Register),
+	b_aea_to_i1_register(Source2, Source2Register),
+	[bne(Source1Register, Source2Register, Address),
+	 maybe_free_temporary(Source2Register),
+	 maybe_free_temporary(Source1Register)].
+a341 1
+#endif
+d343 2
+a344 4
+#if PARISC
+# if BAM_MODS
+This needs to be filled in
+# else
+a358 1
+#endif
+a829 1
+# if BAM_MODS
+a830 3
+# else
+	b_immediate_to_i1_immediate(Source2, Source2Immediate),
+#endif
+a838 1
+# if BAM_MODS
+a839 3
+# else
+	 movl(Source2Immediate, [Source1Register-tvar]),
+# endif
+a841 1
+# if BAM_MODS
+a843 3
+# else
+	 cmpl(Source2Immediate, Source1Register),
+# endif
+a850 1
+# if BAM_MODS
+a851 5
+# else
+	b_immediate_to_i1_immediate(Source2, Source2Immediate),
+	[set(Source2Immediate,Temporary2),
+	 allocate_temporary(Temporary2)],
+# endif
+a865 1
+# if BAM_MODS
+a866 3
+# else
+	 free_temporary(Temporary2),
+# endif
+a873 1
+# if BAM_MODS
+a874 3
+# else
+	b_immediate_to_i1_immediate(Source2, Source2Immediate),
+# endif
+a878 1
+# if BAM_MODS
+a879 3
+# else
+	 li(Temporary, Source2Immediate),
+# endif
+a883 1
+# if BAM_MODS
+a885 3
+# else
+	 bne(Source1Register, Source2Immediate, Address),
+# endif
+a891 1
+# if BAM_MODS
+a892 3
+# else
+	b_immediate_to_i1_immediate(Source2, Source2Immediate),
+# endif
+a897 1
+# if BAM_MODS
+a898 3
+# else
+	 set(Source2Immediate, Temporary),
+# endif
+a902 1
+# if BAM_MODS
+a904 3
+# else
+	 'comib,<>'(Source2Immediate, Source1Register, Address),
+# endif
+a931 1
+#  if BAM_MODS
+a932 3
+#  else
+	i1_register_to_b_aea(DestinationRegister, Destination),
+#  endif
+a946 1
+#  if BAM_MODS
+a947 3
+#  else
+	i1_register_to_b_aea(DestinationRegister, Destination),
+#  endif
+a948 1
+#  if BAM_MODS
+a952 12
+#  else
+move(Source, Destination) -->>
+	b_immediate_to_i1_immediate(Source, SourceImmediate), !,
+	[movl(SourceImmediate, DestinationRegister),
+	 maybe_allocate_temporary(DestinationRegister)],
+	i1_register_to_b_aea(DestinationRegister, Destination),
+	[maybe_free_temporary(DestinationRegister)].
+move(Source, Destination) -->>
+	b_aea_to_i1_register(Source, SourceRegister),
+	i1_register_to_b_aea(SourceRegister, Destination),
+	[maybe_free_temporary(SourceRegister)].
+#  endif
+a962 1
+#  if BAM_MODS
+a963 3
+#  else
+	i1_register_to_b_aea(DestinationRegister, Destination),
+#  endif
+a976 1
+#  if BAM_MODS
+a977 3
+#  else
+	i1_register_to_b_aea(DestinationRegister, Destination),
+#  endif
+a985 1
+#  if BAM_MODS
+a986 3
+#  else
+	i1_register_to_b_aea(DestinationRegister, Destination),
+#  endif
+a996 1
+#  if BAM_MODS
+a997 3
+#  else
+	i1_register_to_b_aea(DestinationRegister, Destination),
+#  endif
+a1014 1
+#  if BAM_MODS
+a1015 3
+#  else
+	i1_register_to_b_aea(DestinationRegister, Destination),
+#  endif
+a1016 1
+#  if BAM_MODS
+a1020 12
+#  else
+move(Source, Destination) -->>
+	b_immediate_to_i1_immediate(Source, SourceImmediate), !,
+	[set(SourceImmediate, DestinationRegister),
+	 maybe_allocate_temporary(DestinationRegister)],
+	i1_register_to_b_aea(DestinationRegister, Destination),
+	[maybe_free_temporary(DestinationRegister)].
+move(Source, Destination) -->>
+	b_aea_to_i1_register(Source, SourceRegister),
+	i1_register_to_b_aea(SourceRegister, Destination),
+	[maybe_free_temporary(SourceRegister)].
+#  endif
+a1074 1
+#  if BAM_MODS
+a1075 3
+#  else
+	i1_register_to_b_aea(DestinationRegister, Destination),
+#  endif
+a1088 1
+#  if BAM_MODS
+a1089 3
+#  else
+	i1_register_to_b_aea(DestinationRegister, Destination),
+#  endif
+a1097 1
+#  if BAM_MODS
+a1098 3
+#  else
+	i1_register_to_b_aea(DestinationRegister, Destination),
+#  endif
+a1111 1
+#  if BAM_MODS
+a1112 3
+#  else
+	i1_register_to_b_aea(DestinationRegister, Destination),
+#  endif
+a1113 1
+#  if BAM_MODS
+a1117 12
+#  else
+move(Source, Destination) -->>
+	b_immediate_to_i1_immediate(Source, SourceImmediate), !,
+	[li(DestinationRegister, SourceImmediate),
+	 maybe_allocate_temporary(DestinationRegister)],
+	i1_register_to_b_aea(DestinationRegister, Destination),
+	[maybe_free_temporary(DestinationRegister)].
+move(Source, Destination) -->>
+	b_aea_to_i1_register(Source, SourceRegister),
+	i1_register_to_b_aea(SourceRegister, Destination),
+	[maybe_free_temporary(SourceRegister)].
+#  endif
+a1132 1
+#  if BAM_MODS
+a1133 3
+#  else
+	i1_register_to_b_aea(DestinationRegister, Destination),
+#  endif
+a1146 1
+#  if BAM_MODS
+a1147 3
+#  else
+	i1_register_to_b_aea(DestinationRegister, Destination),
+#  endif
+a1148 1
+#  if BAM_MODS
+a1152 12
+#  else
+move(Source, Destination) -->>
+	b_immediate_to_i1_immediate(Source, SourceImmediate), !,
+	[set(SourceImmediate, DestinationRegister),
+	 maybe_allocate_temporary(DestinationRegister)],
+	i1_register_to_b_aea(DestinationRegister, Destination),
+	[maybe_free_temporary(DestinationRegister)].
+move(Source, Destination) -->>
+	b_aea_to_i1_register(Source, SourceRegister),
+	i1_register_to_b_aea(SourceRegister, Destination),
+	[maybe_free_temporary(SourceRegister)].
+#  endif
+a1193 1
+#  if BAM_MODS
+a1197 9
+#  else
+push(Source, Pointer, Increment) -->>
+	b_immediate_to_i1_immediate(Source, SourceImmediate), !,
+	push_1(SourceImmediate, Pointer, Increment).
+push(Source, Pointer, Increment) -->>
+	b_aea_to_i1_register(Source, SourceRegister),
+	push_1(SourceRegister, Pointer, Increment),
+	[maybe_free_temporary(SourceRegister)].
+#  endif
+a1259 1
+#  if BAM_MODS
+a1263 12
+#  else
+push(Source, Pointer, Increment) -->>
+	b_immediate_to_i1_immediate(Source, SourceImmediate), !,
+	[set(SourceImmediate, Temporary),
+	 allocate_temporary(Temporary)],
+	push_1(Temporary, Pointer, Increment),
+	[free_temporary(Temporary)].
+push(Source, Pointer, Increment) -->>
+	b_aea_to_i1_register(Source, SourceRegister),
+	push_1(SourceRegister, Pointer, Increment),
+	[maybe_free_temporary(SourceRegister)].
+#  endif
+a1312 1
+#  if BAM_MODS
+a1316 12
+#  else
+push(Source, Pointer, Increment) -->>
+	b_immediate_to_i1_immediate(Source, SourceImmediate), !,
+	[li(Temporary, SourceImmediate),
+	 allocate_temporary(Temporary)],
+	push_1(Temporary, Pointer, Increment),
+	[free_temporary(Temporary)].
+push(Source, Pointer, Increment) -->>
+	b_aea_to_i1_register(Source, SourceRegister),
+	push_1(SourceRegister, Pointer, Increment),
+	[maybe_free_temporary(SourceRegister)].
+#  endif
+a1347 1
+#  if BAM_MODS
+a1351 12
+#  else
+push(Source, Pointer, Increment) -->>
+	b_immediate_to_i1_immediate(Source, SourceImmediate), !,
+	[set(SourceImmediate, Temporary),
+	 allocate_temporary(Temporary)],
+	push_1(Temporary, Pointer, Increment),
+	[free_temporary(Temporary)].
+push(Source, Pointer, Increment) -->>
+	b_aea_to_i1_register(Source, SourceRegister),
+	push_1(SourceRegister, Pointer, Increment),
+	[maybe_free_temporary(SourceRegister)].
+#  endif
+a1369 1
+#  if BAM_MODS
+a1370 3
+#  else
+	i1_register_to_b_register(PointerRegister, Pointer),
+#  endif
+a1410 1
+#  if BAM_MODS
+a1411 3
+#  else
+	i1_register_to_b_register(PointerRegister, Pointer),
+#  endif
+a1454 1
+#  if BAM_MODS
+a1455 3
+#  else
+	i1_register_to_b_register(PointerRegister, Pointer),
+#  endif
+a1475 1
+#  if BAM_MODS
+a1476 3
+#  else
+	i1_register_to_b_register(PointerRegister, Pointer),
+#  endif
+a1495 1
+#  if BAM_MODS
+a1496 3
+#  else
+	i1_register_to_b_aea(DestinationRegister, Destination),
+#  endif
+a1505 1
+#  if BAM_MODS
+a1506 4
+#  else
+	i1_register_to_b_aea(BaseRegister, Base),
+#  endif
+	i1_register_to_b_aea(BaseRegister, Base),
+a1549 1
+#  if BAM_MODS
+a1550 3
+#  else
+	i1_register_to_b_aea(DestinationRegister, Destination),
+#  endif
+a1561 1
+#  if BAM_MODS
+a1562 3
+#  else
+	i1_register_to_b_aea(DestinationRegister, Destination),
+#  endif
+a1583 1
+#  if BAM_MODS
+a1584 3
+#  else
+	i1_register_to_b_aea(DestinationRegister, Destination),
+#  endif
+a1595 1
+#  if BAM_MODS
+a1596 3
+#  else
+	i1_register_to_b_aea(DestinationRegister, Destination),
+#  endif
+a1616 1
+#  if BAM_MODS
+a1617 3
+#  else
+	i1_register_to_b_aea(BaseRegister, Base),
+#  endif
+a1626 1
+#  if BAM_MODS
+a1627 3
+#  else
+	i1_register_to_b_aea(DestinationRegister, Destination),
+#  endif
+a1699 1
+#   if BAM_MODS
+a1717 17
+#   else
+trail_bda(Source, Tag) -->>
+	b_aea_to_i1_register(Source, SourceRegister),
+	[cmpl(hb, SourceRegister),
+	 jpl(Label),
+	 movl(SourceRegister, Temporary1),
+	 maybe_free_temporary(SourceRegister),
+	 allocate_prefer_address_temporary(Temporary1),
+	 subl(Tag, Temporary1),
+	 movl([Temporary1-0], Temporary2),
+	 allocate_temporary(Temporary2),
+	 movl(Temporary1, [post_increment(tr)]),
+	 movl(Temporary2, [post_increment(tr)]),
+	 free_temporary(Temporary2),
+	 free_temporary(Temporary1),
+	 label(Label)].
+#   endif
+a1720 1
+#   if BAM_MODS
+a1738 17
+#   else
+trail_bda(Source, Tag) -->>
+	b_aea_to_i1_register(Source, SourceRegister),
+	[cmp(SourceRegister, hb),
+	 bgeu(Label),
+	 sub(SourceRegister, Tag, Temporary1),
+	 maybe_free_temporary(SourceRegister),
+	 allocate_temporary(Temporary1),
+	 ld([Temporary1-0], Temporary2),
+	 allocate_temporary(Temporary2),
+	 st(Temporary1, [tr+word(0)]),
+	 st(Temporary2, [tr+word(1)]),
+	 free_temporary(Temporary2),
+	 free_temporary(Temporary1),
+	 add(tr, word(2), tr),
+	 label(Label)].
+#   endif
+a1742 1
+#   if BAM_MODS
+a1760 17
+#   else
+	b_aea_to_i1_register(Source, SourceRegister),
+	[noreorder,
+	 bgeu(SourceRegister, hb, Label),
+	 subu(Temporary1, SourceRegister, Tag),
+	 maybe_free_temporary(SourceRegister),
+	 allocate_temporary(Temporary1),
+	 reorder,
+	 lw(Temporary2, Temporary1-0),
+	 allocate_temporary(Temporary2),
+	 sw(Temporary1, tr+word(0)),
+	 sw(Temporary2, tr+word(1)),
+	 free_temporary(Temporary2),
+	 free_temporary(Temporary1),
+	 addu(tr, word(2)),
+	 label(Label)].
+#   endif
+a1791 1
+#   if BAM_MODS
+a1808 33
+#   else
+queue_sda(Source1, Source2, Tag) -->>
+	b_immediate_to_i1_immediate(Source2, Source2Immediate), !,
+	[movl([&(sda_queue_next)], Temporary1),
+	 allocate_temporary(Temporary1)],
+	b_aea_to_i1_register(Source1, Source1Register),
+	[movl(Source1Register, Temporary2),
+	 maybe_free_temporary(Source1Register),
+	 allocate_temporary(Temporary2),
+	 subl(Tag, Temporary2),
+	 movl(Temporary2, [Temporary1+word(0)]),
+	 free_temporary(Temporary2),
+	 movl(Source2Immediate, [Temporary1+word(1)]),
+	 addl(word(2), Temporary1),
+	 movl(Temporary1, [&(sda_queue_next)]),
+	 free_temporary(Temporary1)].
+queue_sda(Source1, Source2, Tag) -->>
+	[movl([&(sda_queue_next)], Temporary1),
+	 allocate_temporary(Temporary1)],
+	b_aea_to_i1_register(Source1, Source1Register),
+	[movl(Source1Register, Temporary2),
+	 maybe_free_temporary(Source1Register),
+	 allocate_temporary(Temporary2),
+	 subl(Tag, Temporary2),
+	 movl(Temporary2, [Temporary1+word(0)]),
+	 free_temporary(Temporary2)],
+	b_aea_to_i1_register(Source2, Source2Register),
+	[movl(Source2Register, [Temporary1+word(1)]),
+	 maybe_free_temporary(Source2Register),
+	 addl(word(2), Temporary1),
+	 movl(Temporary1, [&(sda_queue_next)]),
+	 free_temporary(Temporary1)].
+#   endif
+a1811 1
+#   if BAM_MODS
+a1813 4
+#   else
+queue_sda(Source1, Source2, Tag) -->>
+	b_aea_imm_to_i1_operand(Source2, Source2Operand, tagged),
+#   endif
+a1814 1
+#   if BAM_MODS
+a1822 5
+#   else
+	[xor(Source1Register, Tag, Temporary1),
+	 maybe_free_temporary(Source1Register),
+	 allocate_temporary(Temporary1)],
+#   endif
+a1830 1
+#   if BAM_MODS
+a1844 24
+#   else
+queue_sda(Source1, Source2, Tag) -->>
+	b_immediate_to_i1_immediate(Source2, Source2Immediate), !,
+	b_aea_to_i1_register(Source1, Source1Register),
+	[subu(Temporary, Source1Register, Tag),
+	 maybe_free_temporary(Source1Register),
+	 allocate_temporary(Temporary),
+	 sw(Temporary, sda_queue_next+word(0)),
+	 li(Temporary, Source2Immediate),
+	 sw(Temporary, sda_queue_next+word(1)),
+	 free_temporary(Temporary),
+	 addu(sda_queue_next, word(2))].
+queue_sda(Source1, Source2, Tag) -->>
+	b_aea_to_i1_register(Source1, Source1Register),
+	[subu(Temporary, Source1Register, Tag),
+	 maybe_free_temporary(Source1Register),
+	 allocate_temporary(Temporary),
+	 sw(Temporary, sda_queue_next+word(0)),
+	 free_temporary(Temporary)],
+	b_aea_to_i1_register(Source2, Source2Register),
+	[sw(Source2Register, sda_queue_next+word(1)),
+	 maybe_free_temporary(Source2Register),
+	 addu(sda_queue_next, word(2))].
+#   endif
+a1847 1
+#   if BAM_MODS
+a1866 32
+#   else
+queue_sda(Source1, Source2, Tag) -->>
+	b_immediate_to_i1_immediate(Source2, Source2Immediate), !,
+	[ldw([&(sda_queue_next)], Temporary1),
+	 allocate_temporary(Temporary1)],
+	b_aea_to_i1_register(Source1, Source1Register),
+	[addi(-Tag, Source1Register, Temporary2),
+	 maybe_free_temporary(Source1Register),
+	 allocate_temporary(Temporary2),
+	 stwm(Temporary2, [Temporary1+word(1)]),
+	 free_temporary(Temporary2),
+	 set(Source2Immediate, Temporary3),
+	 allocate_temporary(Temporary3),
+	 stwm(Temporary3, [Temporary1+word(1)]),
+	 free_temporary(Temporary3),
+	 stw(Temporary1, [&(sda_queue_next)]),
+	 free_temporary(Temporary1)].
+queue_sda(Source1, Source2, Tag) -->>
+	[ldw([&(sda_queue_next)], Temporary1),
+	 allocate_temporary(Temporary1)],
+	b_aea_to_i1_register(Source1, Source1Register),
+	[addi(-Tag, Source1Register, Temporary2),
+	 maybe_free_temporary(Source1Register),
+	 allocate_temporary(Temporary2),
+	 stwm(Temporary2, [Temporary1+word(1)]),
+	 free_temporary(Temporary2)],
+	b_aea_to_i1_register(Source2, Source2Register),
+	[stwm(Source2Register, [Temporary1+word(1)]),
+	 maybe_free_temporary(Source2Register),
+	 stw(Temporary1, [&(sda_queue_next)]),
+	 free_temporary(Temporary1)].
+#   endif
+@

@@ -1,0 +1,69 @@
+head     1.2;
+branch   ;
+access   rhaygood;
+symbols  ;
+locks    ; strict;
+comment  @@;
+
+
+1.2
+date     93.02.24.15.43.07;  author parer;  state Exp;
+branches ;
+next     1.1;
+
+1.1
+date     93.02.12.13.14.47;  author tgetzing;  state Exp;
+branches ;
+next     ;
+
+
+desc
+@This is the top-level interpreter for Aquarius Prolog.
+@
+
+
+1.2
+log
+@added message when using PARISC and HUX
+@
+text
+@/*
+ * top_level/sources/top_level.cpp is part of Aquarius Prolog.
+ *
+ * Copyright (C) 1992 Ralph Clarke Haygood
+ */
+
+'$ top_level_0' :-
+	nl,
+	write(
+#if MC68020 & HPUX
+'Aquarius Prolog version 1.0 top-level (MC68020, HP-UX)'
+#endif
+#if PARISC & HPUX
+'Aquarius Prolog version 1.0 top-level (PARISC, HP-UX)'
+#endif
+#if MC68020 & SUNOS
+'Aquarius Prolog version 1.0 top-level (MC68020, SunOS)'
+#endif
+#if SPARC & SUNOS
+'Aquarius Prolog version 1.0 top-level (SPARC, SunOS)'
+#endif
+#if MIPS & RISCOS
+'Aquarius Prolog version 1.0 top-level (MIPS R3000, RISC/os)'
+#endif
+#if MIPS & ULTRIX
+'Aquarius Prolog version 1.0 top-level (MIPS R3000, ULTRIX)'
+#endif
+	     ), nl,
+	nl,
+	'$ top_level'.
+@
+
+
+1.1
+log
+@Initial revision
+@
+text
+@d13 3
+@

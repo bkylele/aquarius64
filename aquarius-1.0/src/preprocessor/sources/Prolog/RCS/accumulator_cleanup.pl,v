@@ -1,0 +1,52 @@
+head     1.1;
+branch   ;
+access   rhaygood;
+symbols  ;
+locks    ; strict;
+comment  @% @;
+
+
+1.1
+date     93.02.12.13.27.10;  author tgetzing;  state Exp;
+branches ;
+next     ;
+
+
+desc
+@This file removes accumulator definitions between source files.
+@
+
+
+
+1.1
+log
+@Initial revision
+@
+text
+@%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% For Quintus Prolog only:
+% Used to clean up declarations between compilations of files using
+% the extended DCG preprocessor.
+
+:- abolish([pass_info/1,pass_info/2,acc_info/5,acc_info/7,pred_info/3]).
+:- multifile pass_info/1.
+:- multifile pass_info/2.
+:- multifile acc_info/5.
+:- multifile acc_info/7.
+:- multifile pred_info/3.
+
+% Dummy clauses so the compiler won't complain of nonexistence:
+
+pass_info('_dummy').
+
+pass_info('_dummy', _).
+
+acc_info('_dummy', _, _, _, _).
+
+acc_info('_dummy', _, _, _, _, _, _).
+
+pred_info('_dummy', 0, _).
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+@

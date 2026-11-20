@@ -1,0 +1,32 @@
+Parse: [what,rivers,are,there,?]
+ --> whq(A,s(np(3+plu,np_head(int_det(A),[],river),[]),verb(be,active,pres+fin,[],pos),[void],[]))
+Parse: [does,afghanistan,border,china,?]
+ --> q(s(np(3+sin,name(afghanistan),[]),verb(border,active,pres+fin,[],pos),[arg(dir,np(3+sin,name(china),[]))],[]))
+Parse: [what,is,the,capital,of,upper_volta,?]
+ --> whq(A,s(np(3+sin,wh(A),[]),verb(be,active,pres+fin,[],pos),[arg(dir,np(3+sin,name(capital),[]))],[pp(prep(of),np(3+sin,name(upper_volta),[]))]))
+Parse: [where,is,the,largest,country,?]
+ --> whq(A,s(np(3+sin,name(largest),[]),verb(be,active,pres+fin,[],pos),[arg(dir,np(3+sin,name(country),[]))],[pp(prep(in),np(B,np_head(int_det(A),[],place),[]))]))
+Parse: [which,country,`,s,capital,is,london,?]
+ --> whq(A,s(np(3+sin,name(capital),[pp(poss,np(3+sin,np_head(int_det(A),[],country),[]))]),verb(be,active,pres+fin,[],pos),[arg(dir,np(3+sin,name(london),[]))],[]))
+Parse: [which,countries,are,european,?]
+ --> whq(A,s(np(3+plu,np_head(int_det(A),[],country),[]),verb(be,active,pres+fin,[],pos),[arg(predicate,adj(european))],[]))
+Parse: [how,large,is,the,smallest,american,country,?]
+ --> whq(A,s(np(3+sin,np_head(det(the(sin)),[sup(most,adj(small)),adj(american)],country),[]),verb(be,active,pres+fin,[],pos),[arg(predicate,value(adj(large),wh(A)))],[]))
+Parse: [what,is,the,ocean,that,borders,african,countries,and,that,borders,asian,countries,?]
+ --> whq(A,s(np(3+sin,wh(A),[]),verb(be,active,pres+fin,[],pos),[arg(dir,np(3+sin,np_head(det(the(sin)),[],ocean),[conj(and,rel(B,s(np(3+sin,wh(B),[]),verb(border,active,pres+fin,[],pos),[arg(dir,np(3+plu,np_head(generic,[adj(african)],country),[]))],[])),rel(C,s(np(3+sin,wh(C),[]),verb(border,active,pres+fin,[],pos),[arg(dir,np(3+plu,np_head(generic,[adj(asian)],country),[]))],[])))]))],[]))
+Parse: [what,are,the,capitals,of,the,countries,bordering,the,baltic,?]
+ --> whq(A,s(np(3+plu,wh(A),[]),verb(be,active,pres+fin,[],pos),[arg(dir,np(3+sin,name(capitals),[]))],[pp(prep(of),np(3+plu,np_head(det(the(plu)),[],country),[reduced_rel(B,s(np(3+plu,wh(B),[]),verb(border,active,inf,[prog],pos),[arg(dir,np(3+sin,name(baltic),[]))],[]))]))]))
+Parse: [which,countries,are,bordered,by,two,seas,?]
+ --> whq(A,s(np(3+plu,np_head(int_det(A),[],country),[]),verb(border,passive,pres+fin,[],pos),[],[pp(prep(by),np(3+plu,np_head(quant(same,nb(2)),[],sea),[]))]))
+Parse: [how,many,countries,does,the,danube,flow,through,?]
+ --> whq(A,s(np(3+sin,name(the),[]),verb(do,active,pres+fin,[],pos),[arg(ind,np(3+sin,name(danube),[])),arg(dir,np(3+sin,name(flow),[]))],[pp(prep(through),np(3+plu,np_head(quant(same,wh(A)),[],country),[]))]))
+Parse: [what,is,the,total,area,of,countries,south,of,the,equator,and,not,in,australasia,?]
+ --> whq(A,s(np(3+sin,wh(A),[]),verb(be,active,pres+fin,[],pos),[arg(dir,np(3+sin,np_head(det(the(sin)),[adj(total)],area),[pp(prep(of),np(3+sin,name(countries),[])),conj(and,reduced_rel(B,s(np(3+sin,wh(B),[]),verb(be,active,pres+fin,[],pos),[arg(predicate,pp(prep(southof),np(3+sin,name(equator),[])))],[])),reduced_rel(C,s(np(3+sin,wh(C),[]),verb(be,active,pres+fin,[],neg),[arg(predicate,pp(prep(in),np(3+sin,name(australasia),[])))],[])))]))],[]))
+Parse: [what,is,the,average,area,of,the,countries,in,each,continent,?]
+ --> whq(A,s(np(3+sin,wh(A),[]),verb(be,active,pres+fin,[],pos),[arg(dir,np(3+sin,np_head(det(the(sin)),[adj(average)],area),[pp(prep(of),np(3+sin,name(countries),[])),pp(prep(in),np(3+sin,np_head(det(each),[],continent),[]))]))],[]))
+Parse: [is,there,more,than,one,country,in,each,continent,?]
+ --> q(s(there,verb(be,active,pres+fin,[],pos),[arg(dir,np(3+sin,np_head(quant(more,nb(1)),[],country),[pp(prep(in),np(3+sin,np_head(det(each),[],continent),[]))]))],[]))
+Parse: [is,there,some,ocean,that,does,not,border,any,country,?]
+ --> q(s(there,verb(be,active,pres+fin,[],pos),[arg(dir,np(3+sin,np_head(det(some),[],ocean),[rel(A,s(np(3+sin,wh(A),[]),verb(border,active,pres+fin,[],neg),[arg(dir,np(3+sin,np_head(det(any),[],country),[]))],[]))]))],[]))
+Parse: [what,are,the,countries,from,which,a,river,flows,into,the,black_sea,?]
+ --> whq(A,s(np(3+plu,wh(A),[]),verb(be,active,pres+fin,[],pos),[arg(dir,np(3+plu,np_head(det(the(plu)),[],country),[rel(B,s(np(3+sin,np_head(det(a),[],river),[]),verb(flow,active,pres+fin,[],pos),[],[pp(prep(from),np(3+plu,wh(B),[])),pp(prep(into),np(3+sin,name(black_sea),[]))]))]))],[]))

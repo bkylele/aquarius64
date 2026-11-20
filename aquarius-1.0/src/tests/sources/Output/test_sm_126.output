@@ -1,0 +1,2 @@
+[a(A,B,zz),A=s(t,xx),B=[xx|yy],b(yy,zz)]
+[a(x,A,z),A=s(y),([s(x)];[B=[C,y|D],D=m(w),C=[],t(B)]),f(w)]

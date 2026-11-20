@@ -1,0 +1,24 @@
+Nov 7, 1992: Tom Getzinger
+Affected files: *.pl, *.cpp
+I incorporated (most) changes from Peter's version of the compiler.  I
+didn't comment out the align compiler option, since I need this for the
+SPARC.
+
+Nov 8, 1992: Tom Getzinger
+Affected files: peephole.cpp
+peep_choice was optimizing 'choice(1/N),fail' into a jump to the failure
+label and turning that choice into 'choice(1/N,[no,no,2],_)' since it
+was copying the register list from the second choice instead of the first
+choice (see test_sm_151).  Now, it gets it from the first choice.
+
+Nov 8, 1992: Tom Getzinger
+Affected files: peephole.cpp
+peep_choice was generating a reference to a label removed by peep_dead.
+For example: 'choice(1/N,_,L1),fail,label(L1),choice(2/N,_,L2),label(L2),
+jump(L3),label(L3)' became: 'jump(L1),label(L1),choice(1/N),_,L2),label(L3)'.
+This happened because peep_dead turned the choice(2/N) into choice(2/N,_,L3)
+and removed the label(L2),jump(L3) and peep_choice changed the choice(2/N)
+into choice(1/N,_,L2), i.e., peep_choice didn't know about the change that
+peep_dead had made (see test_sm_151).  I fixed this by rebuilding the
+block array after returning from peep_dead and before calling peep_choice.
+This isn't the most efficient solution, but it works.

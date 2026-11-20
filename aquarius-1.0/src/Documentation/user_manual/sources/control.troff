@@ -1,0 +1,255 @@
+.so initialize.troff
+.bp
+.h1 "6." "Control"
+.lP
+This chapter describes fundamental predicates and control structures.
+.h2 "6-1." "\f[HBI]+P\f(HB, \f[HBI]+Q\f(NR"
+.lP
+\fH(\|\f(HO\h'-.3'P\fH, \f(HOQ\fH\|)\f(NR, the conjunction of \f(HOP\f(NR
+and \f(HOQ\f(NR, succeeds if first \f(HOP\f(NR succeeds and 
+then \f(HOQ\f(NR succeeds.  This is not a built-in predicate, but it is like a
+built-in predicate in
+that \fHcall((\|\f(HO\h'-.3'P\fH, \f(HOQ\fH\|))\f(NR executes the
+conjunction of \f(HOP\f(NR and \f(HOQ\f(NR. 
+.h2 "6-2." "\f[HBI]+P\f(HB ; \f[HBI]+Q\f(NR"
+.lP
+\fH(\|\f(HO\h'-.3'P\fH ; \f(HOQ\fH\|)\f(NR, the disjunction of
+\f(HOP\f(NR and \f(HOQ\f(NR, succeeds if either first \f(HOP\f(NR 
+succeeds or then \f(HOQ\f(NR succeeds.  This is not a built-in
+predicate, but it 
+is like a built-in predicate in
+that \fHcall((\|\f(HO\h'-.3'P\fH ; \f(HOQ\fH\|))\f(NR executes the
+disjunction of \f(HOP\f(NR and \f(HOQ\f(NR. 
+.h2 "6-3." "\f(HB!\f(NR"
+.lP
+\fH!\f(NR, the cut, succeeds immediately, but if backtracking returns to
+it, the parent goal (the goal that matched the head of the clause
+containing the cut) fails.  This is not a built-in predicate, but it
+is like a built-in predicate in that goals containing cuts may be passed
+to \fHcall/1\f(NR; the execution of such goals is described with
+\fHcall/1\f(NR.
+.h2 "6-4." "\f[HBI]+P\f(HB -> \f[HBI]+Q\f(HB ; \f[HBI]+R\f(NR"
+.lP
+\f(HOP\fH \(mi> \f(HOQ\fH ; \f(HOR\f(NR is the conditional goal read
+.sp .75
+if \f(HOP\f(NR then \f(HOQ\f(NR else \f(HOR\f(NR
+.sp .75
+.bp \" by-hand format fix
+First \f(HOP\f(NR is executed.  If it succeeds, then \f(HOQ\f(NR is
+executed, and if \f(HOQ\f(NR 
+fails, the conditional goal fails.  If \f(HOP\f(NR fails, then
+\f(HOR\f(NR is executed, 
+and if \f(HOR\f(NR fails, the conditional goal fails.  Note that if
+\f(HOP\f(NR succeeds 
+but \f(HOQ\f(NR fails, backtracking into \f(HOP\f(NR does not occur;
+\fH\(mi>\ /2\f(NR behaves like 
+a cut whose range is restricted to the disjunction in which it occurs.
+Also note that \f(HOP\f(NR is allowed to contain cuts; Aquarius Prolog differs
+from Quintus Prolog in this respect.  This is not a built-in predicate,
+but it is like a built-in predicate in
+that \fHcall((\|\f(HO\h'-.3'P\fH \(mi> \f(HOQ\fH ; \f(HOR\fH\|))\f(NR executes
+the conditional goal \f(HOP\fH \(mi> \f(HOQ\fH ; \f(HOR\f(NR.
+.br   \" by-hand format fix
+.sv 1 \" "
+.h2 "6-5." "\f[HBI]+P\f(HB -> \f[HBI]+Q\f(NR"
+.lP
+\f(HOP\fH \(mi> \f(HOQ\f(NR, when other than the first argument of a
+disjunction, is the 
+conditional goal read
+.sp .75
+if \f(HOP\f(NR then \f(HOQ\f(NR else fail
+.sp .75
+that is, it is equivalent to \f(HOP\fH \(mi> \f(HOQ\fH ; fail\f(NR.
+First \f(HOP\f(NR is executed, 
+and if it succeeds, then \f(HOQ\f(NR is executed.  Note that if
+\f(HOP\f(NR succeeds 
+but \f(HOQ\f(NR fails, backtracking into \f(HOP\f(NR does not occur;
+\fH\(mi>\ /2\f(NR behaves 
+like a cut whose range is restricted to the conditional goal.
+Also note that \f(HOP\f(NR is allowed to contain cuts; Aquarius Prolog
+differs from Quintus Prolog in this respect.  This is not a
+built-in predicate, but it is like a built-in predicate in
+that \fHcall((\|\f(HO\h'-.3'P\fH \(mi> \f(HOQ\fH\|))\f(NR executes the
+conditional goal \f(HOP\fH \(mi> \f(HOQ\f(NR. 
+.br   \" by-hand format fix
+.sv 1 \" "
+.h2 "6-6." "\f(HB\e+ \f[HBI]+P\f(NR"
+.lP
+\fH\e+ \f(HOP\f(NR, the negation-by-failure of \f(HOP\f(NR, fails if
+\f(HOP\f(NR succeeds and succeeds 
+if \f(HOP\f(NR fails.  It is equivalent to \f(HOP\fH \(mi> fail ;
+true\f(NR.  Note that \f(HOP\f(NR is 
+allowed to contain cuts; Aquarius Prolog differs from Quintus Prolog
+in this respect.  This is not a built-in predicate, but it is like a
+built-in predicate in that \fHcall(\e+ \|\f(HOP\fH\|)\f(NR executes the
+negation-by-failure of \f(HOP\f(NR.
+.lP
+Note that with a prefix operator such as \fH\e+ /1\f(NR, it is necessary to be
+careful about spaces if the argument is in parentheses.  For example,
+.lP
+\fH\e+ \|(\f(HOP\fH, \f(HOQ\fH\|)\f(NR
+.lP
+is the negation-by-failure of the conjunction of \f(HOP\f(NR and
+\f(HOQ\f(NR, but 
+.lP
+\fH\e+(\f(HOP\fH, \f(HOQ\fH\|)\f(NR
+.lP
+is a call to \fH\e+ /2\f(NR with arguments \f(HOP\f(NR and \f(HOQ\f(NR.
+.bp \" by-hand format fix
+.h2 "6-7." "\f(HBcall(\|\f[HBI]\h'-.3'+Goal\f(HB\|)\f(NR"
+.lP
+\fHcall(\|\f(HO\h'-.3'Goal\fH\|)\f(NR behaves as if
+.lP
+\fHcall(\|\f(HO\h'-.3'Goal\fH\|) :\(mi \f(HOGoal\fH.\f(NR
+.lP
+Thus, for example, \fHcall((foo(\f(HOX\fH\|), !))\f(NR
+behaves as if
+.lP
+\fHcall((foo(\f(HOX\fH\|), !)) :\(mi foo(\f(HOX\fH\|), !.\f(NR
+.lP
+\f(HOGoal\f(NR may contain cuts, but those cuts cannot escape from
+\fHcall(\|\f(HO\h'-.3'Goal\fH\|)\f(NR
+to affect the parent goal; \fHcall(!)\f(NR is equivalent to \fHtrue\f(NR.
+.lP
+If \f(HOGoal\f(NR is not instantiated, an instantiation fault occurs.
+If \f(HOGoal\f(NR 
+is instantiated to something other than a term having the form of a
+legal goal, that is, an atom or compound term, a type failure occurs.
+If \f(HOGoal\f(NR is instantiated to a call to an unknown predicate, an unknown
+predicate failure occurs.  Further error conditions may arise from
+execution of \f(HOGoal\f(NR.  The same criteria apply to each subgoal
+of \f(HOGoal\f(NR. 
+.lP
+Note that error messages from \fHcall/1\f(NR mention only the goal from which
+the error condition arises, which may be a subgoal of the goal \fHcall/1\f(NR
+is passed at user-level.  For example:
+.lP
+.nf
+\fC| ?- call((X,true)).
+[FAULT: insufficient instantiation:
+ call(_27)]
+
+no
+| ?-\f(NR
+.fi
+.br     \" by-hand format fix
+.sv 1.5 \" "
+.h2 "6-8." "\f(HBtrue\f(NR"
+.lP
+\fHtrue/0\f(NR always succeeds.
+.lP
+\fHtrue/0\f(NR has no associated error conditions.
+.bp \" by-hand format fix
+.h2 "6-9." "\f(HBotherwise\f(NR"
+.lP
+\fHotherwise/0\f(NR is identical to \fHtrue/0\f(NR.  It is provided
+for laying out 
+conditional goals in a readable way, as in
+.lP
+.nf
+\fH( \f(HOTest1\fH \(mi>
+    \f(HOGoal1\fH
+; \f(HOTest2\fH \(mi>
+    \f(HOGoal2\fH
+\&...
+; \f(HOTestN\fH \(mi>
+    \f(HOGoalN\fH
+; otherwise \(mi>
+    \f(HOGoal\fH
+)\f(NR
+.fi
+.lP
+\fHotherwise/0\f(NR has no associated error conditions.
+.h2 "6-10." "\f(HBfail\f(NR"
+.lP
+\fHfail/0\f(NR always fails.
+.lP
+\fHfail/0\f(NR has no associated error conditions.
+.h2 "6-11." "\f(HBfalse\f(NR"
+.lP
+\fHfalse/0\f(NR is identical to \fHfail/0\f(NR.
+.lP
+\fHfalse/0\f(NR has no associated error conditions.
+.h2 "6-12." "\f(HBrepeat\f(NR"
+.lP
+\fHrepeat/0\f(NR succeeds immediately when called and whenever reentered by
+backtracking.  It can be used to simulate the loop constructs provided
+by traditional imperative languages.  The typical repeat loop has the
+form
+.bp \" by-hand format fix
+.lP
+.nf
+\fHrepeat
+    \f(HOGoal1\fH,
+    \f(HOGoal2\fH,
+    ...,
+    \f(HOGoalN\fH,
+    \f(HOTest\fH,
+!\f(NR
+.fi
+.lP
+This executes \f(HOGoal1\f(NR, \f(HOGoal2\f(NR, ..., \f(HOGoalN\f(NR
+in sequence followed by the 
+\f(HOTest\f(NR.  If the \f(HOTest\f(NR succeeds, the cut terminates
+the loop.  If the \f(HOTest\f(NR 
+fails, backtracking into \fHrepeat/0\f(NR occurs, which succeeds again and
+initiates another iteration of \f(HOGoal1\f(NR, \f(HOGoal2\f(NR, ...,
+\f(HOGoalN\f(NR.  Generally, 
+each \f(HOGoal1\f(NR, \f(HOGoal2\f(NR, ..., \f(HOGoalN\f(NR should
+succeed determinately.  It can 
+be confusing if these sometimes fail, so that backtracking happens
+before the \f(HOTest\f(NR is reached, or if these are nondeterminate, so that
+backtracking does not always go straight to \fHrepeat/0\f(NR.  Note that the
+loop is only useful if at least one of \f(HOGoal1\f(NR,
+\f(HOGoal2\f(NR, ..., \f(HOGoalN\f(NR  
+executes a side-effect, that is, a database modification or an I/O
+operation; otherwise, each iteration of the loop is identical, and it
+never terminates.
+.lP
+Repeat loops are seldom needed; usually recursive predicate calls are
+preferable.  However, note that since storage allocated for execution
+of a goal is immediately recovered on backtracking through that goal,
+storage allocated for \f(HOGoal1\f(NR, \f(HOGoal2\f(NR, ...,
+\f(HOGoalN\f(NR of a repeat loop is 
+very efficiently recovered.  When an iterative construct is realized
+with recursive predicate calls, storage recovery can only take place
+through garbage collection (section 19-1).
+.lP
+\fHrepeat/0\f(NR has no associated error conditions.
+.h2 "6-13." "\f(HBbreak\f(NR"
+.lP
+\fHbreak/0\f(NR interrupts the current execution and displays the prompt
+.lP
+.nf
+\fC[1]
+| ?-\f(NR
+.fi
+.lP
+The interpreter is ready to accept input, as under the top-level.
+Another call to \fHbreak/0\f(NR increments the break level to 2, and so on.
+The break level appears in square brackets on a separate line before
+the top-level prompt, as shown above.
+.lP
+When an end of file is encountered, the break level closes, \fHbreak/0\f(NR
+succeeds and the suspended execution resumes.  Alternatively, a call
+to \fHabort/0\f(NR abandons the suspended execution.
+.lP
+\fHbreak/0\f(NR has no associated error conditions.
+.bp \" by-hand format fix
+.h2 "6-14." "\f(HBabort\f(NR"
+.lP
+\fHabort/0\f(NR abandons the current execution.  If the current execution
+began with the top-level, \fHabort/0\f(NR returns to the top-level; all break
+levels (suspended execution states created via \fHbreak/0\f(NR) are destroyed.
+If the current execution did not begin with the top-level, \fHabort/0\f(NR
+terminates execution (with exit code \(mi1).
+.lP
+\fHabort/0\f(NR is a drastic measure ordinarily used only when an error
+condition arises from which there is no reasonable way to go on.
+.lP
+\fHabort/0\f(NR has no associated error conditions.
+.h2 "6-15." "\f(HBhalt\f(NR"
+.lP
+\fHhalt/0\f(NR terminates execution (with exit code 0).
+.lP
+\fHhalt/0\f(NR has no associated error conditions.

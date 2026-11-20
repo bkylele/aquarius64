@@ -1,0 +1,2 @@
+Adder: nand(nand(0,2),nand(1,nand(i0,i2)))
+Mux:   nand(nand(0,i2),nand(1,2))

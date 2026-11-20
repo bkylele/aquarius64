@@ -1,0 +1,82 @@
+#! /bin/csh -f
+
+# aqinst_full is part of Aquarius Prolog.
+#
+# Copyright (C) 1993 Thomas W. Getzinger.
+
+# script to install Aquarius Prolog
+
+###############################################################################
+# Determine processor and OS (machine)
+
+if ( {(hp9000s300>&/dev/null)} || {(hp9000s400>&/dev/null)} ) then
+  setenv AQ_ENGINE_PROC MC68020
+  setenv AQ_ENGINE_OS   HPUX
+else if ( {(hp9000s700>&/dev/null)} || {(hp9000s800>&/dev/null)} ) then
+  setenv AQ_ENGINE_PROC PARISC
+  setenv AQ_ENGINE_OS   HPUX
+else if ( {(/usr/bin/sun>&/dev/null)} ) then
+  if ( `arch` == "sun3" ) then
+    setenv AQ_ENGINE_PROC MC68020
+    setenv AQ_ENGINE_OS   SUNOS
+  else if ( `arch` == "sun4" ) then
+    setenv AQ_ENGINE_PROC SPARC
+    setenv AQ_ENGINE_OS   SUNOS
+  else
+    echo "*** Aquarius Prolog is not supported on this type of machine."
+    exit
+  endif
+else if ( {(mips>&/dev/null)} ) then
+  setenv AQ_ENGINE_PROC MIPS
+  setenv AQ_ENGINE_OS   RISCOS
+else if ( `machine` == "mips" ) then
+  setenv AQ_ENGINE_PROC MIPS
+  setenv AQ_ENGINE_OS   ULTRIX
+else
+  echo "*** Aquarius Prolog is not supported on this type of machine."
+  exit
+endif
+
+source aqsetup
+
+setenv AQ_ENGINE_PROLOG     AQUARIUS
+setenv AQ_TARGET_PROC       $AQ_ENGINE_PROC
+setenv AQ_TARGET_OS         $AQ_ENGINE_OS
+setenv AQ_TARGET_PROLOG     AQUARIUS
+setenv AQ_TARGET_VERSION    preliminary
+
+echo ""
+echo "Building libraries"
+echo ""
+
+aqmaint l
+
+echo ""
+echo "Building compile-time tools"
+echo ""
+
+aqmaint e
+
+echo ""
+echo "Installing Aquarius"
+echo ""
+
+aqmaint i
+
+echo ""
+echo -n "Do you want to add symbolic links for apc and api (yes or no)? "
+if ($< != "yes") then
+    echo ""
+    echo "apc can be accessed by typing:"
+    echo "    $AQ_ROOT_DIR/apc/installed/$AQ_ENGINE_PROC,$AQ_ENGINE_OS/apc.$AQ_ENGINE_PROC,$AQ_ENGINE_OS,AQUARIUS"
+    echo ""
+    echo "api can be accessed by typing:"
+    echo "    $AQ_ROOT_DIR/top_level/installed/top_level.$AQ_ENGINE_PROC,$AQ_ENGINE_OS,AQUARIUS"
+    echo ""
+else
+    echo -n "Enter directory for links [/usr/local/bin]: "
+    set dir = $<
+    if ($dir == "") set dir = "/usr/local/bin"
+    ln -s $AQ_ROOT_DIR/apc/installed/$AQ_ENGINE_PROC,$AQ_ENGINE_OS/apc.$AQ_ENGINE_PROC,$AQ_ENGINE_OS,AQUARIUS $dir/apc
+    ln -s $AQ_ROOT_DIR/top_level/installed/top_level.$AQ_ENGINE_PROC,$AQ_ENGINE_OS,AQUARIUS $dir/api
+endif

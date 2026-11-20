@@ -1,0 +1,93 @@
+.so initialize.troff
+.bp
+.h1 "18." "Access to UNIX"
+.lP
+Aquarius Prolog, like Quintus Prolog, provides access to
+UNIX via the built-in predicate \fHunix/1\f(NR.
+.h2 "18-1." "\f(HBunix(argv(\|\f[HBI]\h'-.3'-Args\f(HB))\f(NR"
+.lP
+\fHunix(argv(\|\f(HO\h'-.3'Args\fH))\f(NR unifies
+\f(HOArgs\f(NR with a list of constants that represent the
+arguments typed on the command line at program start-up.
+Arguments that are numbers, whether integers or floating
+point numbers, are returned as such, and other arguments
+are returned as atoms.  For example, if the current working
+directory is the Aquarius Prolog installation directory of
+a MIPS R3000, RISC/os machine:
+.lP
+.nf
+\fC% top_level/installed/top_level.MIPS,RISCOS,AQUARIUS -5 3.14 foo/bar
+
+Aquarius Prolog version 1.0 (MIPS R3000, RISC/os)
+
+| ?- unix(argv(Args)).
+
+Args = [-5,3.14,'foo/bar']
+
+| ?-\f(NR
+.fi
+.lP
+Note that memory management
+.tm index('memory management',\n%).
+arguments (section 19-2) are not
+returned to programs by \fHunix/1\f(NR but are seen by the
+Aquarius Prolog memory and signal manager only.
+.lP
+If \f(HOArgs\f(NR is instantiated to something other than a
+list, a type failure occurs.
+.h2 "18-2." "\f(HBunix(cd)\f(NR"
+.lP
+\fHunix(cd)\f(NR changes the current working directory of
+the process to your home directory.
+.lP
+\fHunix(cd)\f(NR has no associated error conditions.
+.bp \" by-hand format fix
+.h2 "18-3." "\f(HBunix(cd(\|\f[HBI]\h'-.3'+Directory\f(HB))\f(NR"
+.lP
+\fHunix(cd(\|\f(HO\h'-.3'Directory\fH))\f(NR changes the
+current working directory of the process to
+\f(HODirectory\f(NR, which should be an atom representing an
+absolute or relative path name.
+.lP
+If \f(HODirectory\f(NR is not instantiated, an instantiation
+fault occurs.  If \f(HODirectory\f(NR is instantiated to
+something other than an atom, a type failure occurs.  If it
+is impossible to change to \f(HODirectory\f(NR for any
+reason, an I/O error occurs.
+.h2 "18-4." "\f(HBunix(shell)\f(NR"
+.lP
+\fHunix(shell)\f(NR starts up an interactive session of the
+shell specified by your \fHSHELL\f(NR environment variable.
+To end the session, type the end of file character (usually
+control-D), or in the C-shell, if you have set
+\fHignoreeof\f(NR (perhaps in your \fH.cshrc\f(NR file),
+type \fHexit\f(NR.
+.lP
+\fHunix(shell)\f(NR has no associated error conditions.
+.h2 "18-5." "\f(HBunix(shell(\|\f[HBI]\h'-.3'+Command\f(HB\|))\f(NR"
+.lP
+\fHunix(shell(\|\f(HO\h'-.3'Command\fH\|))\f(NR starts up a
+noninteractive session of the shell specified by your
+\fHSHELL\f(NR environment variable and passes
+\f(HOCommand\f(NR to it for execution.  \f(HOCommand\f(NR
+should be an atom.  If the shell returns a nonzero value,
+\fHunix(shell(\|\f(HO\h'-.3'Command\fH\|))\f(NR simply fails.
+This occurs if the shell considers \f(HOCommand\f(NR invalid
+in some way.
+.lP
+If \f(HOCommand\f(NR is not instantiated, an instantiation
+fault occurs.  If \f(HOCommand\f(NR is instantiated to
+something other than an atom, a type failure occurs.
+.h2 "18-6." "\f(HBunix(system(\|\f[HBI]\h'-.3'+Command\f(HB\|))\f(NR"
+.lP
+\fHunix(system(\|\f(HO\h'-.3'Command\fH\|))\f(NR starts up a
+noninteractive session of the Bourne shell \fH/bin/sh\f(NR
+and passes \f(HOCommand\f(NR to it for execution.
+\f(HOCommand\f(NR should be an atom.  If the shell returns a nonzero value,
+\fHunix(system(\|\f(HO\h'-.3'Command\fH\|))\f(NR simply fails.
+This occurs if the shell considers \f(HOCommand\f(NR invalid
+in some way.
+.lP
+If \f(HOCommand\f(NR is not instantiated, an instantiation
+fault occurs.  If \f(HOCommand\f(NR is instantiated to
+something other than an atom, a type failure occurs.

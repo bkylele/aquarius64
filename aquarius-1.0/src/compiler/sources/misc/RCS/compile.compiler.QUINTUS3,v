@@ -1,0 +1,36 @@
+head     1.1;
+branch   ;
+access   rhaygood;
+symbols  ;
+locks    ; strict;
+comment  @@;
+
+
+1.1
+date     93.02.12.11.05.36;  author tgetzing;  state Exp;
+branches ;
+next     ;
+
+
+desc
+@Commands to compile the compiler under Quintus, Version 3.X.
+@
+
+
+
+1.1
+log
+@Initial revision
+@
+text
+@/*
+ * compiler/sources/misc/compile.compiler.QUINTUS3 is part of Aquarius Prolog.
+ *
+ * Copyright (C) 1992 Thomas W. Getzinger.
+ */
+
+unix( argv([Source,Output]) ),
+compile( Source ),
+create( Output ),
+halt.
+@

@@ -1,0 +1,527 @@
+:- intermediate_input.
+simple_procedure('@ make_copy'/2).
+	lw(t(2),&(system_heap_next)).
+	li(t(0),0).
+	sw(t(0),t(2)-0).
+simple_procedure('@ continue_copy'/2).
+	and(t(0),r(0),3).
+	beq(t(0),tag(tstr),'@ copy_str').
+	beq(t(0),tag(tlst),'@ copy_lst').
+	beq(t(0),tag(tvar),'@ copy_var').
+	move(r(1),r(0)).
+	j(tcp).
+label('@ copy_var').
+	lw(t(2),&(system_heap_next)).
+label(1).
+	lw(t(0),t(2)-0).
+	beq(t(0),r(0),2/f).
+	noreorder.
+	beq(t(0),0,3/f).
+	addu(t(2),word(2)).
+	reorder.
+	j(1/b).
+label(2).
+	lw(r(1),t(2)+word(1)).
+	j(tcp).
+label(3).
+	addu(r(1),h,tvar).
+	sw(r(1),h+word(0)).
+	addu(h,word(1)).
+	sw(r(0),t(2)-word(2)).
+	sw(r(1),t(2)-word(1)).
+	sw(t(0),t(2)-0).
+	j(tcp).
+label('@ copy_lst').
+	addu(r(1),h,tlst).
+	addu(h,word(2)).
+	noreorder.
+	bltu(b,e,1/f).
+	move(t(0),e).
+	reorder.
+	move(e,b).
+label(1).
+	sw(t(0),e+word(2)).
+	sw(cp,e+word(3)).
+	addu(e,word(4)).
+	sw(r(0),&(p(0))).
+	sw(r(1),&(p(1))).
+	lw(r(0),r(0)-tlst).
+label(2).
+	and(t(0),r(0),3).
+	bne(t(0),tag(tvar),3/f).
+	lw(t(0),r(0)-tvar).
+	noreorder.
+	bne(t(0),r(0),2/b).
+	move(r(0),t(0)).
+	reorder.
+label(3).
+	jal('@ arg_copy').
+	lw(t(2),&(p(1))).
+	sw(r(1),t(2)-tlst).
+	lw(t(2),&(p(0))).
+	lw(r(0),t(2)+(word(1)-tlst)).
+label(4).
+	and(t(0),r(0),3).
+	bne(t(0),tag(tvar),5/f).
+	lw(t(0),r(0)-tvar).
+	noreorder.
+	bne(t(0),r(0),4/b).
+	move(r(0),t(0)).
+	reorder.
+label(5).
+	jal('@ arg_copy').
+	lw(t(2),&(p(1))).
+	sw(r(1),t(2)+(word(1)-tlst)).
+	lw(r(0),&(p(0))).
+	move(r(1),t(2)).
+	lw(cp,e-word(1)).
+	lw(e,e-word(2)).
+	j(tcp).
+label('@ copy_str').
+	addu(r(1),h,tstr).
+	lw(t(0),r(0)-tstr).
+	sw(t(0),h+word(0)).
+	addu(h,word(1)).
+	and(t(0),4080).
+	srl(t(0),2).
+	addu(h,t(0)).
+	noreorder.
+	bltu(b,e,1/f).
+	move(t(1),e).
+	reorder.
+	move(e,b).
+label(1).
+	sw(t(1),e+word(4)).
+	sw(cp,e+word(5)).
+	addu(e,word(6)).
+	sw(r(0),&(p(0))).
+	sw(r(1),&(p(1))).
+	sw(t(0),&(p(2))).
+	li(t(0),word(1)).
+label(2).
+	sw(t(0),&(p(3))).
+	lw(t(2),&(p(0))).
+	addu(t(2),t(0)).
+	lw(r(0),t(2)-tstr).
+label(3).
+	and(t(0),r(0),3).
+	bne(t(0),tag(tvar),4/f).
+	lw(t(0),r(0)-tvar).
+	noreorder.
+	bne(t(0),r(0),3/b).
+	move(r(0),t(0)).
+	reorder.
+label(4).
+	jal('@ arg_copy').
+	lw(t(0),&(p(3))).
+	lw(t(2),&(p(1))).
+	lw(t(1),&(p(2))).
+	addu(t(2),t(0)).
+	sw(r(1),t(2)-tstr).
+	addu(t(0),word(1)).
+	bleu(t(0),t(1),2/b).
+	lw(r(0),&(p(0))).
+	subu(r(1),t(2),t(1)).
+	lw(cp,e-word(1)).
+	lw(e,e-word(2)).
+	j(tcp).
+label('@ arg_copy').
+	and(t(0),r(0),3).
+	beq(t(0),tag(tstr),'@ arg_copy_str').
+	beq(t(0),tag(tlst),'@ arg_copy_lst').
+	beq(t(0),tag(tvar),'@ arg_copy_var').
+	move(r(1),r(0)).
+	j(cp).
+label('@ arg_copy_var').
+	lw(t(2),&(system_heap_next)).
+label(1).
+	lw(t(0),t(2)-0).
+	beq(t(0),r(0),2/f).
+	noreorder.
+	beq(t(0),0,3/f).
+	addu(t(2),word(2)).
+	reorder.
+	j(1/b).
+label(2).
+	lw(r(1),t(2)+word(1)).
+	j(cp).
+label(3).
+	addu(r(1),h,tvar).
+	sw(r(1),h+word(0)).
+	addu(h,word(1)).
+	sw(r(0),t(2)-word(2)).
+	sw(r(1),t(2)-word(1)).
+	sw(t(0),t(2)-0).
+	j(cp).
+label('@ arg_copy_lst').
+	addu(r(1),h,tlst).
+	addu(h,word(2)).
+	noreorder.
+	bltu(b,e,1/f).
+	move(t(0),e).
+	reorder.
+	move(e,b).
+label(1).
+	sw(t(0),e+word(2)).
+	sw(cp,e+word(3)).
+	addu(e,word(4)).
+	sw(r(0),&(p(0))).
+	sw(r(1),&(p(1))).
+	lw(r(0),r(0)-tlst).
+label(2).
+	and(t(0),r(0),3).
+	bne(t(0),tag(tvar),3/f).
+	lw(t(0),r(0)-tvar).
+	noreorder.
+	bne(t(0),r(0),2/b).
+	move(r(0),t(0)).
+	reorder.
+label(3).
+	jal('@ arg_copy').
+	lw(t(2),&(p(1))).
+	sw(r(1),t(2)-tlst).
+	lw(t(2),&(p(0))).
+	lw(r(0),t(2)+(word(1)-tlst)).
+label(4).
+	and(t(0),r(0),3).
+	bne(t(0),tag(tvar),5/f).
+	lw(t(0),r(0)-tvar).
+	noreorder.
+	bne(t(0),r(0),4/b).
+	move(r(0),t(0)).
+	reorder.
+label(5).
+	jal('@ arg_copy').
+	lw(t(2),&(p(1))).
+	sw(r(1),t(2)+(word(1)-tlst)).
+	lw(r(0),&(p(0))).
+	move(r(1),t(2)).
+	lw(cp,e-word(1)).
+	lw(e,e-word(2)).
+	j(cp).
+label('@ arg_copy_str').
+	addu(r(1),h,tstr).
+	lw(t(0),r(0)-tstr).
+	sw(t(0),h+word(0)).
+	addu(h,word(1)).
+	and(t(0),4080).
+	srl(t(0),2).
+	addu(h,t(0)).
+	noreorder.
+	bltu(b,e,1/f).
+	move(t(1),e).
+	reorder.
+	move(e,b).
+label(1).
+	sw(t(1),e+word(4)).
+	sw(cp,e+word(5)).
+	addu(e,word(6)).
+	sw(r(0),&(p(0))).
+	sw(r(1),&(p(1))).
+	sw(t(0),&(p(2))).
+	li(t(0),word(1)).
+label(2).
+	sw(t(0),&(p(3))).
+	lw(t(2),&(p(0))).
+	addu(t(2),t(0)).
+	lw(r(0),t(2)-tstr).
+label(3).
+	and(t(0),r(0),3).
+	bne(t(0),tag(tvar),4/f).
+	lw(t(0),r(0)-tvar).
+	noreorder.
+	bne(t(0),r(0),3/b).
+	move(r(0),t(0)).
+	reorder.
+label(4).
+	jal('@ arg_copy').
+	lw(t(0),&(p(3))).
+	lw(t(2),&(p(1))).
+	lw(t(1),&(p(2))).
+	addu(t(2),t(0)).
+	sw(r(1),t(2)-tstr).
+	addu(t(0),word(1)).
+	bleu(t(0),t(1),2/b).
+	lw(r(0),&(p(0))).
+	subu(r(1),t(2),t(1)).
+	lw(cp,e-word(1)).
+	lw(e,e-word(2)).
+	j(cp).
+:- intermediate_input.
+simple_procedure('@ make_firm_copy'/2).
+	lw(t(2),&(system_heap_next)).
+	li(t(0),0).
+	sw(t(0),t(2)-0).
+simple_procedure('@ continue_firm_copy'/2).
+	and(t(0),r(0),3).
+	beq(t(0),tag(tstr),'@ firm_copy_str').
+	beq(t(0),tag(tlst),'@ firm_copy_lst').
+	beq(t(0),tag(tvar),'@ firm_copy_var').
+	move(r(1),r(0)).
+	j(tcp).
+label('@ firm_copy_var').
+	lw(t(2),&(system_heap_next)).
+label(1).
+	lw(t(0),t(2)-0).
+	beq(t(0),r(0),2/f).
+	noreorder.
+	beq(t(0),0,3/f).
+	addu(t(2),word(2)).
+	reorder.
+	j(1/b).
+label(2).
+	lw(r(1),t(2)+word(1)).
+	j(tcp).
+label(3).
+	lw(t(1),&(firm_heap_next)).
+	addu(r(1),t(1),tvar).
+	sw(r(1),t(1)+word(0)).
+	addu(t(1),word(1)).
+	sw(t(1),&(firm_heap_next)).
+	sw(r(0),t(2)-word(2)).
+	sw(r(1),t(2)-word(1)).
+	sw(t(0),t(2)-0).
+	j(tcp).
+label('@ firm_copy_lst').
+	lw(t(0),&(firm_heap_next)).
+	addu(r(1),t(0),tlst).
+	addu(t(0),word(2)).
+	sw(t(0),&(firm_heap_next)).
+	noreorder.
+	bltu(b,e,1/f).
+	move(t(0),e).
+	reorder.
+	move(e,b).
+label(1).
+	sw(t(0),e+word(2)).
+	sw(cp,e+word(3)).
+	addu(e,word(4)).
+	sw(r(0),&(p(0))).
+	sw(r(1),&(p(1))).
+	lw(r(0),r(0)-tlst).
+label(2).
+	and(t(0),r(0),3).
+	bne(t(0),tag(tvar),3/f).
+	lw(t(0),r(0)-tvar).
+	noreorder.
+	bne(t(0),r(0),2/b).
+	move(r(0),t(0)).
+	reorder.
+label(3).
+	jal('@ arg_firm_copy').
+	lw(t(2),&(p(1))).
+	sw(r(1),t(2)-tlst).
+	lw(t(2),&(p(0))).
+	lw(r(0),t(2)+(word(1)-tlst)).
+label(4).
+	and(t(0),r(0),3).
+	bne(t(0),tag(tvar),5/f).
+	lw(t(0),r(0)-tvar).
+	noreorder.
+	bne(t(0),r(0),4/b).
+	move(r(0),t(0)).
+	reorder.
+label(5).
+	jal('@ arg_firm_copy').
+	lw(t(2),&(p(1))).
+	sw(r(1),t(2)+(word(1)-tlst)).
+	lw(r(0),&(p(0))).
+	move(r(1),t(2)).
+	lw(cp,e-word(1)).
+	lw(e,e-word(2)).
+	j(tcp).
+label('@ firm_copy_str').
+	lw(t(2),&(firm_heap_next)).
+	addu(r(1),t(2),tstr).
+	lw(t(0),r(0)-tstr).
+	sw(t(0),t(2)-0).
+	addu(t(2),word(1)).
+	and(t(0),4080).
+	srl(t(0),2).
+	addu(t(2),t(0)).
+	sw(t(2),&(firm_heap_next)).
+	noreorder.
+	bltu(b,e,1/f).
+	move(t(1),e).
+	reorder.
+	move(e,b).
+label(1).
+	sw(t(1),e+word(3)).
+	sw(cp,e+word(4)).
+	addu(e,word(5)).
+	sw(r(0),&(p(0))).
+	sw(r(1),&(p(1))).
+label(2).
+	sw(t(0),&(p(2))).
+	lw(t(2),&(p(0))).
+	addu(t(2),t(0)).
+	lw(r(0),t(2)-tstr).
+label(3).
+	and(t(0),r(0),3).
+	bne(t(0),tag(tvar),4/f).
+	lw(t(0),r(0)-tvar).
+	noreorder.
+	bne(t(0),r(0),3/b).
+	move(r(0),t(0)).
+	reorder.
+label(4).
+	jal('@ arg_firm_copy').
+	lw(t(0),&(p(2))).
+	lw(t(2),&(p(1))).
+	addu(t(2),t(0)).
+	sw(r(1),t(2)-tstr).
+	subu(t(0),word(1)).
+	bne(t(0),0,2/b).
+	lw(r(0),&(p(0))).
+	subu(r(1),t(2),word(1)).
+	lw(cp,e-word(1)).
+	lw(e,e-word(2)).
+	j(tcp).
+label('@ arg_firm_copy').
+	and(t(0),r(0),3).
+	beq(t(0),tag(tstr),'@ arg_firm_copy_str').
+	beq(t(0),tag(tlst),'@ arg_firm_copy_lst').
+	beq(t(0),tag(tvar),'@ arg_firm_copy_var').
+	move(r(1),r(0)).
+	j(cp).
+label('@ arg_firm_copy_var').
+	lw(t(2),&(system_heap_next)).
+label(1).
+	lw(t(0),t(2)-0).
+	beq(t(0),r(0),2/f).
+	noreorder.
+	beq(t(0),0,3/f).
+	addu(t(2),word(2)).
+	reorder.
+	j(1/b).
+label(2).
+	lw(r(1),t(2)+word(1)).
+	j(cp).
+label(3).
+	lw(t(1),&(firm_heap_next)).
+	addu(r(1),t(1),tvar).
+	sw(r(1),t(1)+word(0)).
+	addu(t(1),word(1)).
+	sw(t(1),&(firm_heap_next)).
+	sw(r(0),t(2)-word(2)).
+	sw(r(1),t(2)-word(1)).
+	sw(t(0),t(2)-0).
+	j(cp).
+label('@ arg_firm_copy_lst').
+	lw(t(0),&(firm_heap_next)).
+	addu(r(1),t(0),tlst).
+	addu(t(0),word(2)).
+	sw(t(0),&(firm_heap_next)).
+	noreorder.
+	bltu(b,e,1/f).
+	move(t(0),e).
+	reorder.
+	move(e,b).
+label(1).
+	sw(t(0),e+word(2)).
+	sw(cp,e+word(3)).
+	addu(e,word(4)).
+	sw(r(0),&(p(0))).
+	sw(r(1),&(p(1))).
+	lw(r(0),r(0)-tlst).
+label(2).
+	and(t(0),r(0),3).
+	bne(t(0),tag(tvar),3/f).
+	lw(t(0),r(0)-tvar).
+	noreorder.
+	bne(t(0),r(0),2/b).
+	move(r(0),t(0)).
+	reorder.
+label(3).
+	jal('@ arg_firm_copy').
+	lw(t(2),&(p(1))).
+	sw(r(1),t(2)-tlst).
+	lw(t(2),&(p(0))).
+	lw(r(0),t(2)+(word(1)-tlst)).
+label(4).
+	and(t(0),r(0),3).
+	bne(t(0),tag(tvar),5/f).
+	lw(t(0),r(0)-tvar).
+	noreorder.
+	bne(t(0),r(0),4/b).
+	move(r(0),t(0)).
+	reorder.
+label(5).
+	jal('@ arg_firm_copy').
+	lw(t(2),&(p(1))).
+	sw(r(1),t(2)+(word(1)-tlst)).
+	lw(r(0),&(p(0))).
+	move(r(1),t(2)).
+	lw(cp,e-word(1)).
+	lw(e,e-word(2)).
+	j(cp).
+label('@ arg_firm_copy_str').
+	lw(t(2),&(firm_heap_next)).
+	addu(r(1),t(2),tstr).
+	lw(t(0),r(0)-tstr).
+	sw(t(0),t(2)-0).
+	addu(t(2),word(1)).
+	and(t(0),4080).
+	srl(t(0),2).
+	addu(t(2),t(0)).
+	sw(t(2),&(firm_heap_next)).
+	noreorder.
+	bltu(b,e,1/f).
+	move(t(1),e).
+	reorder.
+	move(e,b).
+label(1).
+	sw(t(1),e+word(3)).
+	sw(cp,e+word(4)).
+	addu(e,word(5)).
+	sw(r(0),&(p(0))).
+	sw(r(1),&(p(1))).
+label(2).
+	sw(t(0),&(p(2))).
+	lw(t(2),&(p(0))).
+	addu(t(2),t(0)).
+	lw(r(0),t(2)-tstr).
+label(3).
+	and(t(0),r(0),3).
+	bne(t(0),tag(tvar),4/f).
+	lw(t(0),r(0)-tvar).
+	noreorder.
+	bne(t(0),r(0),3/b).
+	move(r(0),t(0)).
+	reorder.
+label(4).
+	jal('@ arg_firm_copy').
+	lw(t(0),&(p(2))).
+	lw(t(2),&(p(1))).
+	addu(t(2),t(0)).
+	sw(r(1),t(2)-tstr).
+	subu(t(0),word(1)).
+	bne(t(0),0,2/b).
+	lw(r(0),&(p(0))).
+	subu(r(1),t(2),word(1)).
+	lw(cp,e-word(1)).
+	lw(e,e-word(2)).
+	j(cp).
+simple_procedure('@ make_name_firm_copy'/2).
+	noreorder.
+	lw(t(0),&(firm_heap_next)).
+	beq(r(0),tatm^[],3/f).
+	addu(r(1),t(0),tlst).
+	move(t(1),r(0)).
+label(1).
+	lw(t(2),t(1)-tlst).
+	lw(t(1),t(1)+(word(1)-tlst)).
+	addu(t(0),word(2)).
+	sw(t(2),t(0)-word(2)).
+	beq(t(1),tatm^[],2/f).
+	addu(t(2),t(0),tlst).
+	j(1/b).
+	sw(t(2),t(0)-word(1)).
+label(2).
+	sw(t(1),t(0)-word(1)).
+	j(tcp).
+	sw(t(0),&(firm_heap_next)).
+label(3).
+	j(tcp).
+	move(r(1),r(0)).
+	reorder.

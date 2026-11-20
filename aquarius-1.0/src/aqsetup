@@ -1,0 +1,86 @@
+#! /bin/csh -f
+
+# aqsetup is part of Aquarius Prolog.
+#
+# Copyright (C) 1992-3 Thomas W. Getzinger.
+
+#
+# This script sets things up for Aquarius Prolog System developers and
+# maintainers.  It should be source'd in your .cshrc file.
+#
+
+#
+# Define the root directory for Aquarius (this must be edited to reflect
+# the directory where you installed Aquarius)
+#
+
+setenv AQ_ROOT_DIR /local/acal/Aquarius/Aquarius
+
+#
+# Define a command to query the user for Aquarius environment variable settings
+#
+alias aqsetenv 'source $AQ_ROOT_DIR/aqsetenv'
+
+#
+# Define a command to query the user for various maintenance tasks
+#
+
+alias aqmaint '$AQ_ROOT_DIR/aqmaint'
+
+#
+# Define a command to establish access to an Aquarius RCS directory
+#
+
+alias workon 'set Args = (\!*);source $AQ_ROOT_DIR/workon'
+
+#
+# Define a command to access the Aquarius compilation script, based on settings
+# of environment variables
+#
+
+alias apc '$AQ_ROOT_DIR/apc/$AQ_ENGINE_VERSION/$AQ_TARGET_PROC,$AQ_TARGET_OS/apc.$AQ_ENGINE_PROC,$AQ_ENGINE_OS,$AQ_ENGINE_PROLOG -vr $AQ_ENGINE_VERSION'
+
+#
+# Define a command to access the Aquarius interpreter (top-level), based on
+# settings of environment variables
+
+alias api '$AQ_ROOT_DIR/top_level/$AQ_ENGINE_VERSION/top_level.$AQ_ENGINE_PROC,$AQ_ENGINE_OS,AQUARIUS'
+
+#
+# Define default values for the Aquarius environment variables
+#
+
+if ( {(hp9000s300>&/dev/null)} || {(hp9000s400>&/dev/null)} ) then
+  setenv AQ_ENGINE_PROC MC68020
+  setenv AQ_ENGINE_OS   HPUX
+else if ( {(hp9000s700>&/dev/null)} || {(hp9000s800>&/dev/null)} ) then
+  setenv AQ_ENGINE_PROC PARISC
+  setenv AQ_ENGINE_OS   HPUX
+else if ( {(/usr/bin/sun>&/dev/null)} ) then
+  if ( `arch` == "sun3" ) then
+    setenv AQ_ENGINE_PROC MC68020
+    setenv AQ_ENGINE_OS   SUNOS
+  else if ( `arch` == "sun4" ) then
+    setenv AQ_ENGINE_PROC SPARC
+    setenv AQ_ENGINE_OS   SUNOS
+  else
+    echo "You are not on a supported machine type."
+    exit
+  endif
+else if ( {(mips>&/dev/null)} ) then
+  setenv AQ_ENGINE_PROC MIPS
+  setenv AQ_ENGINE_OS   RISCOS
+else if ( `machine` == "mips" ) then
+  setenv AQ_ENGINE_PROC MIPS
+  setenv AQ_ENGINE_OS   ULTRIX
+else
+  echo "You are not on a supported machine type."
+  exit
+endif
+
+setenv AQ_ENGINE_PROLOG  AQUARIUS
+setenv AQ_ENGINE_VERSION preliminary
+setenv AQ_TARGET_PROC    $AQ_ENGINE_PROC
+setenv AQ_TARGET_OS      $AQ_ENGINE_OS
+setenv AQ_TARGET_PROLOG  AQUARIUS
+setenv AQ_TARGET_VERSION preliminary

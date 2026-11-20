@@ -1,0 +1,793 @@
+head     1.1;
+branch   ;
+access   rhaygood;
+symbols  ;
+locks    ; strict;
+comment  @@;
+
+
+1.1
+date     93.02.12.11.12.37;  author tgetzing;  state Exp;
+branches ;
+next     ;
+
+
+desc
+@This contains Tom's sixth mode domain.
+@
+
+
+
+1.1
+log
+@Initial revision
+@
+text
+@/*
+ * compiler/sources/Prolog/absdom_mode6.cpp is part of Aquarius Prolog.
+ *
+ * Copyright (C) 1992 Tom Getzinger.
+ */
+
+#include "config.h"
+#include "compile_options.h"
+
+#if FAIL && FAIL_MODE == 6
+
+%
+% This file implements the operations needed to perform abstract interpretation
+% using a given abstract domain.  It operates on abstract descriptions,
+% which are typically represented as terms with the functor 'desc' and an
+% arity sufficient to hold the number of different pieces of the description
+% that are required.  These sub-descriptions could be lists of
+% variable-mode pairs (see aiutil.pl), sets of variables, sets of sets of
+% variables, propositional statements, or any other representation which
+% simplifies the implementation of the operations for a given abstract
+% domain.
+%
+% The specific abstract domain implemented by this file is the mode domain
+% described in "Experimental Evaluation of a Generic Abstract Interpretation
+% Algorithm for Prolog" by B. Le Charlier and P. Van Hentenryck.  This
+% domain capture mappings from variables to modes, where the modes are
+% mebers of the powerset of {ground,ngv,var}.  These elements are represented
+% as three bit integers: 4 for ground, 2 for ngv, and 1 for var.
+
+#define GROUND   4
+#define NGV      2
+#define VAR      1
+#define NOGROUND 3
+#define GV       5
+#define NONVAR   6
+#define ANY      7
+#define BOTTOM   0
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Accumulator definition
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%
+% Define accumulators
+%
+
+% :- multifile pass_info/1, acc_info/5, acc_info/7, pred_info/3.
+
+pass_info( prinfo ).
+pass_info( clinfo ).
+
+acc_info( defs,     T, In, Out, table_command(T,In,Out) ).
+acc_info( entry,    T, In, Out, table_command(T,In,Out) ).
+acc_info( exit,     T, In, Out, table_command(T,In,Out) ).
+acc_info( builtins, T, In, Out, table_command(T,In,Out) ).
+
+pred_info( prepare_head,       2, [entry]           ).
+pred_info( prepare_clause,     5, [entry]           ).
+pred_info( prepare_tail,       3, [entry]           ).
+pred_info( abs_int_entry,      5, [prinfo]          ).
+pred_info( initialize,         3, [prinfo,clinfo]   ).
+pred_info( terminate,          3, [prinfo,clinfo]   ).
+pred_info( abs_int_exit,       6, [prinfo]          ).
+pred_info( abs_int_builtin,    3, [builtins,clinfo] ).
+pred_info( abs_int_unknown,    3, [clinfo]          ).
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% init_absdom
+%
+% This predicate performs any initialization required for the abstract domain
+% implementation.  Since there are no arguments, the only impact this can have
+% is on dynamic predicates.  Hopefully, people aren't using this style of
+% programming, since it makes debugging with backtracking hard to do, but
+% we provide the hook, just in case.
+
+%init_absdom.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% term_absdom
+%
+% This predicate performs any termination required for the abstract domain
+% implementation.  Since there are no arguments, the only impact this can have
+% is on dynamic predicates.  Hopefully, people aren't using this style of
+% programming, since it makes debugging with backtracking hard to do, but
+% we provide the hook, just in case.
+
+%term_absdom.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% top_desc( Top )
+%
+% This predicate can be used to test if a description is equivalent to 'top'
+% or to return a top description.  Usually, 'top' will be given by the atom,
+% top.  This should be tested for (returned by) the first clause, followed by
+% a cut.  If there are other descriptions equivalent to 'top', they should be
+% tested for in subsequent clauses.  This ensures that using this predicate
+% to obtain a 'top' description will only succeed once.
+
+%top_desc( top ).
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% write_desc( Desc, ClVars, Indent )
+%
+% This predicate is used to produce a human-readable form of a description.
+% ClVars is a list of variables in the clause, starting with the head vars.
+% Every line it writes must be preceded by Indent.  FAIL assumes this predicate
+% writes its output on one or more lines.  A simple implementation of this is:
+% write_desc( Desc, _, Indent ) :- write(Indent), write(Desc), nl.
+
+write_desc( leaf, _, Indent ) :-
+	write( Indent ), write( 'TOP' ), nl.
+write_desc( bottom, _, Indent ) :-
+	write( Indent ), write( 'BOTTOM' ), nl.
+write_desc( Desc, ClVars, Indent ) :-
+	write( Indent ),
+	write_vars( ClVars, 0, Desc ),
+	nl.
+
+write_vars( [], _, _ ).
+write_vars( [V|Vs], I, Desc ) :-
+	( mode_of( V, M, Desc ) ->
+	    name_of_mode( M, Name ),
+	    format( "~q=~q ", ['$VAR'(I),Name] ),
+	    I1 is I + 1
+	;
+	    true
+	),
+	write_vars( Vs, I1, Desc ).
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% desc_implies( State, Desc )
+%
+% This predicate determines if the given execution State is implied by the
+% given Description.  State can be used to describe any execution state
+% representable by your abstract descriptions.  It is meant, however, to
+% provide information useful to the compiler.  The compiler performs the
+% following state tests:
+%     nonvar(X) - the variable X has a principle functor
+%     unbound(X) - the variable X does not have a principle functor
+
+%desc_implies( nonvar(X), GroundVars ) :- !,
+%	inv( X, GroundVars ).
+%
+%desc_implies( unbound(X), _ ) :- !, fail.
+%
+%desc_implies( State, _ ) :- fatal( ['test for unknown state: ',State] ).
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% prepare_head( Head, PrInfo )
+%
+% This predicate is called before analysis begins, to obtain domain-specific
+% static information (PrInfo) about a predicate (Head), that is useful in the
+% analysis.  By doing this before the analysis, work that would otherwise need
+% to be done each time a predicate is reanalyzed can be done once.  An example
+% of this type of information is a list of variables in the head.  This
+% information can be updated as each clause in the predicate is prepared.
+%
+% For our domain, this consists of collecting the set of variables in the
+% head (i.e., sorting the arguments).
+
+prepare_head( Head, HeadVars ) -->>
+	Head =.. [_|HeadArgs],
+	sort( HeadArgs, HeadVars ).
+
+	
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% prepare_clause( Head, Clause, ClInfo, PrInfI, PrInfO )
+%
+% This predicate is called before analysis begins, to obtain domain-specific
+% static information (ClInfo) about a clause (Head:-Clause), that is useful in
+% the analysis.  By doing this before the analysis, work that would otherwise
+% need to be done each time a clause is reanalyzed can be done once.  Examples
+% of this type of information are a list of variables in the clause, a list of
+% duplicate variables in the clause, or other things which can be determined
+% by looking at the clause, itself.
+%
+% For our domain, this collects the set of variables appearing only in the
+% body.
+
+prepare_clause( _Head, Body, BodyOnlyVars, HeadVars, HeadVars ) -->>
+	varset( Body, BodyVars ),
+	diffv( BodyVars, HeadVars, BodyOnlyVars ).
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% prepare_tail( NaAr, PrInfoI, PrInfoO )
+%
+% This predicate is called before analysis begins, to update a predicate's
+% entry description with domain-specific static information gathered using
+% prepare_pred and prepare_clause.
+%
+% For our domain, this is not needed.
+
+prepare_tail( _NaAr, PrInfo, PrInfo ) -->> !.
+
+	
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% formulas_to_descs( Head, Entry_Formula, Exit_Formula, BindVars, Entry_Desc,
+%                    Exit_Desc )
+%
+% This predicate converts Aquarius-style mode formulas (Entry_Formula and
+% Exit_Formula) describing the state of a predicate whose head is given by Head
+% into abstract descriptions (Entry_Desc and Exit_Desc).  BindVars is a set
+% of variables possibly bound by the predicate.
+%
+% This is done by extracting those variables known to be ground.
+
+formulas_to_descs( _, fail, _, _, bottom, bottom ) :- !.
+formulas_to_descs( Head, Entry_Formula, Exit_Formula, _, Entry_Desc,
+	           Exit_Desc ) :-
+	formula_to_desc( Head, Entry_Formula, Entry_Desc ),
+	formula_to_desc( Head, Exit_Formula, Exit_Desc ).
+
+formula_to_desc( Head, Formula, leaf ) :-
+	functor( Head, _, 0 ), !.
+formula_to_desc( Head, Formula, Desc ) :-
+	functor( Head, _, Arity ),
+	ground_set( Formula, Ground ),
+	nonvar_set( Formula, Nonvar ),
+	var_mode_set( Formula, var, Var ),
+	empty_modes( Empty_Desc ),
+	sets_to_desc( Arity, Head, Ground, Nonvar, Var, Empty_Desc, Desc ).
+
+sets_to_desc( 0, _, _, _, _, Desc, Desc ) :- !.
+sets_to_desc( I, Head, Ground, Nonvar, Var, Desc1, Desc3 ) :-
+	arg( I, Head, Arg ),
+	( inv( Arg, Ground ) ->
+	    Mode = GROUND
+	; inv( Arg, Nonvar ) ->
+	    Mode = NONVAR
+	; inv( Arg, Var ) ->
+	    Mode = VAR
+	;
+	    Mode = ANY
+	),
+	set_mode( Arg, Mode, Desc1, Desc2 ),
+	I1 is I - 1,
+	sets_to_desc( I1, Head, Ground, Nonvar, Var, Desc2, Desc3 ).
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% descs_to_formulas( Head, Entry_Desc, Exit_Desc, Entry_Formula, Exit_Formula )
+%
+% This predicate converts abstract descriptions (Entry_Desc and Exit_Desc)
+% defined over the variables in the head of a predicate (Head) into Aquarius-
+% style mode formulas (Entry_Formula and Exit_Formula).
+%
+% Notes:
+%  1) Desc might be bottom (indicating unreachable) or variable (indicating
+%     never reached).
+
+descs_to_formulas( Head, Entry_Desc, Exit_Desc, Entry_Formula,
+	           Exit_Formula ) :-
+	functor( Head, _, Ar ),
+	% Convert entry description
+	( Entry_Desc = bottom -> % This handles bottom and var
+	    Entry_Formula = fail
+	;   desc_to_formula( 1, Ar, Head, Entry_Desc, Entry_Formula, true ) ),
+	% Convert exit description
+	( Exit_Desc = bottom -> % This handles bottom and var
+	    Exit_Formula = fail
+	;   desc_to_formula( 1, Ar, Head, Exit_Desc, Exit_Formula, true ) ).
+
+desc_to_formula( I, Ar, _, _ ) --> {I>Ar}, !.
+desc_to_formula( I, Ar, Head, Desc ) --> {I=<Ar}, !,
+	{ arg( I, Head, Arg ) },
+	{ mode_of( Arg, Mode, Desc ) },
+	mode_to_formula( Mode, Arg ),
+	{ I1 is I + 1 },
+	desc_to_formula( I1, Ar, Head, Desc ).
+
+mode_to_formula( VAR,      X ) --> co( var(X)    ).
+mode_to_formula( NGV,      X ) --> co( nonvar(X) ), co( ngv(X)      ).
+mode_to_formula( NOGROUND, X ) -->                  co( noground(X) ).
+mode_to_formula( GROUND,   X ) --> co( ground(X) ).
+mode_to_formula( GV,       X ) -->                  co( gv(X)       ).
+mode_to_formula( NONVAR,   X ) --> co( nonvar(X) ).
+mode_to_formula( ANY,      X ) --> !.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% less_than( Desc1, Desc2 )
+%
+% This predicate provides the order relation for values in the abstract
+% domain (abstract descriptions).  It succeeds if Desc1 is <= Desc2.
+% Otherwise, it fails.  It assumes that Desc1 and Desc2 are descriptions over
+% the same set of variables.
+%
+% Desc1 is <= Desc2 iff
+%    1) Desc1 = bottom, or
+%    2) Mode1(V) <= Mode2(V), for each variable in Desc1 and Desc2
+
+less_than( bottom, _Desc2 ).
+less_than( _Desc1, bottom ) :- !, fail.
+less_than( Desc1, Desc2 ) :-
+	check_modes( Desc1, less_than, Desc2 ).
+
+check_mode( less_than, Var1, Mode1, Modes2 ) :- !,
+	mode_of( Var1, Mode2, Modes2 ),
+	mode_less_than( Mode1, Mode2 ).
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% upper_bound( Desc1, Desc2, Upper_Desc )
+%
+% This predicate takes the least upper bound of two abstract descriptions
+% (Desc1 and Desc2) and returns it as Upper_Desc.  It assumes that the set of
+% variables in both descriptions are the same.
+%
+% The upper_bound of (bottom,X) or (X,bottom) = X
+% Otherwise, take the upper bound of the modes for each variable in
+% Desc1 and Desc2.
+
+upper_bound( bottom, Upper_Desc, Upper_Desc ).
+upper_bound( Upper_Desc, bottom, Upper_Desc ).
+upper_bound( Desc1, Desc2, Upper_Desc ) :-
+	transform_modes( Desc1, upper_bound, Desc2, Upper_Desc ).
+
+transform_mode( upper_bound, Modes2, Var, Mode1, Upper_Mode ) :-
+	mode_of( Var, Mode2, Modes2 ),
+	lub_mode( Mode1, Mode2, Upper_Mode ).
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% abs_int_entry( Last, Goal, Head, Init_Desc, Head_Desc )
+%
+% This predicate performs abstract interpretation of predicate entry.
+% Given the description valid before interpreting a Goal (Init_Desc), it
+% computes the description valid after unification with the predicate head
+% (Head_Desc).  Currently, the Head contains unique variables as arguments.
+% Abstract interpretation consists of things like restricting the description
+% to information about only those variables involved in the predicate and
+% renaming to the names in the predicate head.
+%
+% If Init_Desc = bottom, bottom is returned for Head_Desc.  This shouldn't
+% happen, however, since if it does there is no point in continuing with the
+% predicate.  Otherwise, Head_Desc is computed as follows:
+%   1) Compute the mode of each head variable from the modes and structure
+%      of the passed argument.
+
+abs_int_entry( _Last, _Goal, _Head, bottom, bottom ) -->> !. % shouldn't happen
+abs_int_entry( _Last, Goal, Head, Init_Desc, Head_Desc ) -->>
+	functor( Head, _Name, Arity ),
+	empty_modes( Head_Desc0 ),
+	pass_in( Arity, Head, Goal, Init_Desc, Head_Desc0, Head_Desc ).
+
+pass_in( 0, _, _, _, Desc, Desc ) :- !.
+pass_in( Ar, Head, Goal, Init_Desc, Desc1, Desc3 ) :-
+	arg( Ar, Goal, Goal_Arg ),
+	term_mode( Goal_Arg, Init_Desc, Mode ),
+	arg( Ar, Head, Head_Arg ),
+	set_mode( Head_Arg, Mode, Desc1, Desc2 ),
+	Ar1 is Ar - 1,
+	pass_in( Ar1, Head, Goal, Init_Desc, Desc2, Desc3 ).
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% initialize( Clause, Head_Desc, First_Desc )
+%
+% This predicate extends the description valid after unification with the
+% head of a clause to include information obtainable from the clause. This
+% can include information such as all variables in the clause, not in the
+% head, are unbound.
+%
+% For our abstract domain, this adds mappings for body-only variables to
+% 'var'.
+
+initialize( _Clause, Desc1, Desc2 ) -->>
+	New_Vars/clinfo,
+	set_modes( New_Vars, VAR, Desc1, Desc2 ).
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% terminate( Clause, Last_Desc, Succ_Desc )
+%
+% This predicate modifies the description valid at the end of a clause to
+% include or exclude information because the clause is completed.  This can
+% be such things as restricting the description to only head variables.
+% Doing this reduces the amount of information saved in the predicate exit
+% description and can therefore reduce the number of iterations required to
+% reach a fixpoint.
+%
+% For our domain, this consists of restricting the description to only those
+% variables in the head of the clause.
+
+terminate( _Clause, bottom, bottom ) -->> !.
+
+terminate( Clause, Last_Desc, Succ_Desc ) -->>
+	Head_Vars/prinfo,
+	restrict_modes( Head_Vars, Last_Desc, Succ_Desc ).
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% abs_int_exit( Last, Head, Goal, Init_Desc, Tail_Desc, Next_Desc )
+%
+% This predicate performs abstract interpretation of predicate exit.
+% Given the description valid before interpreting a Goal (Init_Desc) and
+% the description valid after interpreting a predicate whose head is
+% Head (Tail_Desc), it updates the description to reflect the state of
+% things after returning from the predicate (Next_Desc).  Currently, the
+% head contains unique variables.  Abstract interpretation consists of
+% things like renaming the variables in Tail_Desc back to names from the
+% original context, and extending the original description.
+%
+% For our abstract domain, this consists of updating the variable mode
+% information based on the original mode and the mode after calling the
+% predicate.
+
+abs_int_exit( _Last, _Head, _Goal, _Init_Desc, bottom, bottom ) -->> !.
+abs_int_exit( _Last, Head, Goal, Init_Desc, Tail_Desc, Next_Desc ) -->>
+	functor( Head, _Name, Arity ),
+	pass_out( Arity, Head, Goal, Init_Desc, Tail_Desc, Desc1 ),
+	varset( Goal, Goal_Vars ),
+	( modes_in( Goal_Vars, [GROUND], GROUND, Init_Desc ) ->
+	    Next_Desc = Desc1
+	;
+	    worst_case_for_aliasing( Goal_Vars, Desc1, Next_Desc )
+	).
+
+pass_out( 0, _, _, Desc, _, Desc ) :- !.
+pass_out( Ar, Head, Goal, Init_Desc, Tail_Desc, Next_Desc ) :-
+	arg( Ar, Head, Head_Arg ),
+	mode_of( Head_Arg, Tail_Mode, Tail_Desc ),
+	arg( Ar, Goal, Goal_Arg ),
+	( var(Goal_Arg) ->
+	    mode_of( Goal_Arg, Init_Mode, Init_Desc ),
+	    unify_mode( Tail_Mode, Init_Mode, Next_Mode ),
+	    set_mode( Goal_Arg, Next_Mode, Init_Desc, Desc1 )
+	;
+	    varset( Goal_Arg, Goal_Vars ),
+	    pass_out_term( Goal_Vars, Tail_Mode, Init_Desc, Desc1 )
+	),
+	Ar1 is Ar - 1,
+	pass_out( Ar1, Head, Goal, Desc1, Tail_Desc, Next_Desc ).
+
+pass_out_term( [], _, Desc, Desc ).
+pass_out_term( [V|Vs], Tail_Mode, Desc1, Desc3 ) :-
+	mode_of( V, Init_Mode, Desc1 ),
+	unify_mode_term( Tail_Mode, Init_Mode, Next_Mode ),
+	set_mode( V, Next_Mode, Desc1, Desc2 ),
+	pass_out_term( Vs, Tail_Mode, Desc2, Desc3 ).
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% abs_int_builtin( Call, Call_Desc, Succ_Desc )
+%
+% This predicate performs abstract interpretation of a built-in predicate.
+% This includes unification.  For unification, the first value is always a
+% variable, where the second can be either a variable or a term.
+%
+% For unification under our abstract domain, this consists of updating the
+% ground information by comparing the two terms.
+%
+% For built-in predicates under our abstract domain, this consists of adding
+% variables grounded by the built-in to the previous set of ground variables.
+
+abs_int_builtin( _Call, bottom, bottom ) -->> !.
+
+abs_int_builtin( (A=B), Call_Desc, Succ_Desc ) -->> !,
+	mode_of( A, AM, Call_Desc ),
+	( var(B) ->
+	    mode_of( B, BM, Call_Desc ),
+	    unify_mode( AM, BM, NM ),
+	    set_modes( [A,B], NM, Call_Desc, Desc1 ),
+	    ( ( AM = GROUND, BM = GROUND ) ->
+		Succ_Desc = Desc1
+	    ;
+		worst_case_for_aliasing( [A,B], Desc1, Succ_Desc )
+	    )
+	; % nonvar(B)
+	    varset( B, B_Vars ),
+	    lub_of_modes( B_Vars, BL, GROUND, Call_Desc ),
+	    ( BL = GROUND ->
+		BM = GROUND
+	    ; mode_less_than( BL, NOGROUND ) ->
+		BM = NGV
+	    ;
+		BM = NONVAR
+	    ),
+	    unify_mode( AM, BM, NM ),
+	    set_mode( A, NM, Call_Desc, Desc1 ),
+	    pass_out_term( B_Vars, AM, Desc1, Desc2 ),
+	    ( ( AM = GROUND, BL = GROUND ) ->
+		Succ_Desc = Desc2
+	    ;
+		worst_case_for_aliasing( [A|B_Vars], Desc2, Succ_Desc )
+	    )
+	).
+
+abs_int_builtin( '$name_arity'(V,_,A), Call_Desc, Succ_Desc ) -->>
+	var(V), integer(A), !,
+	mode_of( V, VM, Call_Desc ),
+	( VM = VAR ->
+	    Succ_Desc = bottom
+	; VM = GROUND ->
+	    Succ_Desc = Call_Desc
+	;
+	    ( A == 0 ->
+		set_mode( V, GROUND, Call_Desc, Desc1 )
+	    ; % A > 0 (nonvar)
+		NM is VM /\ \(VAR),
+	        set_mode( V, NM, Call_Desc, Desc1 )
+	    )
+	    % This is a test -- not binding
+	    % ,worst_case_for_aliasing( [V], Desc1, Succ_Desc )
+	).
+
+abs_int_builtin( Call, Init_Desc, Next_Desc ) -->>
+	functor( Call, Name, Arity ),
+	[ fget( Name/Arity, builtin(Head,Entry_Desc,Tail_Desc) ) ] : builtins,
+	abs_int_entry( fail, Call, Head, Init_Desc, Head_Desc ),
+	( less_than( Head_Desc, Entry_Desc ) ->
+	    true
+	;   warning( ['Builtin ',Name,'/',Arity,' called with wrong mode: ',
+	              Head_Desc] ) ),
+	abs_int_exit( fail, Head, Call, Init_Desc, Tail_Desc, Next_Desc ).
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% abs_int_unknown( Call, Call_Desc, Succ_Desc )
+%
+% This predicate performs abstract interpretation of an unknown predicate.
+% This computes the worst-case results of predicate execution.
+%
+% For groundness, the results are the same as the initial description.  That
+% is, if a variable was ground before the call, it must still be ground
+% afterwords, but we can't make any assumptions about other variables.
+
+abs_int_unknown( _Call, bottom, bottom ) -->> !.
+
+abs_int_unknown( Call, Call_Desc, Succ_Desc ) -->> !,
+	transform_modes( Call_Desc, unknown, none, Succ_Desc ).
+
+transform_mode( unknown, _, _Var, VAR,      ANY    ) :- !.
+transform_mode( unknown, _, _Var, NGV,      NONVAR ) :- !.
+transform_mode( unknown, _, _Var, NOGROUND, ANY    ) :- !.
+transform_mode( unknown, _, _Var, GV,       ANY    ) :- !.
+transform_mode( unknown, _, _Var, Mode,     Mode   ) :- !.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Utility predicates
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% term_mode( Term, Desc, Mode )
+%
+% This predicate computes the Mode of a Term, given the description (Desc)
+% of variables appearing in the term.
+
+term_mode( Term, Desc, Mode ) :-
+	( var(Term) ->
+	    mode_of( Term, Mode, Desc )
+	;
+	    varset( Term, Term_Vars ),
+	    ( modes_in( Term_Vars, [GROUND], GROUND, Desc ) ->
+		Mode = GROUND
+	    ; ( lub_of_modes( Term_Vars, LM, VAR, Desc ),
+		  mode_less_than( LM, NOGROUND ) ) ->
+		Mode = NGV
+	    ;
+		Mode = NONVAR
+	    )
+	).
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% worst_case_for_aliasing( Uni_Vars, Old_Modes, New_Modes )
+%
+% This predicate updates a description (Old_Modes) based on the worst case
+% that can be caused by unification.  Uni_Vars is the set of variables involved
+% in the unification.  New_Modes is the updated description.
+
+worst_case_for_aliasing( Uni_Vars, Old_Modes, New_Modes ) :-
+	transform_modes( Old_Modes, worst_case_aliasing, Uni_Vars, New_Modes ).
+
+transform_mode( worst_case_aliasing, Uni_Vars, Var, OM, NM ) :- !,
+	( inv( Var, Uni_Vars ) ->
+	    NM = OM
+	;
+	    worst_case_mode( OM, NM )
+	).
+
+worst_case_mode( VAR,      ANY    ) :- !.
+worst_case_mode( NGV,      NONVAR ) :- !.
+worst_case_mode( NOGROUND, ANY    ) :- !.
+worst_case_mode( GV,       ANY    ) :- !.
+worst_case_mode( Mode,     Mode   ) :- !.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Lattice definitions
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% Define names for the modes
+
+name_of_mode( BOTTOM,   bottom   ) :- !.
+name_of_mode( VAR,      var      ) :- !.
+name_of_mode( NGV,      ngv      ) :- !.
+name_of_mode( NOGROUND, noground ) :- !.
+name_of_mode( GROUND,   ground   ) :- !.
+name_of_mode( GV,       gv       ) :- !.
+name_of_mode( NONVAR,   nonvar   ) :- !.
+name_of_mode( ANY,      any      ) :- !.
+
+
+% Define ordering relation for modes
+
+mode_less_than( X, Y ) :-
+	X /\ \(Y) =:= 0.
+
+
+% Define least upper bound for modes
+
+lub_mode( M1, M2, UM ) :-
+	UM is M1 \/ M2.
+
+
+% Define unification for modes (What about circularity?)
+
+unify_mode( VAR,      VAR,      VAR      ) :- !.
+unify_mode( NGV,      VAR,      NGV      ) :- !.
+unify_mode( GROUND,   VAR,      GROUND   ) :- !.
+unify_mode( NOGROUND, VAR,      NOGROUND ) :- !.
+unify_mode( GV,       VAR,      GV       ) :- !.
+unify_mode( NONVAR,   VAR,      NONVAR   ) :- !.
+unify_mode( ANY,      VAR,      ANY      ) :- !.
+
+unify_mode( VAR,      NGV,      NGV      ) :- !.
+unify_mode( NGV,      NGV,      NONVAR   ) :- !.
+unify_mode( GROUND,   NGV,      GROUND   ) :- !.
+unify_mode( NOGROUND, NGV,      NONVAR   ) :- !.
+unify_mode( GV,       NGV,      NONVAR   ) :- !.
+unify_mode( NONVAR,   NGV,      NONVAR   ) :- !.
+unify_mode( ANY,      NGV,      NONVAR   ) :- !.
+
+unify_mode( VAR,      GROUND,   GROUND   ) :- !.
+unify_mode( NGV,      GROUND,   GROUND   ) :- !.
+unify_mode( GROUND,   GROUND,   GROUND   ) :- !.
+unify_mode( NOGROUND, GROUND,   GROUND   ) :- !.
+unify_mode( GV,       GROUND,   GROUND   ) :- !.
+unify_mode( NONVAR,   GROUND,   GROUND   ) :- !.
+unify_mode( ANY,      GROUND,   GROUND   ) :- !.
+
+unify_mode( VAR,      NOGROUND, NOGROUND ) :- !.
+unify_mode( NGV,      NOGROUND, NONVAR   ) :- !.
+unify_mode( GROUND,   NOGROUND, GROUND   ) :- !.
+unify_mode( NOGROUND, NOGROUND, ANY      ) :- !.
+unify_mode( GV,       NOGROUND, ANY      ) :- !.
+unify_mode( NONVAR,   NOGROUND, NONVAR   ) :- !.
+unify_mode( ANY,      NOGROUND, ANY      ) :- !.
+
+unify_mode( VAR,      GV,       GV       ) :- !.
+unify_mode( NGV,      GV,       NONVAR   ) :- !.
+unify_mode( GROUND,   GV,       GROUND   ) :- !.
+unify_mode( NOGROUND, GV,       ANY      ) :- !.
+unify_mode( GV,       GV,       GV       ) :- !.
+unify_mode( NONVAR,   GV,       NONVAR   ) :- !.
+unify_mode( ANY,      GV,       ANY      ) :- !.
+
+unify_mode( VAR,      NONVAR,   NONVAR   ) :- !.
+unify_mode( NGV,      NONVAR,   NONVAR   ) :- !.
+unify_mode( GROUND,   NONVAR,   GROUND   ) :- !.
+unify_mode( NOGROUND, NONVAR,   NONVAR   ) :- !.
+unify_mode( GV,       NONVAR,   NONVAR   ) :- !.
+unify_mode( NONVAR,   NONVAR,   NONVAR   ) :- !.
+unify_mode( ANY,      NONVAR,   NONVAR   ) :- !.
+
+unify_mode( VAR,      ANY,      ANY      ) :- !.
+unify_mode( NGV,      ANY,      NONVAR   ) :- !.
+unify_mode( GROUND,   ANY,      GROUND   ) :- !.
+unify_mode( NOGROUND, ANY,      ANY      ) :- !.
+unify_mode( GV,       ANY,      ANY      ) :- !.
+unify_mode( NONVAR,   ANY,      NONVAR   ) :- !.
+unify_mode( ANY,      ANY,      ANY      ) :- !.
+
+
+% Define unification of a variable with a term (gives mode of variable
+% in a term, after unification)
+
+%unify_mode_term( Var_Mode, Term_Var_Mode, Next_Mode ).
+
+unify_mode_term( VAR,      VAR,      VAR      ) :- !.
+unify_mode_term( NGV,      VAR,      ANY      ) :- !.
+unify_mode_term( GROUND,   VAR,      GROUND   ) :- !.
+unify_mode_term( NOGROUND, VAR,      ANY      ) :- !.
+unify_mode_term( GV,       VAR,      GV       ) :- !.
+unify_mode_term( NONVAR,   VAR,      ANY      ) :- !.
+unify_mode_term( ANY,      VAR,      ANY      ) :- !.
+
+unify_mode_term( VAR,      NGV,      NGV      ) :- !.
+unify_mode_term( NGV,      NGV,      NONVAR   ) :- !.
+unify_mode_term( GROUND,   NGV,      GROUND   ) :- !.
+unify_mode_term( NOGROUND, NGV,      NONVAR   ) :- !.
+unify_mode_term( GV,       NGV,      NONVAR   ) :- !.
+unify_mode_term( NONVAR,   NGV,      NONVAR   ) :- !.
+unify_mode_term( ANY,      NGV,      NONVAR   ) :- !.
+
+unify_mode_term( VAR,      GROUND,   GROUND   ) :- !.
+unify_mode_term( NGV,      GROUND,   GROUND   ) :- !.
+unify_mode_term( GROUND,   GROUND,   GROUND   ) :- !.
+unify_mode_term( NOGROUND, GROUND,   GROUND   ) :- !.
+unify_mode_term( GV,       GROUND,   GROUND   ) :- !.
+unify_mode_term( NONVAR,   GROUND,   GROUND   ) :- !.
+unify_mode_term( ANY,      GROUND,   GROUND   ) :- !.
+
+unify_mode_term( VAR,      NOGROUND, NOGROUND ) :- !.
+unify_mode_term( NGV,      NOGROUND, ANY      ) :- !.
+unify_mode_term( GROUND,   NOGROUND, GROUND   ) :- !.
+unify_mode_term( NOGROUND, NOGROUND, ANY      ) :- !.
+unify_mode_term( GV,       NOGROUND, ANY      ) :- !.
+unify_mode_term( NONVAR,   NOGROUND, ANY      ) :- !.
+unify_mode_term( ANY,      NOGROUND, ANY      ) :- !.
+
+unify_mode_term( VAR,      GV,       GV       ) :- !.
+unify_mode_term( NGV,      GV,       ANY      ) :- !.
+unify_mode_term( GROUND,   GV,       GROUND   ) :- !.
+unify_mode_term( NOGROUND, GV,       ANY      ) :- !.
+unify_mode_term( GV,       GV,       GV       ) :- !.
+unify_mode_term( NONVAR,   GV,       ANY      ) :- !.
+unify_mode_term( ANY,      GV,       ANY      ) :- !.
+
+unify_mode_term( VAR,      NONVAR,   NONVAR   ) :- !.
+unify_mode_term( NGV,      NONVAR,   NONVAR   ) :- !.
+unify_mode_term( GROUND,   NONVAR,   GROUND   ) :- !.
+unify_mode_term( NOGROUND, NONVAR,   NONVAR   ) :- !.
+unify_mode_term( GV,       NONVAR,   NONVAR   ) :- !.
+unify_mode_term( NONVAR,   NONVAR,   NONVAR   ) :- !.
+unify_mode_term( ANY,      NONVAR,   NONVAR   ) :- !.
+
+unify_mode_term( VAR,      ANY,      ANY      ) :- !.
+unify_mode_term( NGV,      ANY,      ANY      ) :- !.
+unify_mode_term( GROUND,   ANY,      GROUND   ) :- !.
+unify_mode_term( NOGROUND, ANY,      ANY      ) :- !.
+unify_mode_term( GV,       ANY,      ANY      ) :- !.
+unify_mode_term( NONVAR,   ANY,      ANY      ) :- !.
+unify_mode_term( ANY,      ANY,      ANY      ) :- !.
+
+
+#endif
+@

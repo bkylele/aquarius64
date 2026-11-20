@@ -1,0 +1,43 @@
+Ralph and Peter,
+    Here's the results of using the assert-fail-retract trick between stree
+compilations, on both Aquarius and Quintus, and keeping names in the firm heap.
+Memory overflow times are still dominated by Heap GC time, so I won't break
+overflow handling down.
+
+Place:       % of total   runtime  overflow  %time    # of
+                runtime                time  oflwing  heap gc's
+Quintus:
+before analysis   0.93%    344.08     24.40   7.09%         9
+analysis          9.42%   3468.35    409.14  11.80%        63
+code generation  89.65%  33005.92    365.41   1.10%       130
+total:          100.00%  36818.35    798.95   2.15%       202
+
+Aquarius:
+before analysis   0.40%    186.86     53.23  28.49%         7
+analysis         17.62%   8194.96   5823.88  71.07%       521
+code generation  81.98%  38126.01  13846.14  36.31%       917
+total:          100.00%  46507.83  19723.25  42.41%      1445
+
+So, we're getting closer.  We're only 26% slower than Quintus, for this
+program (the compiler compiling the compiler).  I would draw the following
+conclusions from this information.
+
+1) We either generate a lot more garbage than Quintus or the GC parameters are
+set to cause us to collect more often.  Just look at how often we GC.
+Unfortunately, the byte counts overflow (for both us and Quintus), so they
+aren't very meaningful.  Any suggestions?  Should I use double word integers?
+Should I store Kbytes collected (rounding it up or down)?
+
+2) Our GCer is slower.  It takes ~14 secs/GC.  Theirs takes ~4 secs.  I
+would bet this is because theirs is written in assembly code.  One thing
+I want to try is placing the check to see if a work is a tagged pointer to
+the heap before each call to updateTerm, instead of in it.  This will
+increase code size, but will remove a number of unneeded subroutine calls.
+
+So, I think if we can either generate less garbage or make the GCer run faster
+(probably a combination of both), we'll be able to beat Quintus.  One comment
+on mutex2, again.  It takes 11748 secs to compile under Aquarius (25% of the
+total compilation time).  It accounts for 322 (22%) of the GCs.  Under
+Quintus, it takes 8130 secs to compile (22%), causing 22 (11%) of the GCs.
+These numbers seen rather large in both cases, considering mutex2/4 is less
+than 1% of the Prolog code being compiled.

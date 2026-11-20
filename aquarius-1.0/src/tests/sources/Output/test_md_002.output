@@ -1,0 +1,4 @@
+Eliminate disjunctions from a(A,B,C):-(b(A);c(C)).
+[(a(A,B,C):-_dummy_0(A,C))]
+[(_dummy_0(D,E):-b(D)),(_dummy_0(F,G):-c(G))]
+ok

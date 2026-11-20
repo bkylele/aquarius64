@@ -1,0 +1,171 @@
+
+               USC ACADEMIC LICENSE AGREEMENT
+ 
+1.   USC has certain rights to the computer software program
+     identified as compiler program for Prolog, which the
+     author(s) refer to as "Aquarius," and associated
+     documentation (Program).
+ 
+2.   USC grants to LICENSEE (the undersigned Requestor) a
+     fully-paid, nonexclusive, and nontransferable license to
+     use the Program furnished hereunder, upon the terms and
+     conditions set out below.
+ 
+3.   All communication to USC shall be sent to:
+ 
+          University of Southern California
+          Advanced Computer Architecture Laboratory
+          Attn:  Aquarius Prolog Licensing
+          3740 S. McClintock, Ste 131
+          Los Angeles, CA 90089-2561
+          e-mail (human):  	aquarius@acal-server.usc.edu
+          e-mail (listserver):  listserv@acal-server.usc.edu
+          FAX:			1-213-747-8173
+ 
+4.   LICENSEE acknowledges that the Program is a research tool
+     still in the development stage and that it is being
+     supplied "as is," without any accompanying services or
+     improvements from USC.
+ 
+5.   USC MAKES NO REPRESENTATIONS OR WARRANTIES, EXPRESS OR
+     IMPLIED.  By way of example, but not limitation, USC
+     MAKES NO REPRESENTATIONS OR WARRANTIES OF MERCHANTABILITY
+     OR FITNESS FOR ANY PARTICULAR PURPOSE OR THAT THE USE OF
+     THE LICENSED SOFTWARE COMPONENTS OR DOCUMENTATION WILL
+     NOT INFRINGE ANY PATENTS, COPYRIGHTS, TRADEMARKS OR OTHER
+     RIGHTS.  USC shall not be held liable for any liability
+     nor for any direct, indirect or consequential damages
+     with respect to any claim by licensee or any third party
+     on account of or arising from this agreement or use of
+     the Program.
+ 
+6.   LICENSEE agrees that it will use the Program solely for
+     internal purposes at the work site of LICENSEE and shall
+     not distribute or transfer it to another location or to
+     any other person without prior written permission from
+     USC.
+ 
+7.   Title to copyright of the Program and to any associated
+     documentation shall at all times remain with USC, and
+     LICENSEE agrees to preserve same.  LICENSEE agrees not
+     to make any copies except for its internal use in the
+     above site without prior written consent of USC. 
+     LICENSEE agrees to place the appropriate copyright notice
+     on any such copies.
+ 
+8.   The LICENSEE may distribute programs compiled by the
+     Program and programs containing the Program run-time,
+     provided the LICENSEE has distribution rights for the
+     source program compiled by the Program.
+
+
+Page 1 of 3
+ 
+9.   The LICENSEE must provide the name and e-mail address of
+     a Program Administrator at the LICENSEE's site.  A
+     Program Administrator must be identified to USC for as
+     long as the Program is being used at the LICENSEE's site.
+ 
+10.  The LICENSEE must provide a Unix password to USC.  USC
+     will use this password to make the Program accessible
+     to the LICENSEE through the ACAL list server.  Trivial
+     passwords (e.g., simple words, names, known acronyms)
+     will not be accepted.
+ 
+11.  If the LICENSEE, or any authorized user at the LICENSEE'S
+     site, publishes any work to which the program has
+     contributed directly or indirectly, the LICENSEE shall
+     acknowledge the Program by name in the publication.
+ 
+12.  This Agreement shall be construed, interpreted and
+     applied in accordance with the laws of the State of
+     California.  If any part of this Agreement is held
+     illegal or unenforceable, the remaining portions shall
+     not be affected.
+ 
+13.  Nothing in this Agreement shall be construed as
+     conferring rights to use in advertising, publicity or
+     otherwise any trademark or the name of "USC."
+ 
+14.  If permission to transfer the Program is given (under
+     Article 6 above), LICENSEE warrants that LICENSEE will
+     not export or reexport, directly or indirectly:  (i) the
+     Program or any portion thereof, or (ii) any direct
+     product (including equipment, processes or services)
+     produced by use of the Program, or (iii) any product of
+     a complete plant or of a major component of a plant when
+     such complete plant or such major component is the direct
+     product of the Program, to any country except when such
+     export or reexport is authorized in full compliance with
+     the laws and regulations of the United States of America.
+ 
+15.  Upon LICENSEE's discontinued use of Program, LICENSEE
+     agrees it will notify USC, and LICENSEE will, upon USC's
+     request, either return Program or destroy Program.
+ 
+16.  If any action in law or in equity is brought to enforce
+     or interpret the provisions of this Agreement, the
+     prevailing party is entitled to reasonable attorney's
+     fees, which may be set by the court in the same or
+     separate action for that purpose, in addition to any
+     other relief to which the prevailing party may be
+     entitled.
+ 
+17.  Any modification of this Agreement requires a written
+     instrument, signed by duly authorized agents or
+     representatives of each party.
+ 
+18.  This Agreement is the entire Agreement between the
+     parties and it supersedes any prior oral or written
+     agreement or understanding.
+
+
+Page 2 of 3
+
+
+LICENSEE___________________________
+          (Name of Institution)
+
+ 
+Site Address_______________________
+
+ 
+___________________________________                                
+
+                                        Designated
+By_________________________________     Administrator____________________     
+      (Signature of Requestor)
+
+                                        Administrator
+Print Name_________________________     E-mail Address___________________
+
+
+Title______________________________     Requested Unix
+                                        Password_________________________     
+    
+Date_______________________________	Aquarius Prolog Distribution Wanted:
+					(Check one)
+
+ 					[ ] Full
+					[ ] Enduser 
+
+By signing this agreement I verify that I am authorized to
+accept the terms and conditions of the USC License Agreement
+for this Institution:
+ 
+
+By_________________________________
+   (Institutional Representative)
+ 
+
+Print Name_________________________
+
+
+Title______________________________
+
+
+Date_______________________________
+
+
+Page 3 of 3
+

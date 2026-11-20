@@ -1,0 +1,37 @@
+Ralph and Peter,
+    Here's the results of adding stats calls in the compiler.  I haven't
+made the assert-fail-retract change, yet.  I'll do that now that I have more
+information.  Anyway, here it is:
+
+Place:       % of total   runtime  overflow  %time    # of      heap gc
+                runtime                time  oflwing  heap gc's time
+before analysis   0.18%    193.80     60.52  31.23%         9      53.90
+analysis         39.39%  42155.11  38349.11  90.97%      3403   38294.72
+code generation  60.43%  64667.74  38725.25  59.88%      2573   38046.76
+
+I hope that's understandable.  So, what does this all mean?  Well, it tells
+me that virtually all of the overflow handling time is spent garbage
+collecting the heap.  half of the gc time is spent in analysis, half in
+code generation, so the AFR trick will get rid of at most half, and as Peter
+said, some large predicates garbage collect during code generation.  Of
+the 1351 strees (predicates) being compiled, 239 (18%) gc once.  These should
+go away.  The worst is 813 garbage collections, done when compiling mutex2/4.
+
+I know I've said this before, but I'll say it again.  I believe the reason
+for the unreasonably high percentage (90%) of time spent garbage collecting
+during analysis is because it does of lot of standard order comparison on
+terms (which copies name strings into the heap).  I'll try adding more
+stats calls inside of the analyzer (say, wherever stats(an,_) was called)
+to try and localize the problem.  It may be a few days before I have new
+results, however.  I'm still getting messages like:
+[ WARNING: -40 is not a number
+  '$ lt'(-40,4096.)]
+
+when I compile the compiler, standalone.  I can't find where this is
+happening by looking at the .b code, so I'm running the compiler in the
+debugger until it hits '$ lt_error' or '$ flt_error'.  It's into the
+analyzer already and it hasn't stopped yet, so it may not be occuring
+until code generation, in which case I'll have to wait awhile.  Until I
+get this resolved, I don't want to go changing anything.
+
+Tom

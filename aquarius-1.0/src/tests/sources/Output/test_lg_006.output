@@ -1,0 +1,6478 @@
+*** allocate00 ***
+
+
+cycle count:  7
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+arg2:  v(0,0,0,newarg2)
+arg3:  v(0,0,0,newarg3)
+MDR:  v(0,0,0,n)
+MAR:  v(0,0,0,b+3)
+T:  v(0,0,0,b+4)
+E:  v(0,0,0,b+4)
+memory writes:
+  mem(b):  v(0,0,0,e)
+  mem(b+1):  v(0,cut,0,b)
+  mem(b+2):  v(cptag,cpcdr,cpgc,cp)
+  mem(b+3):  v(0,0,0,n)
+collision checks:
+  b==tr
+  b+4==tr
+history:
+  allocate00  allocate01a  allocate02  allocate07
+  allocate08  allocate09  ifetch
+conditions:
+  e<b
+
+
+
+
+cycle count:  7
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+arg2:  v(0,0,0,newarg2)
+arg3:  v(0,0,0,newarg3)
+MDR:  v(0,0,0,n)
+MAR:  v(0,0,0,n+e+3)
+T:  v(0,0,0,n+e+4)
+E:  v(0,0,0,n+e+4)
+memory writes:
+  mem(n+e):  v(0,0,0,e)
+  mem(n+e+1):  v(0,cut,0,b)
+  mem(n+e+2):  v(cptag,cpcdr,cpgc,cp)
+  mem(n+e+3):  v(0,0,0,n)
+collision checks:
+  n+e==tr
+  n+e+4==tr
+history:
+  allocate00  allocate01a  allocate04  allocate07
+  allocate08  allocate09  ifetch
+conditions:
+  not(e<b)
+
+
+*** deallocate00 ***
+
+
+cycle count:  5
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+arg2:  v(0,0,0,newarg2)
+arg3:  v(0,0,0,newarg3)
+MDR:  v(memtag(e-4),memcdr(e-4),memgc(e-4),mem(e-4))
+MAR:  v(0,0,0,e-4)
+T:  v(memtag(e-4),memcdr(e-4),memgc(e-4),mem(e-4))
+N:  v(memtag(e-1),memcdr(e-1),memgc(e-1),mem(e-1))
+E:  v(memtag(e-4),memcdr(e-4),memgc(e-4),mem(e-4))
+CP:  v(memtag(e-2),memcdr(e-2),memgc(e-2),mem(e-2))
+history:
+  deallocate00  deallocate02  deallocate03  deallocate04
+  deallocate05
+conditions:
+  true
+
+
+*** noop ***
+
+
+cycle count:  1
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+history:
+  noop
+conditions:
+  true
+
+
+*** reset00 ***
+
+
+cycle count:  5
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+R:  v(0,0,0,hbase)
+MDR:  v(0,0,0,0)
+MAR:  v(0,0,0,hbase)
+T1:  v(0,0,0,stkbase)
+T:  v(0,0,0,stkbase)
+H:  v(0,0,0,hbase)
+S:  v(0,0,0,hbase)
+H2:  v(0,0,0,h2base)
+N:  v(0,0,0,0)
+E:  v(0,0,0,stkbase)
+TR:  v(0,0,0,trbase)
+B:  v(0,0,0,stkbase)
+CP:  v(0,0,0,0)
+HB:  v(0,0,0,hbase)
+cut:  0
+umode:  read
+newp:  [newp(1,v(0,0,0,0))]
+history:
+  reset00  reset01  reset02  reset03
+  reset04
+conditions:
+  true
+
+
+*** jumpxn00 ***
+
+
+cycle count:  2
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+newp:  [newp(1,v(xarg1tag,xarg1cdr,xarg1gc,xarg1))]
+history:
+  jumpxn00  noop
+conditions:
+  true
+
+
+*** call00 ***
+
+
+cycle count:  1
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+N:  v(0,0,0,arg2)
+CP:  v(arg1tag,arg1cdr,arg1gc,arg1)
+cut:  0
+history:
+  call00
+conditions:
+  true
+
+
+*** call00a ***
+
+
+cycle count:  2
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+arg2:  v(0,0,0,newarg2)
+arg3:  v(0,0,0,newarg3)
+N:  v(0,0,0,newarg2)
+CP:  v(arg1tag,arg1cdr,arg1gc,arg1)
+cut:  0
+history:
+  call00a  call00
+conditions:
+  true
+
+
+*** execute00 ***
+
+
+cycle count:  1
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+cut:  0
+history:
+  execute00
+conditions:
+  true
+
+
+*** proceed00 ***
+
+
+cycle count:  3
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+cut:  0
+newp:  [newp(1,v(cptag,cpcdr,cpgc,cp))]
+history:
+  proceed00  proceed01  proceed02
+conditions:
+  not(v(cptag,cpcdr,cpgc,cp)==v(0,0,0,0))
+
+
+*** get_variable00 ***
+
+
+cycle count:  3
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)
+MAR:  v(0,0,0,arg1+e)
+memory writes:
+  mem(arg1+e):  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)
+history:
+  get_variable00  get_variable03  ifetch
+conditions:
+  y_addr
+
+
+
+
+cycle count:  3
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+X[arg1]:  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)
+history:
+  get_variable00  get_variable02  ifetch
+conditions:
+  x_addr
+
+
+
+
+cycle count:  3
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)
+MAR:  v(0,0,0,arg1+e)
+memory writes:
+  mem(arg1+e):  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)
+history:
+  get_variable00  get_variable03  ifetch
+conditions:
+  y_addr
+
+
+
+
+cycle count:  3
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+X[arg1]:  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)
+history:
+  get_variable00  get_variable02  ifetch
+conditions:
+  x_addr
+
+
+*** get_variable00a ***
+
+
+cycle count:  4
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+arg2:  v(0,0,0,newarg2)
+arg3:  v(0,0,0,newarg3)
+MDR:  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)
+MAR:  v(0,0,0,arg1+e)
+memory writes:
+  mem(arg1+e):  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)
+history:
+  get_variable00a  get_variable00  get_variable03  ifetch
+conditions:
+  y_addr
+
+
+
+
+cycle count:  4
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+arg2:  v(0,0,0,newarg2)
+arg3:  v(0,0,0,newarg3)
+X[arg1]:  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)
+history:
+  get_variable00a  get_variable00  get_variable02  ifetch
+conditions:
+  x_addr
+
+
+
+
+cycle count:  4
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+arg2:  v(0,0,0,newarg2)
+arg3:  v(0,0,0,newarg3)
+MDR:  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)
+MAR:  v(0,0,0,arg1+e)
+memory writes:
+  mem(arg1+e):  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)
+history:
+  get_variable00a  get_variable00  get_variable03  ifetch
+conditions:
+  y_addr
+
+
+
+
+cycle count:  4
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+arg2:  v(0,0,0,newarg2)
+arg3:  v(0,0,0,newarg3)
+X[arg1]:  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)
+history:
+  get_variable00a  get_variable00  get_variable02  ifetch
+conditions:
+  x_addr
+
+
+*** get_value00 ***
+
+
+cycle count:  19
+
+Failure
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  dereference401  dereference402  dereference403
+  get_value05  get_value06  get_value07  dereference400
+  dereference401  dereference402  dereference403  unify00
+  unify03  fail300  fail300a
+conditions:
+  not(v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2)))
+  memtag(arg1+e)==2
+  not(memtag(mem(arg1+e))==memtag(mem(xarg2)))
+  not(memtag(mem(arg1+e))==2)
+  not(memtag(mem(xarg2))==2)
+  memtag(xarg2)==2
+  xarg2tag==2
+  y_addr
+
+
+
+
+cycle count:  19
+
+Failure
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  dereference401  dereference402  dereference403
+  get_value05  get_value06  get_value07  dereference400
+  dereference401  dereference402  dereference403  unify00
+  unify03  fail300  fail300a
+conditions:
+  not(v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2)))
+  memtag(arg1+e)==2
+  not(memtag(mem(arg1+e))==memtag(mem(xarg2)))
+  not(memtag(mem(arg1+e))==2)
+  not(memtag(mem(xarg2))==2)
+  memtag(xarg2)==2
+  xarg2tag==2
+  y_addr
+
+
+
+
+cycle count:  18
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(mem(arg1+e)),memcdr(mem(arg1+e)),memgc(mem(arg1+e)),mem(mem(arg1+e)))
+MAR:  v(0,0,0,mem(mem(arg1+e)))
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  dereference401  dereference402  dereference403
+  get_value05  get_value06  get_value07  dereference400
+  dereference401  dereference402  dereference403  unify00
+  unify03  unify04
+conditions:
+  not(v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2)))
+  memtag(arg1+e)==2
+  memtag(mem(arg1+e))==3
+  memtag(mem(xarg2))==3
+  memtag(xarg2)==2
+  mem(mem(arg1+e))==mem(mem(xarg2))
+  xarg2tag==2
+  y_addr
+
+
+
+
+cycle count:  15
+
+Failure
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  dereference401  dereference402  dereference403
+  get_value05  get_value06  get_value07  unify00
+  unify03  fail300  fail300a
+conditions:
+  not(v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2)))
+  not(memtag(arg1+e)==memtag(mem(xarg2)))
+  not(memtag(arg1+e)==2)
+  not(memtag(mem(xarg2))==2)
+  memtag(xarg2)==2
+  xarg2tag==2
+  y_addr
+
+
+
+
+cycle count:  15
+
+Failure
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  dereference401  dereference402  dereference403
+  get_value05  get_value06  get_value07  unify00
+  unify03  fail300  fail300a
+conditions:
+  not(v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2)))
+  not(memtag(arg1+e)==memtag(mem(xarg2)))
+  not(memtag(arg1+e)==2)
+  not(memtag(mem(xarg2))==2)
+  memtag(xarg2)==2
+  xarg2tag==2
+  y_addr
+
+
+
+
+cycle count:  16
+
+Failure
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  dereference401  dereference402  dereference403
+  get_value05  get_value06  get_value07  unify00
+  unify03  unify04  fail300  fail300a
+conditions:
+  not(v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2)))
+  memtag(arg1+e)==3
+  memtag(mem(xarg2))==3
+  memtag(xarg2)==2
+  not(mem(arg1+e)==mem(mem(xarg2)))
+  xarg2tag==2
+  y_addr
+
+
+
+
+cycle count:  14
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(arg1+e),memcdr(arg1+e),memgc(arg1+e),mem(arg1+e))
+MAR:  v(0,0,0,mem(arg1+e))
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  dereference401  dereference402  dereference403
+  get_value05  get_value06  get_value07  unify00
+  unify03  unify04
+conditions:
+  not(v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2)))
+  memtag(arg1+e)==3
+  memtag(mem(xarg2))==3
+  memtag(xarg2)==2
+  mem(arg1+e)==mem(mem(xarg2))
+  xarg2tag==2
+  y_addr
+
+
+
+
+cycle count:  18
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(mem(xarg2)),memcdr(mem(xarg2)),memgc(mem(xarg2)),mem(mem(xarg2)))
+MAR:  v(0,0,0,mem(mem(xarg2)))
+memory writes:
+  mem(mem(mem(xarg2))):  v(memtag(arg1+e),memcdr(mem(xarg2)),memgc(arg1+e),mem(arg1+e))
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  dereference401  dereference402  dereference403
+  get_value05  get_value06  get_value07  unify00
+  unify02  bind01  trail505  trail501
+  trail501a  ifetch
+conditions:
+  not(v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2)))
+  memtag(mem(xarg2))==2
+  memtag(xarg2)==2
+  xarg2tag==2
+  y_addr
+  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))==v(memtag(xarg2),memcdr(mem(xarg2)),memgc(mem(xarg2)),mem(mem(xarg2)))
+  not(memtag(arg1+e)==2)
+  b==mem(mem(xarg2))
+
+  not(v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2)))
+  memtag(mem(xarg2))==2
+  memtag(xarg2)==2
+  xarg2tag==2
+  y_addr
+  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))==v(memtag(xarg2),memcdr(mem(xarg2)),memgc(mem(xarg2)),mem(mem(xarg2)))
+  not(memtag(arg1+e)==2)
+  b<mem(mem(xarg2))
+
+
+
+
+cycle count:  16
+
+Failure
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value05  get_value06  get_value07
+  dereference400  dereference401  dereference402  dereference403
+  unify00  unify03  fail300  fail300a
+conditions:
+  memtag(arg1+e)==2
+  not(memtag(mem(arg1+e))==memtag(xarg2))
+  not(memtag(mem(arg1+e))==2)
+  not(memtag(xarg2)==2)
+  xarg2tag==2
+  y_addr
+
+
+
+
+cycle count:  16
+
+Failure
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value05  get_value06  get_value07
+  dereference400  dereference401  dereference402  dereference403
+  unify00  unify03  fail300  fail300a
+conditions:
+  memtag(arg1+e)==2
+  not(memtag(mem(arg1+e))==memtag(xarg2))
+  not(memtag(mem(arg1+e))==2)
+  not(memtag(xarg2)==2)
+  xarg2tag==2
+  y_addr
+
+
+
+
+cycle count:  17
+
+Failure
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value05  get_value06  get_value07
+  dereference400  dereference401  dereference402  dereference403
+  unify00  unify03  unify04  fail300
+  fail300a
+conditions:
+  memtag(arg1+e)==2
+  memtag(mem(arg1+e))==3
+  memtag(xarg2)==3
+  not(mem(mem(arg1+e))==mem(xarg2))
+  xarg2tag==2
+  y_addr
+
+
+
+
+cycle count:  15
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(mem(arg1+e)),memcdr(mem(arg1+e)),memgc(mem(arg1+e)),mem(mem(arg1+e)))
+MAR:  v(0,0,0,mem(mem(arg1+e)))
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value05  get_value06  get_value07
+  dereference400  dereference401  dereference402  dereference403
+  unify00  unify03  unify04
+conditions:
+  memtag(arg1+e)==2
+  memtag(mem(arg1+e))==3
+  memtag(xarg2)==3
+  mem(mem(arg1+e))==mem(xarg2)
+  xarg2tag==2
+  y_addr
+
+
+
+
+cycle count:  19
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+MAR:  v(0,0,0,mem(xarg2))
+memory writes:
+  mem(mem(xarg2)):  v(memtag(mem(arg1+e)),memcdr(xarg2),memgc(mem(arg1+e)),mem(mem(arg1+e)))
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value05  get_value06  get_value07
+  dereference400  dereference401  dereference402  dereference403
+  unify00  unify01a  bind01  trail505
+  trail501  trail501a  ifetch
+conditions:
+  memtag(xarg2)==2
+  xarg2tag==2
+  y_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  memtag(arg1+e)==2
+  memtag(mem(arg1+e))==2
+  v(memtag(arg1+e),memcdr(arg1+e),memgc(arg1+e),mem(arg1+e))==v(memtag(arg1+e),memcdr(mem(arg1+e)),memgc(mem(arg1+e)),mem(mem(arg1+e)))
+  b==mem(xarg2)
+  mem(mem(arg1+e))<mem(xarg2)
+
+  memtag(xarg2)==2
+  xarg2tag==2
+  y_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  memtag(arg1+e)==2
+  memtag(mem(arg1+e))==2
+  v(memtag(arg1+e),memcdr(arg1+e),memgc(arg1+e),mem(arg1+e))==v(memtag(arg1+e),memcdr(mem(arg1+e)),memgc(mem(arg1+e)),mem(mem(arg1+e)))
+  mem(mem(arg1+e))<mem(xarg2)
+  b<mem(xarg2)
+
+
+
+
+cycle count:  19
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(mem(arg1+e)),memcdr(mem(arg1+e)),memgc(mem(arg1+e)),mem(mem(arg1+e)))
+MAR:  v(0,0,0,mem(mem(arg1+e)))
+memory writes:
+  mem(mem(mem(arg1+e))):  v(memtag(xarg2),memcdr(mem(arg1+e)),memgc(xarg2),mem(xarg2))
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value05  get_value06  get_value07
+  dereference400  dereference401  dereference402  dereference403
+  unify00  unify01a  bind02  trail505
+  trail501  trail501a  ifetch
+conditions:
+  memtag(xarg2)==2
+  xarg2tag==2
+  y_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  memtag(arg1+e)==2
+  memtag(mem(arg1+e))==2
+  v(memtag(arg1+e),memcdr(arg1+e),memgc(arg1+e),mem(arg1+e))==v(memtag(arg1+e),memcdr(mem(arg1+e)),memgc(mem(arg1+e)),mem(mem(arg1+e)))
+  b==mem(mem(arg1+e))
+  not(mem(mem(arg1+e))<mem(xarg2))
+
+  memtag(xarg2)==2
+  xarg2tag==2
+  y_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  memtag(arg1+e)==2
+  memtag(mem(arg1+e))==2
+  v(memtag(arg1+e),memcdr(arg1+e),memgc(arg1+e),mem(arg1+e))==v(memtag(arg1+e),memcdr(mem(arg1+e)),memgc(mem(arg1+e)),mem(mem(arg1+e)))
+  not(mem(mem(arg1+e))<mem(xarg2))
+  b<mem(mem(arg1+e))
+
+
+
+
+cycle count:  19
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(mem(arg1+e)),memcdr(mem(arg1+e)),memgc(mem(arg1+e)),mem(mem(arg1+e)))
+MAR:  v(0,0,0,mem(mem(arg1+e)))
+memory writes:
+  mem(mem(mem(arg1+e))):  v(memtag(xarg2),memcdr(mem(arg1+e)),memgc(xarg2),mem(xarg2))
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value05  get_value06  get_value07
+  dereference400  dereference401  dereference402  dereference403
+  unify00  unify02  bind02  trail505
+  trail501  trail501a  ifetch
+conditions:
+  memtag(arg1+e)==2
+  memtag(mem(arg1+e))==2
+  not(memtag(xarg2)==2)
+  xarg2tag==2
+  y_addr
+  v(memtag(arg1+e),memcdr(arg1+e),memgc(arg1+e),mem(arg1+e))==v(memtag(arg1+e),memcdr(mem(arg1+e)),memgc(mem(arg1+e)),mem(mem(arg1+e)))
+  b==mem(mem(arg1+e))
+
+  memtag(arg1+e)==2
+  memtag(mem(arg1+e))==2
+  not(memtag(xarg2)==2)
+  xarg2tag==2
+  y_addr
+  v(memtag(arg1+e),memcdr(arg1+e),memgc(arg1+e),mem(arg1+e))==v(memtag(arg1+e),memcdr(mem(arg1+e)),memgc(mem(arg1+e)),mem(mem(arg1+e)))
+  b<mem(mem(arg1+e))
+
+
+
+
+cycle count:  19
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+MAR:  v(0,0,0,mem(xarg2))
+memory writes:
+  mem(mem(xarg2)):  v(memtag(mem(arg1+e)),memcdr(xarg2),memgc(mem(arg1+e)),mem(mem(arg1+e)))
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value05  get_value06  get_value07
+  dereference400  dereference401  dereference402  dereference403
+  unify00  unify02  bind01  trail505
+  trail501  trail501a  ifetch
+conditions:
+  memtag(xarg2)==2
+  xarg2tag==2
+  y_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  memtag(arg1+e)==2
+  not(memtag(mem(arg1+e))==2)
+  b==mem(xarg2)
+
+  memtag(xarg2)==2
+  xarg2tag==2
+  y_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  memtag(arg1+e)==2
+  not(memtag(mem(arg1+e))==2)
+  b<mem(xarg2)
+
+
+
+
+cycle count:  12
+
+Failure
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value05  get_value06  get_value07
+  unify00  unify03  fail300  fail300a
+conditions:
+  not(memtag(arg1+e)==memtag(xarg2))
+  not(memtag(arg1+e)==2)
+  not(memtag(xarg2)==2)
+  xarg2tag==2
+  y_addr
+
+
+
+
+cycle count:  12
+
+Failure
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value05  get_value06  get_value07
+  unify00  unify03  fail300  fail300a
+conditions:
+  not(memtag(arg1+e)==memtag(xarg2))
+  not(memtag(arg1+e)==2)
+  not(memtag(xarg2)==2)
+  xarg2tag==2
+  y_addr
+
+
+
+
+cycle count:  13
+
+Failure
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value05  get_value06  get_value07
+  unify00  unify03  unify04  fail300
+  fail300a
+conditions:
+  memtag(arg1+e)==3
+  memtag(xarg2)==3
+  not(mem(arg1+e)==mem(xarg2))
+  xarg2tag==2
+  y_addr
+
+
+
+
+cycle count:  11
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(arg1+e),memcdr(arg1+e),memgc(arg1+e),mem(arg1+e))
+MAR:  v(0,0,0,mem(arg1+e))
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value05  get_value06  get_value07
+  unify00  unify03  unify04
+conditions:
+  memtag(arg1+e)==3
+  memtag(xarg2)==3
+  mem(arg1+e)==mem(xarg2)
+  xarg2tag==2
+  y_addr
+
+
+
+
+cycle count:  15
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+MAR:  v(0,0,0,mem(xarg2))
+memory writes:
+  mem(mem(xarg2)):  v(memtag(arg1+e),memcdr(xarg2),memgc(arg1+e),mem(arg1+e))
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value05  get_value06  get_value07
+  unify00  unify02  bind01  trail505
+  trail501  trail501a  ifetch
+conditions:
+  memtag(xarg2)==2
+  xarg2tag==2
+  y_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  not(memtag(arg1+e)==2)
+  b==mem(xarg2)
+
+  memtag(xarg2)==2
+  xarg2tag==2
+  y_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  not(memtag(arg1+e)==2)
+  b<mem(xarg2)
+
+
+
+
+cycle count:  17
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+MAR:  v(0,0,0,tr)
+TR:  v(0,0,0,tr-1)
+memory writes:
+  mem(mem(xarg2)):  v(memtag(arg1+e),memcdr(xarg2),memgc(arg1+e),mem(arg1+e))
+  mem(tr):  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value05  get_value06  get_value07
+  unify00  unify02  bind01  trail505
+  trail501  trail501a  trail502  trail503
+  ifetch
+conditions:
+  memtag(xarg2)==2
+  xarg2tag==2
+  y_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  not(memtag(arg1+e)==2)
+  not(b==mem(xarg2))
+  h<mem(xarg2)
+  not(b<mem(xarg2))
+
+
+
+
+cycle count:  17
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+MAR:  v(0,0,0,tr)
+memory writes:
+  mem(mem(xarg2)):  v(memtag(arg1+e),memcdr(xarg2),memgc(arg1+e),mem(arg1+e))
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value05  get_value06  get_value07
+  unify00  unify02  bind01  trail505
+  trail501  trail501a  trail502  trail504
+  ifetch
+conditions:
+  memtag(xarg2)==2
+  xarg2tag==2
+  y_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  not(memtag(arg1+e)==2)
+  hb==mem(xarg2)
+  not(b==mem(xarg2))
+  not(h<mem(xarg2))
+  not(b<mem(xarg2))
+
+  memtag(xarg2)==2
+  xarg2tag==2
+  y_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  not(memtag(arg1+e)==2)
+  not(b==mem(xarg2))
+  hb<mem(xarg2)
+  not(h<mem(xarg2))
+  not(b<mem(xarg2))
+
+
+
+
+cycle count:  18
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+MAR:  v(0,0,0,tr)
+TR:  v(0,0,0,tr-1)
+memory writes:
+  mem(mem(xarg2)):  v(memtag(arg1+e),memcdr(xarg2),memgc(arg1+e),mem(arg1+e))
+  mem(tr):  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value05  get_value06  get_value07
+  unify00  unify02  bind01  trail505
+  trail501  trail501a  trail502  trail504
+  trail503  ifetch
+conditions:
+  memtag(xarg2)==2
+  xarg2tag==2
+  y_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  not(memtag(arg1+e)==2)
+  not(hb==mem(xarg2))
+  not(b==mem(xarg2))
+  not(hb<mem(xarg2))
+  not(h<mem(xarg2))
+  not(b<mem(xarg2))
+
+
+
+
+cycle count:  19
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(mem(xarg1)),memcdr(mem(xarg1)),memgc(mem(xarg1)),mem(mem(xarg1)))
+MAR:  v(0,0,0,mem(mem(xarg1)))
+X[arg1]:  v(memtag(mem(xarg2)),memcdr(mem(xarg2)),memgc(mem(xarg2)),mem(mem(xarg2)))
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  dereference401  dereference402  dereference403
+  get_value01  dereference400  dereference401  dereference402
+  dereference403  dereference401  dereference402  dereference403
+  unify00  unify03  unify04
+conditions:
+  not(v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2)))
+  not(v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1)))
+  memtag(mem(xarg2))==3
+  memtag(mem(xarg1))==3
+  memtag(xarg2)==2
+  memtag(xarg1)==2
+  mem(mem(xarg1))==mem(mem(xarg2))
+  xarg2tag==2
+  xarg1tag==2
+  x_addr
+
+
+
+
+cycle count:  17
+
+Failure
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  dereference401  dereference402  dereference403
+  get_value01  dereference400  dereference401  dereference402
+  dereference403  unify00  unify03  fail300
+  fail300a
+conditions:
+  not(v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2)))
+  not(memtag(mem(xarg2))==2)
+  memtag(xarg2)==2
+  not(memtag(xarg1)==memtag(mem(xarg2)))
+  not(memtag(xarg1)==2)
+  xarg2tag==2
+  xarg1tag==2
+  x_addr
+
+
+
+
+cycle count:  17
+
+Failure
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  dereference401  dereference402  dereference403
+  get_value01  dereference400  dereference401  dereference402
+  dereference403  unify00  unify03  fail300
+  fail300a
+conditions:
+  not(v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2)))
+  not(memtag(mem(xarg2))==2)
+  memtag(xarg2)==2
+  not(memtag(xarg1)==memtag(mem(xarg2)))
+  not(memtag(xarg1)==2)
+  xarg2tag==2
+  xarg1tag==2
+  x_addr
+
+
+
+
+cycle count:  18
+
+Failure
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  dereference401  dereference402  dereference403
+  get_value01  dereference400  dereference401  dereference402
+  dereference403  unify00  unify03  unify04
+  fail300  fail300a
+conditions:
+  not(v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2)))
+  memtag(mem(xarg2))==3
+  memtag(xarg2)==2
+  memtag(xarg1)==3
+  not(mem(xarg1)==mem(mem(xarg2)))
+  xarg2tag==2
+  xarg1tag==2
+  x_addr
+
+
+
+
+cycle count:  16
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1))
+MAR:  v(0,0,0,mem(xarg1))
+X[arg1]:  v(memtag(mem(xarg2)),memcdr(mem(xarg2)),memgc(mem(xarg2)),mem(mem(xarg2)))
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  dereference401  dereference402  dereference403
+  get_value01  dereference400  dereference401  dereference402
+  dereference403  unify00  unify03  unify04
+conditions:
+  not(v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2)))
+  memtag(mem(xarg2))==3
+  memtag(xarg2)==2
+  memtag(xarg1)==3
+  mem(xarg1)==mem(mem(xarg2))
+  xarg2tag==2
+  xarg1tag==2
+  x_addr
+
+
+
+
+cycle count:  13
+
+Failure
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  dereference401  dereference402  dereference403
+  get_value01  unify00  unify03  fail300
+  fail300a
+conditions:
+  not(v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2)))
+  not(memtag(mem(xarg2))==2)
+  memtag(xarg2)==2
+  xarg2tag==2
+  not(xarg1tag==memtag(mem(xarg2)))
+  not(xarg1tag==2)
+  x_addr
+
+
+
+
+cycle count:  13
+
+Failure
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  dereference401  dereference402  dereference403
+  get_value01  unify00  unify03  fail300
+  fail300a
+conditions:
+  not(v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2)))
+  not(memtag(mem(xarg2))==2)
+  memtag(xarg2)==2
+  xarg2tag==2
+  not(xarg1tag==memtag(mem(xarg2)))
+  not(xarg1tag==2)
+  x_addr
+
+
+
+
+cycle count:  14
+
+Failure
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  dereference401  dereference402  dereference403
+  get_value01  unify00  unify03  unify04
+  fail300  fail300a
+conditions:
+  not(v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2)))
+  memtag(mem(xarg2))==3
+  memtag(xarg2)==2
+  xarg2tag==2
+  xarg1tag==3
+  not(xarg1==mem(mem(xarg2)))
+  x_addr
+
+
+
+
+cycle count:  12
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(mem(xarg2)),memcdr(mem(xarg2)),memgc(mem(xarg2)),mem(mem(xarg2)))
+MAR:  v(0,0,0,xarg1)
+X[arg1]:  v(memtag(mem(xarg2)),memcdr(mem(xarg2)),memgc(mem(xarg2)),mem(mem(xarg2)))
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  dereference401  dereference402  dereference403
+  get_value01  unify00  unify03  unify04
+conditions:
+  not(v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2)))
+  memtag(mem(xarg2))==3
+  memtag(xarg2)==2
+  xarg2tag==2
+  xarg1tag==3
+  xarg1==mem(mem(xarg2))
+  x_addr
+
+
+
+
+cycle count:  16
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(mem(xarg2)),memcdr(mem(xarg2)),memgc(mem(xarg2)),mem(mem(xarg2)))
+MAR:  v(0,0,0,mem(mem(xarg2)))
+X[arg1]:  v(memtag(mem(xarg2)),memcdr(mem(xarg2)),memgc(mem(xarg2)),mem(mem(xarg2)))
+memory writes:
+  mem(mem(mem(xarg2))):  v(xarg1tag,memcdr(mem(xarg2)),xarg1gc,xarg1)
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  dereference401  dereference402  dereference403
+  get_value01  unify00  unify02  bind01
+  trail505  trail501  trail501a  ifetch
+conditions:
+  not(v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2)))
+  memtag(mem(xarg2))==2
+  memtag(xarg2)==2
+  xarg2tag==2
+  x_addr
+  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))==v(memtag(xarg2),memcdr(mem(xarg2)),memgc(mem(xarg2)),mem(mem(xarg2)))
+  not(xarg1tag==2)
+  b==mem(mem(xarg2))
+
+  not(v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2)))
+  memtag(mem(xarg2))==2
+  memtag(xarg2)==2
+  xarg2tag==2
+  x_addr
+  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))==v(memtag(xarg2),memcdr(mem(xarg2)),memgc(mem(xarg2)),mem(mem(xarg2)))
+  not(xarg1tag==2)
+  b<mem(mem(xarg2))
+
+
+
+
+cycle count:  18
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(mem(xarg2)),memcdr(mem(xarg2)),memgc(mem(xarg2)),mem(mem(xarg2)))
+MAR:  v(0,0,0,tr)
+X[arg1]:  v(memtag(mem(xarg2)),memcdr(mem(xarg2)),memgc(mem(xarg2)),mem(mem(xarg2)))
+TR:  v(0,0,0,tr-1)
+memory writes:
+  mem(mem(mem(xarg2))):  v(xarg1tag,memcdr(mem(xarg2)),xarg1gc,xarg1)
+  mem(tr):  v(memtag(mem(xarg2)),memcdr(mem(xarg2)),memgc(mem(xarg2)),mem(mem(xarg2)))
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  dereference401  dereference402  dereference403
+  get_value01  unify00  unify02  bind01
+  trail505  trail501  trail501a  trail502
+  trail503  ifetch
+conditions:
+  not(v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2)))
+  memtag(mem(xarg2))==2
+  memtag(xarg2)==2
+  xarg2tag==2
+  x_addr
+  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))==v(memtag(xarg2),memcdr(mem(xarg2)),memgc(mem(xarg2)),mem(mem(xarg2)))
+  not(xarg1tag==2)
+  not(b==mem(mem(xarg2)))
+  h<mem(mem(xarg2))
+  not(b<mem(mem(xarg2)))
+
+
+
+
+cycle count:  18
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(mem(xarg2)),memcdr(mem(xarg2)),memgc(mem(xarg2)),mem(mem(xarg2)))
+MAR:  v(0,0,0,tr)
+X[arg1]:  v(memtag(mem(xarg2)),memcdr(mem(xarg2)),memgc(mem(xarg2)),mem(mem(xarg2)))
+memory writes:
+  mem(mem(mem(xarg2))):  v(xarg1tag,memcdr(mem(xarg2)),xarg1gc,xarg1)
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  dereference401  dereference402  dereference403
+  get_value01  unify00  unify02  bind01
+  trail505  trail501  trail501a  trail502
+  trail504  ifetch
+conditions:
+  not(v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2)))
+  memtag(mem(xarg2))==2
+  memtag(xarg2)==2
+  xarg2tag==2
+  x_addr
+  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))==v(memtag(xarg2),memcdr(mem(xarg2)),memgc(mem(xarg2)),mem(mem(xarg2)))
+  not(xarg1tag==2)
+  hb==mem(mem(xarg2))
+  not(b==mem(mem(xarg2)))
+  not(h<mem(mem(xarg2)))
+  not(b<mem(mem(xarg2)))
+
+  not(v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2)))
+  memtag(mem(xarg2))==2
+  memtag(xarg2)==2
+  xarg2tag==2
+  x_addr
+  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))==v(memtag(xarg2),memcdr(mem(xarg2)),memgc(mem(xarg2)),mem(mem(xarg2)))
+  not(xarg1tag==2)
+  not(b==mem(mem(xarg2)))
+  hb<mem(mem(xarg2))
+  not(h<mem(mem(xarg2)))
+  not(b<mem(mem(xarg2)))
+
+
+
+
+cycle count:  19
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(mem(xarg2)),memcdr(mem(xarg2)),memgc(mem(xarg2)),mem(mem(xarg2)))
+MAR:  v(0,0,0,tr)
+X[arg1]:  v(memtag(mem(xarg2)),memcdr(mem(xarg2)),memgc(mem(xarg2)),mem(mem(xarg2)))
+TR:  v(0,0,0,tr-1)
+memory writes:
+  mem(mem(mem(xarg2))):  v(xarg1tag,memcdr(mem(xarg2)),xarg1gc,xarg1)
+  mem(tr):  v(memtag(mem(xarg2)),memcdr(mem(xarg2)),memgc(mem(xarg2)),mem(mem(xarg2)))
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  dereference401  dereference402  dereference403
+  get_value01  unify00  unify02  bind01
+  trail505  trail501  trail501a  trail502
+  trail504  trail503  ifetch
+conditions:
+  not(v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2)))
+  memtag(mem(xarg2))==2
+  memtag(xarg2)==2
+  xarg2tag==2
+  x_addr
+  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))==v(memtag(xarg2),memcdr(mem(xarg2)),memgc(mem(xarg2)),mem(mem(xarg2)))
+  not(xarg1tag==2)
+  not(hb==mem(mem(xarg2)))
+  not(b==mem(mem(xarg2)))
+  not(hb<mem(mem(xarg2)))
+  not(h<mem(mem(xarg2)))
+  not(b<mem(mem(xarg2)))
+
+
+
+
+cycle count:  17
+
+Failure
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  dereference400  dereference401
+  dereference402  dereference403  dereference401  dereference402
+  dereference403  unify00  unify03  fail300
+  fail300a
+conditions:
+  not(v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1)))
+  not(memtag(mem(xarg1))==memtag(xarg2))
+  not(memtag(mem(xarg1))==2)
+  not(memtag(xarg2)==2)
+  memtag(xarg1)==2
+  xarg2tag==2
+  xarg1tag==2
+  x_addr
+
+
+
+
+cycle count:  17
+
+Failure
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  dereference400  dereference401
+  dereference402  dereference403  dereference401  dereference402
+  dereference403  unify00  unify03  fail300
+  fail300a
+conditions:
+  not(v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1)))
+  not(memtag(mem(xarg1))==memtag(xarg2))
+  not(memtag(mem(xarg1))==2)
+  not(memtag(xarg2)==2)
+  memtag(xarg1)==2
+  xarg2tag==2
+  xarg1tag==2
+  x_addr
+
+
+
+
+cycle count:  18
+
+Failure
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  dereference400  dereference401
+  dereference402  dereference403  dereference401  dereference402
+  dereference403  unify00  unify03  unify04
+  fail300  fail300a
+conditions:
+  not(v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1)))
+  memtag(mem(xarg1))==3
+  memtag(xarg2)==3
+  memtag(xarg1)==2
+  not(mem(mem(xarg1))==mem(xarg2))
+  xarg2tag==2
+  xarg1tag==2
+  x_addr
+
+
+
+
+cycle count:  16
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(mem(xarg1)),memcdr(mem(xarg1)),memgc(mem(xarg1)),mem(mem(xarg1)))
+MAR:  v(0,0,0,mem(mem(xarg1)))
+X[arg1]:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  dereference400  dereference401
+  dereference402  dereference403  dereference401  dereference402
+  dereference403  unify00  unify03  unify04
+conditions:
+  not(v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1)))
+  memtag(mem(xarg1))==3
+  memtag(xarg2)==3
+  memtag(xarg1)==2
+  mem(mem(xarg1))==mem(xarg2)
+  xarg2tag==2
+  xarg1tag==2
+  x_addr
+
+
+
+
+cycle count:  14
+
+Failure
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  dereference400  dereference401
+  dereference402  dereference403  unify00  unify03
+  fail300  fail300a
+conditions:
+  not(memtag(xarg2)==2)
+  not(memtag(xarg1)==memtag(xarg2))
+  not(memtag(xarg1)==2)
+  xarg2tag==2
+  xarg1tag==2
+  x_addr
+
+
+
+
+cycle count:  14
+
+Failure
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  dereference400  dereference401
+  dereference402  dereference403  unify00  unify03
+  fail300  fail300a
+conditions:
+  not(memtag(xarg2)==2)
+  not(memtag(xarg1)==memtag(xarg2))
+  not(memtag(xarg1)==2)
+  xarg2tag==2
+  xarg1tag==2
+  x_addr
+
+
+
+
+cycle count:  15
+
+Failure
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  dereference400  dereference401
+  dereference402  dereference403  unify00  unify03
+  unify04  fail300  fail300a
+conditions:
+  memtag(xarg2)==3
+  memtag(xarg1)==3
+  not(mem(xarg1)==mem(xarg2))
+  xarg2tag==2
+  xarg1tag==2
+  x_addr
+
+
+
+
+cycle count:  13
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1))
+MAR:  v(0,0,0,mem(xarg1))
+X[arg1]:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  dereference400  dereference401
+  dereference402  dereference403  unify00  unify03
+  unify04
+conditions:
+  memtag(xarg2)==3
+  memtag(xarg1)==3
+  mem(xarg1)==mem(xarg2)
+  xarg2tag==2
+  xarg1tag==2
+  x_addr
+
+
+
+
+cycle count:  17
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+MAR:  v(0,0,0,mem(xarg2))
+X[arg1]:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+memory writes:
+  mem(mem(xarg2)):  v(memtag(xarg1),memcdr(xarg2),memgc(xarg1),mem(xarg1))
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  dereference400  dereference401
+  dereference402  dereference403  unify00  unify01a
+  bind01  trail505  trail501  trail501a
+  ifetch
+conditions:
+  memtag(xarg2)==2
+  xarg2tag==2
+  x_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  memtag(xarg1)==2
+  xarg1tag==2
+  v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(xarg1tag,memcdr(xarg1),memgc(xarg1),mem(xarg1))
+  b==mem(xarg2)
+  mem(xarg1)<mem(xarg2)
+
+  memtag(xarg2)==2
+  xarg2tag==2
+  x_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  memtag(xarg1)==2
+  xarg1tag==2
+  v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(xarg1tag,memcdr(xarg1),memgc(xarg1),mem(xarg1))
+  mem(xarg1)<mem(xarg2)
+  b<mem(xarg2)
+
+
+
+
+cycle count:  19
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+MAR:  v(0,0,0,tr)
+X[arg1]:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+TR:  v(0,0,0,tr-1)
+memory writes:
+  mem(mem(xarg2)):  v(memtag(xarg1),memcdr(xarg2),memgc(xarg1),mem(xarg1))
+  mem(tr):  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  dereference400  dereference401
+  dereference402  dereference403  unify00  unify01a
+  bind01  trail505  trail501  trail501a
+  trail502  trail503  ifetch
+conditions:
+  memtag(xarg2)==2
+  xarg2tag==2
+  x_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  memtag(xarg1)==2
+  xarg1tag==2
+  v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(xarg1tag,memcdr(xarg1),memgc(xarg1),mem(xarg1))
+  not(b==mem(xarg2))
+  mem(xarg1)<mem(xarg2)
+  h<mem(xarg2)
+  not(b<mem(xarg2))
+
+
+
+
+cycle count:  19
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+MAR:  v(0,0,0,tr)
+X[arg1]:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+memory writes:
+  mem(mem(xarg2)):  v(memtag(xarg1),memcdr(xarg2),memgc(xarg1),mem(xarg1))
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  dereference400  dereference401
+  dereference402  dereference403  unify00  unify01a
+  bind01  trail505  trail501  trail501a
+  trail502  trail504  ifetch
+conditions:
+  memtag(xarg2)==2
+  xarg2tag==2
+  x_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  memtag(xarg1)==2
+  xarg1tag==2
+  v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(xarg1tag,memcdr(xarg1),memgc(xarg1),mem(xarg1))
+  hb==mem(xarg2)
+  not(b==mem(xarg2))
+  mem(xarg1)<mem(xarg2)
+  not(h<mem(xarg2))
+  not(b<mem(xarg2))
+
+  memtag(xarg2)==2
+  xarg2tag==2
+  x_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  memtag(xarg1)==2
+  xarg1tag==2
+  v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(xarg1tag,memcdr(xarg1),memgc(xarg1),mem(xarg1))
+  not(b==mem(xarg2))
+  mem(xarg1)<mem(xarg2)
+  hb<mem(xarg2)
+  not(h<mem(xarg2))
+  not(b<mem(xarg2))
+
+
+
+
+cycle count:  17
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1))
+MAR:  v(0,0,0,mem(xarg1))
+X[arg1]:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+memory writes:
+  mem(mem(xarg1)):  v(memtag(xarg2),memcdr(xarg1),memgc(xarg2),mem(xarg2))
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  dereference400  dereference401
+  dereference402  dereference403  unify00  unify01a
+  bind02  trail505  trail501  trail501a
+  ifetch
+conditions:
+  memtag(xarg2)==2
+  xarg2tag==2
+  x_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  memtag(xarg1)==2
+  xarg1tag==2
+  v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(xarg1tag,memcdr(xarg1),memgc(xarg1),mem(xarg1))
+  b==mem(xarg1)
+  not(mem(xarg1)<mem(xarg2))
+
+  memtag(xarg2)==2
+  xarg2tag==2
+  x_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  memtag(xarg1)==2
+  xarg1tag==2
+  v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(xarg1tag,memcdr(xarg1),memgc(xarg1),mem(xarg1))
+  not(mem(xarg1)<mem(xarg2))
+  b<mem(xarg1)
+
+
+
+
+cycle count:  19
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1))
+MAR:  v(0,0,0,tr)
+X[arg1]:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+TR:  v(0,0,0,tr-1)
+memory writes:
+  mem(mem(xarg1)):  v(memtag(xarg2),memcdr(xarg1),memgc(xarg2),mem(xarg2))
+  mem(tr):  v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1))
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  dereference400  dereference401
+  dereference402  dereference403  unify00  unify01a
+  bind02  trail505  trail501  trail501a
+  trail502  trail503  ifetch
+conditions:
+  memtag(xarg2)==2
+  xarg2tag==2
+  x_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  memtag(xarg1)==2
+  xarg1tag==2
+  v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(xarg1tag,memcdr(xarg1),memgc(xarg1),mem(xarg1))
+  not(b==mem(xarg1))
+  not(mem(xarg1)<mem(xarg2))
+  h<mem(xarg1)
+  not(b<mem(xarg1))
+
+
+
+
+cycle count:  19
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1))
+MAR:  v(0,0,0,tr)
+X[arg1]:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+memory writes:
+  mem(mem(xarg1)):  v(memtag(xarg2),memcdr(xarg1),memgc(xarg2),mem(xarg2))
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  dereference400  dereference401
+  dereference402  dereference403  unify00  unify01a
+  bind02  trail505  trail501  trail501a
+  trail502  trail504  ifetch
+conditions:
+  memtag(xarg2)==2
+  xarg2tag==2
+  x_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  memtag(xarg1)==2
+  xarg1tag==2
+  v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(xarg1tag,memcdr(xarg1),memgc(xarg1),mem(xarg1))
+  hb==mem(xarg1)
+  not(b==mem(xarg1))
+  not(mem(xarg1)<mem(xarg2))
+  not(h<mem(xarg1))
+  not(b<mem(xarg1))
+
+  memtag(xarg2)==2
+  xarg2tag==2
+  x_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  memtag(xarg1)==2
+  xarg1tag==2
+  v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(xarg1tag,memcdr(xarg1),memgc(xarg1),mem(xarg1))
+  not(b==mem(xarg1))
+  not(mem(xarg1)<mem(xarg2))
+  hb<mem(xarg1)
+  not(h<mem(xarg1))
+  not(b<mem(xarg1))
+
+
+
+
+cycle count:  17
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1))
+MAR:  v(0,0,0,mem(xarg1))
+X[arg1]:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+memory writes:
+  mem(mem(xarg1)):  v(memtag(xarg2),memcdr(xarg1),memgc(xarg2),mem(xarg2))
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  dereference400  dereference401
+  dereference402  dereference403  unify00  unify02
+  bind02  trail505  trail501  trail501a
+  ifetch
+conditions:
+  not(memtag(xarg2)==2)
+  memtag(xarg1)==2
+  xarg2tag==2
+  xarg1tag==2
+  x_addr
+  v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(xarg1tag,memcdr(xarg1),memgc(xarg1),mem(xarg1))
+  b==mem(xarg1)
+
+  not(memtag(xarg2)==2)
+  memtag(xarg1)==2
+  xarg2tag==2
+  xarg1tag==2
+  x_addr
+  v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(xarg1tag,memcdr(xarg1),memgc(xarg1),mem(xarg1))
+  b<mem(xarg1)
+
+
+
+
+cycle count:  19
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1))
+MAR:  v(0,0,0,tr)
+X[arg1]:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+TR:  v(0,0,0,tr-1)
+memory writes:
+  mem(mem(xarg1)):  v(memtag(xarg2),memcdr(xarg1),memgc(xarg2),mem(xarg2))
+  mem(tr):  v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1))
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  dereference400  dereference401
+  dereference402  dereference403  unify00  unify02
+  bind02  trail505  trail501  trail501a
+  trail502  trail503  ifetch
+conditions:
+  not(memtag(xarg2)==2)
+  memtag(xarg1)==2
+  xarg2tag==2
+  xarg1tag==2
+  x_addr
+  v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(xarg1tag,memcdr(xarg1),memgc(xarg1),mem(xarg1))
+  not(b==mem(xarg1))
+  h<mem(xarg1)
+  not(b<mem(xarg1))
+
+
+
+
+cycle count:  19
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1))
+MAR:  v(0,0,0,tr)
+X[arg1]:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+memory writes:
+  mem(mem(xarg1)):  v(memtag(xarg2),memcdr(xarg1),memgc(xarg2),mem(xarg2))
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  dereference400  dereference401
+  dereference402  dereference403  unify00  unify02
+  bind02  trail505  trail501  trail501a
+  trail502  trail504  ifetch
+conditions:
+  not(memtag(xarg2)==2)
+  memtag(xarg1)==2
+  xarg2tag==2
+  xarg1tag==2
+  x_addr
+  v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(xarg1tag,memcdr(xarg1),memgc(xarg1),mem(xarg1))
+  hb==mem(xarg1)
+  not(b==mem(xarg1))
+  not(h<mem(xarg1))
+  not(b<mem(xarg1))
+
+  not(memtag(xarg2)==2)
+  memtag(xarg1)==2
+  xarg2tag==2
+  xarg1tag==2
+  x_addr
+  v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(xarg1tag,memcdr(xarg1),memgc(xarg1),mem(xarg1))
+  not(b==mem(xarg1))
+  hb<mem(xarg1)
+  not(h<mem(xarg1))
+  not(b<mem(xarg1))
+
+
+
+
+cycle count:  17
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+MAR:  v(0,0,0,mem(xarg2))
+X[arg1]:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+memory writes:
+  mem(mem(xarg2)):  v(memtag(xarg1),memcdr(xarg2),memgc(xarg1),mem(xarg1))
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  dereference400  dereference401
+  dereference402  dereference403  unify00  unify02
+  bind01  trail505  trail501  trail501a
+  ifetch
+conditions:
+  memtag(xarg2)==2
+  xarg2tag==2
+  x_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  not(memtag(xarg1)==2)
+  xarg1tag==2
+  b==mem(xarg2)
+
+  memtag(xarg2)==2
+  xarg2tag==2
+  x_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  not(memtag(xarg1)==2)
+  xarg1tag==2
+  b<mem(xarg2)
+
+
+
+
+cycle count:  19
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+MAR:  v(0,0,0,tr)
+X[arg1]:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+TR:  v(0,0,0,tr-1)
+memory writes:
+  mem(mem(xarg2)):  v(memtag(xarg1),memcdr(xarg2),memgc(xarg1),mem(xarg1))
+  mem(tr):  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  dereference400  dereference401
+  dereference402  dereference403  unify00  unify02
+  bind01  trail505  trail501  trail501a
+  trail502  trail503  ifetch
+conditions:
+  memtag(xarg2)==2
+  xarg2tag==2
+  x_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  not(memtag(xarg1)==2)
+  xarg1tag==2
+  not(b==mem(xarg2))
+  h<mem(xarg2)
+  not(b<mem(xarg2))
+
+
+
+
+cycle count:  19
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+MAR:  v(0,0,0,tr)
+X[arg1]:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+memory writes:
+  mem(mem(xarg2)):  v(memtag(xarg1),memcdr(xarg2),memgc(xarg1),mem(xarg1))
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  dereference400  dereference401
+  dereference402  dereference403  unify00  unify02
+  bind01  trail505  trail501  trail501a
+  trail502  trail504  ifetch
+conditions:
+  memtag(xarg2)==2
+  xarg2tag==2
+  x_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  not(memtag(xarg1)==2)
+  xarg1tag==2
+  hb==mem(xarg2)
+  not(b==mem(xarg2))
+  not(h<mem(xarg2))
+  not(b<mem(xarg2))
+
+  memtag(xarg2)==2
+  xarg2tag==2
+  x_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  not(memtag(xarg1)==2)
+  xarg1tag==2
+  not(b==mem(xarg2))
+  hb<mem(xarg2)
+  not(h<mem(xarg2))
+  not(b<mem(xarg2))
+
+
+
+
+cycle count:  10
+
+Failure
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  unify00  unify03
+  fail300  fail300a
+conditions:
+  not(memtag(xarg2)==2)
+  xarg2tag==2
+  not(xarg1tag==memtag(xarg2))
+  not(xarg1tag==2)
+  x_addr
+
+
+
+
+cycle count:  10
+
+Failure
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  unify00  unify03
+  fail300  fail300a
+conditions:
+  not(memtag(xarg2)==2)
+  xarg2tag==2
+  not(xarg1tag==memtag(xarg2))
+  not(xarg1tag==2)
+  x_addr
+
+
+
+
+cycle count:  11
+
+Failure
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  unify00  unify03
+  unify04  fail300  fail300a
+conditions:
+  memtag(xarg2)==3
+  xarg2tag==2
+  xarg1tag==3
+  not(xarg1==mem(xarg2))
+  x_addr
+
+
+
+
+cycle count:  9
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+MAR:  v(0,0,0,xarg1)
+X[arg1]:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  unify00  unify03
+  unify04
+conditions:
+  memtag(xarg2)==3
+  xarg2tag==2
+  xarg1tag==3
+  xarg1==mem(xarg2)
+  x_addr
+
+
+
+
+cycle count:  18
+
+Failure
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  unify00  unify03
+  unify08  unify09  unify10  unify11
+  unify13  unify14  unify12  unify03
+  fail300  fail300a
+conditions:
+  not(memtag(mem(xarg2))==2)
+  not(memtag(xarg2)==2)
+  not(memtag(xarg1)==memtag(mem(xarg2)))
+  not(memtag(xarg1)==2)
+  xarg2tag==2
+  xarg1tag==memtag(xarg2)
+  not(xarg1tag==3)
+  not(xarg1tag==2)
+  x_addr
+
+
+
+
+cycle count:  18
+
+Failure
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  unify00  unify03
+  unify08  unify09  unify10  unify11
+  unify13  unify14  unify12  unify03
+  fail300  fail300a
+conditions:
+  not(memtag(mem(xarg2))==2)
+  not(memtag(xarg2)==2)
+  not(memtag(xarg1)==memtag(mem(xarg2)))
+  not(memtag(xarg1)==2)
+  xarg2tag==2
+  xarg1tag==memtag(xarg2)
+  not(xarg1tag==3)
+  not(xarg1tag==2)
+  x_addr
+
+
+
+
+cycle count:  19
+
+Failure
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  unify00  unify03
+  unify08  unify09  unify10  unify11
+  unify13  unify14  unify12  unify03
+  unify04  fail300  fail300a
+conditions:
+  memtag(mem(xarg2))==3
+  not(memtag(xarg2)==2)
+  memtag(xarg1)==3
+  not(mem(xarg1)==mem(mem(xarg2)))
+  xarg2tag==2
+  xarg1tag==memtag(xarg2)
+  not(xarg1tag==3)
+  not(xarg1tag==2)
+  x_addr
+
+
+
+
+cycle count:  13
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+MAR:  v(0,0,0,mem(xarg2))
+X[arg1]:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+memory writes:
+  mem(mem(xarg2)):  v(xarg1tag,memcdr(xarg2),xarg1gc,xarg1)
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  unify00  unify02
+  bind01  trail505  trail501  trail501a
+  ifetch
+conditions:
+  memtag(xarg2)==2
+  xarg2tag==2
+  x_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  not(xarg1tag==2)
+  b==mem(xarg2)
+
+  memtag(xarg2)==2
+  xarg2tag==2
+  x_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  not(xarg1tag==2)
+  b<mem(xarg2)
+
+
+
+
+cycle count:  15
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+MAR:  v(0,0,0,tr)
+X[arg1]:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+TR:  v(0,0,0,tr-1)
+memory writes:
+  mem(mem(xarg2)):  v(xarg1tag,memcdr(xarg2),xarg1gc,xarg1)
+  mem(tr):  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  unify00  unify02
+  bind01  trail505  trail501  trail501a
+  trail502  trail503  ifetch
+conditions:
+  memtag(xarg2)==2
+  xarg2tag==2
+  x_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  not(xarg1tag==2)
+  not(b==mem(xarg2))
+  h<mem(xarg2)
+  not(b<mem(xarg2))
+
+
+
+
+cycle count:  15
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+MAR:  v(0,0,0,tr)
+X[arg1]:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+memory writes:
+  mem(mem(xarg2)):  v(xarg1tag,memcdr(xarg2),xarg1gc,xarg1)
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  unify00  unify02
+  bind01  trail505  trail501  trail501a
+  trail502  trail504  ifetch
+conditions:
+  memtag(xarg2)==2
+  xarg2tag==2
+  x_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  not(xarg1tag==2)
+  hb==mem(xarg2)
+  not(b==mem(xarg2))
+  not(h<mem(xarg2))
+  not(b<mem(xarg2))
+
+  memtag(xarg2)==2
+  xarg2tag==2
+  x_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  not(xarg1tag==2)
+  not(b==mem(xarg2))
+  hb<mem(xarg2)
+  not(h<mem(xarg2))
+  not(b<mem(xarg2))
+
+
+
+
+cycle count:  16
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+MAR:  v(0,0,0,tr)
+X[arg1]:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+TR:  v(0,0,0,tr-1)
+memory writes:
+  mem(mem(xarg2)):  v(xarg1tag,memcdr(xarg2),xarg1gc,xarg1)
+  mem(tr):  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  unify00  unify02
+  bind01  trail505  trail501  trail501a
+  trail502  trail504  trail503  ifetch
+conditions:
+  memtag(xarg2)==2
+  xarg2tag==2
+  x_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  not(xarg1tag==2)
+  not(hb==mem(xarg2))
+  not(b==mem(xarg2))
+  not(hb<mem(xarg2))
+  not(h<mem(xarg2))
+  not(b<mem(xarg2))
+
+
+
+
+cycle count:  12
+
+Failure
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  get_value05  get_value06  get_value07
+  dereference400  dereference401  dereference402  dereference403
+  unify00  unify03  fail300  fail300a
+conditions:
+  memtag(arg1+e)==2
+  not(memtag(mem(arg1+e))==xarg2tag)
+  not(memtag(mem(arg1+e))==2)
+  not(xarg2tag==2)
+  y_addr
+
+
+
+
+cycle count:  12
+
+Failure
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  get_value05  get_value06  get_value07
+  dereference400  dereference401  dereference402  dereference403
+  unify00  unify03  fail300  fail300a
+conditions:
+  memtag(arg1+e)==2
+  not(memtag(mem(arg1+e))==xarg2tag)
+  not(memtag(mem(arg1+e))==2)
+  not(xarg2tag==2)
+  y_addr
+
+
+
+
+cycle count:  13
+
+Failure
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  get_value05  get_value06  get_value07
+  dereference400  dereference401  dereference402  dereference403
+  unify00  unify03  unify04  fail300
+  fail300a
+conditions:
+  memtag(arg1+e)==2
+  memtag(mem(arg1+e))==3
+  not(mem(mem(arg1+e))==xarg2)
+  xarg2tag==3
+  y_addr
+
+
+
+
+cycle count:  11
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(mem(arg1+e)),memcdr(mem(arg1+e)),memgc(mem(arg1+e)),mem(mem(arg1+e)))
+MAR:  v(0,0,0,mem(mem(arg1+e)))
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  get_value05  get_value06  get_value07
+  dereference400  dereference401  dereference402  dereference403
+  unify00  unify03  unify04
+conditions:
+  memtag(arg1+e)==2
+  memtag(mem(arg1+e))==3
+  mem(mem(arg1+e))==xarg2
+  xarg2tag==3
+  y_addr
+
+
+
+
+cycle count:  15
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(mem(arg1+e)),memcdr(mem(arg1+e)),memgc(mem(arg1+e)),mem(mem(arg1+e)))
+MAR:  v(0,0,0,mem(mem(arg1+e)))
+memory writes:
+  mem(mem(mem(arg1+e))):  v(xarg2tag,memcdr(mem(arg1+e)),xarg2gc,xarg2)
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  get_value05  get_value06  get_value07
+  dereference400  dereference401  dereference402  dereference403
+  unify00  unify02  bind02  trail505
+  trail501  trail501a  ifetch
+conditions:
+  memtag(arg1+e)==2
+  memtag(mem(arg1+e))==2
+  not(xarg2tag==2)
+  y_addr
+  v(memtag(arg1+e),memcdr(arg1+e),memgc(arg1+e),mem(arg1+e))==v(memtag(arg1+e),memcdr(mem(arg1+e)),memgc(mem(arg1+e)),mem(mem(arg1+e)))
+  b==mem(mem(arg1+e))
+
+  memtag(arg1+e)==2
+  memtag(mem(arg1+e))==2
+  not(xarg2tag==2)
+  y_addr
+  v(memtag(arg1+e),memcdr(arg1+e),memgc(arg1+e),mem(arg1+e))==v(memtag(arg1+e),memcdr(mem(arg1+e)),memgc(mem(arg1+e)),mem(mem(arg1+e)))
+  b<mem(mem(arg1+e))
+
+
+
+
+cycle count:  17
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(mem(arg1+e)),memcdr(mem(arg1+e)),memgc(mem(arg1+e)),mem(mem(arg1+e)))
+MAR:  v(0,0,0,tr)
+TR:  v(0,0,0,tr-1)
+memory writes:
+  mem(mem(mem(arg1+e))):  v(xarg2tag,memcdr(mem(arg1+e)),xarg2gc,xarg2)
+  mem(tr):  v(memtag(mem(arg1+e)),memcdr(mem(arg1+e)),memgc(mem(arg1+e)),mem(mem(arg1+e)))
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  get_value05  get_value06  get_value07
+  dereference400  dereference401  dereference402  dereference403
+  unify00  unify02  bind02  trail505
+  trail501  trail501a  trail502  trail503
+  ifetch
+conditions:
+  memtag(arg1+e)==2
+  memtag(mem(arg1+e))==2
+  not(xarg2tag==2)
+  y_addr
+  v(memtag(arg1+e),memcdr(arg1+e),memgc(arg1+e),mem(arg1+e))==v(memtag(arg1+e),memcdr(mem(arg1+e)),memgc(mem(arg1+e)),mem(mem(arg1+e)))
+  not(b==mem(mem(arg1+e)))
+  h<mem(mem(arg1+e))
+  not(b<mem(mem(arg1+e)))
+
+
+
+
+cycle count:  17
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(mem(arg1+e)),memcdr(mem(arg1+e)),memgc(mem(arg1+e)),mem(mem(arg1+e)))
+MAR:  v(0,0,0,tr)
+memory writes:
+  mem(mem(mem(arg1+e))):  v(xarg2tag,memcdr(mem(arg1+e)),xarg2gc,xarg2)
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  get_value05  get_value06  get_value07
+  dereference400  dereference401  dereference402  dereference403
+  unify00  unify02  bind02  trail505
+  trail501  trail501a  trail502  trail504
+  ifetch
+conditions:
+  memtag(arg1+e)==2
+  memtag(mem(arg1+e))==2
+  not(xarg2tag==2)
+  y_addr
+  v(memtag(arg1+e),memcdr(arg1+e),memgc(arg1+e),mem(arg1+e))==v(memtag(arg1+e),memcdr(mem(arg1+e)),memgc(mem(arg1+e)),mem(mem(arg1+e)))
+  hb==mem(mem(arg1+e))
+  not(b==mem(mem(arg1+e)))
+  not(h<mem(mem(arg1+e)))
+  not(b<mem(mem(arg1+e)))
+
+  memtag(arg1+e)==2
+  memtag(mem(arg1+e))==2
+  not(xarg2tag==2)
+  y_addr
+  v(memtag(arg1+e),memcdr(arg1+e),memgc(arg1+e),mem(arg1+e))==v(memtag(arg1+e),memcdr(mem(arg1+e)),memgc(mem(arg1+e)),mem(mem(arg1+e)))
+  not(b==mem(mem(arg1+e)))
+  hb<mem(mem(arg1+e))
+  not(h<mem(mem(arg1+e)))
+  not(b<mem(mem(arg1+e)))
+
+
+
+
+cycle count:  18
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(mem(arg1+e)),memcdr(mem(arg1+e)),memgc(mem(arg1+e)),mem(mem(arg1+e)))
+MAR:  v(0,0,0,tr)
+TR:  v(0,0,0,tr-1)
+memory writes:
+  mem(mem(mem(arg1+e))):  v(xarg2tag,memcdr(mem(arg1+e)),xarg2gc,xarg2)
+  mem(tr):  v(memtag(mem(arg1+e)),memcdr(mem(arg1+e)),memgc(mem(arg1+e)),mem(mem(arg1+e)))
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  get_value05  get_value06  get_value07
+  dereference400  dereference401  dereference402  dereference403
+  unify00  unify02  bind02  trail505
+  trail501  trail501a  trail502  trail504
+  trail503  ifetch
+conditions:
+  memtag(arg1+e)==2
+  memtag(mem(arg1+e))==2
+  not(xarg2tag==2)
+  y_addr
+  v(memtag(arg1+e),memcdr(arg1+e),memgc(arg1+e),mem(arg1+e))==v(memtag(arg1+e),memcdr(mem(arg1+e)),memgc(mem(arg1+e)),mem(mem(arg1+e)))
+  not(hb==mem(mem(arg1+e)))
+  not(b==mem(mem(arg1+e)))
+  not(hb<mem(mem(arg1+e)))
+  not(h<mem(mem(arg1+e)))
+  not(b<mem(mem(arg1+e)))
+
+
+
+
+cycle count:  8
+
+Failure
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  get_value05  get_value06  get_value07
+  unify00  unify03  fail300  fail300a
+conditions:
+  not(memtag(arg1+e)==xarg2tag)
+  not(memtag(arg1+e)==2)
+  not(xarg2tag==2)
+  y_addr
+
+
+
+
+cycle count:  8
+
+Failure
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  get_value05  get_value06  get_value07
+  unify00  unify03  fail300  fail300a
+conditions:
+  not(memtag(arg1+e)==xarg2tag)
+  not(memtag(arg1+e)==2)
+  not(xarg2tag==2)
+  y_addr
+
+
+
+
+cycle count:  9
+
+Failure
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  get_value05  get_value06  get_value07
+  unify00  unify03  unify04  fail300
+  fail300a
+conditions:
+  memtag(arg1+e)==3
+  not(mem(arg1+e)==xarg2)
+  xarg2tag==3
+  y_addr
+
+
+
+
+cycle count:  7
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(arg1+e),memcdr(arg1+e),memgc(arg1+e),mem(arg1+e))
+MAR:  v(0,0,0,mem(arg1+e))
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  get_value05  get_value06  get_value07
+  unify00  unify03  unify04
+conditions:
+  memtag(arg1+e)==3
+  mem(arg1+e)==xarg2
+  xarg2tag==3
+  y_addr
+
+
+
+
+cycle count:  16
+
+Failure
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  get_value05  get_value06  get_value07
+  unify00  unify03  unify08  unify09
+  unify10  unify11  unify13  unify14
+  unify12  unify03  fail300  fail300a
+conditions:
+  memtag(arg1+e)==xarg2tag
+  not(memtag(arg1+e)==3)
+  not(memtag(arg1+e)==2)
+  not(memtag(mem(arg1+e))==memtag(xarg2))
+  not(memtag(mem(arg1+e))==2)
+  not(memtag(xarg2)==2)
+  not(xarg2tag==2)
+  y_addr
+
+
+
+
+cycle count:  16
+
+Failure
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  get_value05  get_value06  get_value07
+  unify00  unify03  unify08  unify09
+  unify10  unify11  unify13  unify14
+  unify12  unify03  fail300  fail300a
+conditions:
+  memtag(arg1+e)==xarg2tag
+  not(memtag(arg1+e)==3)
+  not(memtag(arg1+e)==2)
+  not(memtag(mem(arg1+e))==memtag(xarg2))
+  not(memtag(mem(arg1+e))==2)
+  not(memtag(xarg2)==2)
+  not(xarg2tag==2)
+  y_addr
+
+
+
+
+cycle count:  17
+
+Failure
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  get_value05  get_value06  get_value07
+  unify00  unify03  unify08  unify09
+  unify10  unify11  unify13  unify14
+  unify12  unify03  unify04  fail300
+  fail300a
+conditions:
+  memtag(arg1+e)==xarg2tag
+  not(memtag(arg1+e)==3)
+  not(memtag(arg1+e)==2)
+  memtag(mem(arg1+e))==3
+  memtag(xarg2)==3
+  not(mem(mem(arg1+e))==mem(xarg2))
+  not(xarg2tag==2)
+  y_addr
+
+
+
+
+cycle count:  13
+
+Failure
+history:
+  get_value00  get_value01  dereference400  dereference401
+  dereference402  dereference403  dereference401  dereference402
+  dereference403  unify00  unify03  fail300
+  fail300a
+conditions:
+  not(v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1)))
+  not(memtag(mem(xarg1))==xarg2tag)
+  not(memtag(mem(xarg1))==2)
+  memtag(xarg1)==2
+  not(xarg2tag==2)
+  xarg1tag==2
+  x_addr
+
+
+
+
+cycle count:  13
+
+Failure
+history:
+  get_value00  get_value01  dereference400  dereference401
+  dereference402  dereference403  dereference401  dereference402
+  dereference403  unify00  unify03  fail300
+  fail300a
+conditions:
+  not(v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1)))
+  not(memtag(mem(xarg1))==xarg2tag)
+  not(memtag(mem(xarg1))==2)
+  memtag(xarg1)==2
+  not(xarg2tag==2)
+  xarg1tag==2
+  x_addr
+
+
+
+
+cycle count:  14
+
+Failure
+history:
+  get_value00  get_value01  dereference400  dereference401
+  dereference402  dereference403  dereference401  dereference402
+  dereference403  unify00  unify03  unify04
+  fail300  fail300a
+conditions:
+  not(v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1)))
+  memtag(mem(xarg1))==3
+  memtag(xarg1)==2
+  not(mem(mem(xarg1))==xarg2)
+  xarg2tag==3
+  xarg1tag==2
+  x_addr
+
+
+
+
+cycle count:  12
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(mem(xarg1)),memcdr(mem(xarg1)),memgc(mem(xarg1)),mem(mem(xarg1)))
+MAR:  v(0,0,0,mem(mem(xarg1)))
+X[arg1]:  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)
+history:
+  get_value00  get_value01  dereference400  dereference401
+  dereference402  dereference403  dereference401  dereference402
+  dereference403  unify00  unify03  unify04
+conditions:
+  not(v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1)))
+  memtag(mem(xarg1))==3
+  memtag(xarg1)==2
+  mem(mem(xarg1))==xarg2
+  xarg2tag==3
+  xarg1tag==2
+  x_addr
+
+
+
+
+cycle count:  16
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(mem(xarg1)),memcdr(mem(xarg1)),memgc(mem(xarg1)),mem(mem(xarg1)))
+MAR:  v(0,0,0,mem(mem(xarg1)))
+X[arg1]:  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)
+memory writes:
+  mem(mem(mem(xarg1))):  v(xarg2tag,memcdr(mem(xarg1)),xarg2gc,xarg2)
+history:
+  get_value00  get_value01  dereference400  dereference401
+  dereference402  dereference403  dereference401  dereference402
+  dereference403  unify00  unify02  bind02
+  trail505  trail501  trail501a  ifetch
+conditions:
+  not(v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1)))
+  memtag(mem(xarg1))==2
+  memtag(xarg1)==2
+  not(xarg2tag==2)
+  xarg1tag==2
+  x_addr
+  v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1))==v(memtag(xarg1),memcdr(mem(xarg1)),memgc(mem(xarg1)),mem(mem(xarg1)))
+  b==mem(mem(xarg1))
+
+  not(v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1)))
+  memtag(mem(xarg1))==2
+  memtag(xarg1)==2
+  not(xarg2tag==2)
+  xarg1tag==2
+  x_addr
+  v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1))==v(memtag(xarg1),memcdr(mem(xarg1)),memgc(mem(xarg1)),mem(mem(xarg1)))
+  b<mem(mem(xarg1))
+
+
+
+
+cycle count:  18
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(mem(xarg1)),memcdr(mem(xarg1)),memgc(mem(xarg1)),mem(mem(xarg1)))
+MAR:  v(0,0,0,tr)
+X[arg1]:  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)
+TR:  v(0,0,0,tr-1)
+memory writes:
+  mem(mem(mem(xarg1))):  v(xarg2tag,memcdr(mem(xarg1)),xarg2gc,xarg2)
+  mem(tr):  v(memtag(mem(xarg1)),memcdr(mem(xarg1)),memgc(mem(xarg1)),mem(mem(xarg1)))
+history:
+  get_value00  get_value01  dereference400  dereference401
+  dereference402  dereference403  dereference401  dereference402
+  dereference403  unify00  unify02  bind02
+  trail505  trail501  trail501a  trail502
+  trail503  ifetch
+conditions:
+  not(v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1)))
+  memtag(mem(xarg1))==2
+  memtag(xarg1)==2
+  not(xarg2tag==2)
+  xarg1tag==2
+  x_addr
+  v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1))==v(memtag(xarg1),memcdr(mem(xarg1)),memgc(mem(xarg1)),mem(mem(xarg1)))
+  not(b==mem(mem(xarg1)))
+  h<mem(mem(xarg1))
+  not(b<mem(mem(xarg1)))
+
+
+
+
+cycle count:  18
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(mem(xarg1)),memcdr(mem(xarg1)),memgc(mem(xarg1)),mem(mem(xarg1)))
+MAR:  v(0,0,0,tr)
+X[arg1]:  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)
+memory writes:
+  mem(mem(mem(xarg1))):  v(xarg2tag,memcdr(mem(xarg1)),xarg2gc,xarg2)
+history:
+  get_value00  get_value01  dereference400  dereference401
+  dereference402  dereference403  dereference401  dereference402
+  dereference403  unify00  unify02  bind02
+  trail505  trail501  trail501a  trail502
+  trail504  ifetch
+conditions:
+  not(v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1)))
+  memtag(mem(xarg1))==2
+  memtag(xarg1)==2
+  not(xarg2tag==2)
+  xarg1tag==2
+  x_addr
+  v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1))==v(memtag(xarg1),memcdr(mem(xarg1)),memgc(mem(xarg1)),mem(mem(xarg1)))
+  hb==mem(mem(xarg1))
+  not(b==mem(mem(xarg1)))
+  not(h<mem(mem(xarg1)))
+  not(b<mem(mem(xarg1)))
+
+  not(v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1)))
+  memtag(mem(xarg1))==2
+  memtag(xarg1)==2
+  not(xarg2tag==2)
+  xarg1tag==2
+  x_addr
+  v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1))==v(memtag(xarg1),memcdr(mem(xarg1)),memgc(mem(xarg1)),mem(mem(xarg1)))
+  not(b==mem(mem(xarg1)))
+  hb<mem(mem(xarg1))
+  not(h<mem(mem(xarg1)))
+  not(b<mem(mem(xarg1)))
+
+
+
+
+cycle count:  19
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(mem(xarg1)),memcdr(mem(xarg1)),memgc(mem(xarg1)),mem(mem(xarg1)))
+MAR:  v(0,0,0,tr)
+X[arg1]:  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)
+TR:  v(0,0,0,tr-1)
+memory writes:
+  mem(mem(mem(xarg1))):  v(xarg2tag,memcdr(mem(xarg1)),xarg2gc,xarg2)
+  mem(tr):  v(memtag(mem(xarg1)),memcdr(mem(xarg1)),memgc(mem(xarg1)),mem(mem(xarg1)))
+history:
+  get_value00  get_value01  dereference400  dereference401
+  dereference402  dereference403  dereference401  dereference402
+  dereference403  unify00  unify02  bind02
+  trail505  trail501  trail501a  trail502
+  trail504  trail503  ifetch
+conditions:
+  not(v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1)))
+  memtag(mem(xarg1))==2
+  memtag(xarg1)==2
+  not(xarg2tag==2)
+  xarg1tag==2
+  x_addr
+  v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1))==v(memtag(xarg1),memcdr(mem(xarg1)),memgc(mem(xarg1)),mem(mem(xarg1)))
+  not(hb==mem(mem(xarg1)))
+  not(b==mem(mem(xarg1)))
+  not(hb<mem(mem(xarg1)))
+  not(h<mem(mem(xarg1)))
+  not(b<mem(mem(xarg1)))
+
+
+
+
+cycle count:  10
+
+Failure
+history:
+  get_value00  get_value01  dereference400  dereference401
+  dereference402  dereference403  unify00  unify03
+  fail300  fail300a
+conditions:
+  not(memtag(xarg1)==xarg2tag)
+  not(memtag(xarg1)==2)
+  not(xarg2tag==2)
+  xarg1tag==2
+  x_addr
+
+
+
+
+cycle count:  10
+
+Failure
+history:
+  get_value00  get_value01  dereference400  dereference401
+  dereference402  dereference403  unify00  unify03
+  fail300  fail300a
+conditions:
+  not(memtag(xarg1)==xarg2tag)
+  not(memtag(xarg1)==2)
+  not(xarg2tag==2)
+  xarg1tag==2
+  x_addr
+
+
+
+
+cycle count:  11
+
+Failure
+history:
+  get_value00  get_value01  dereference400  dereference401
+  dereference402  dereference403  unify00  unify03
+  unify04  fail300  fail300a
+conditions:
+  memtag(xarg1)==3
+  not(mem(xarg1)==xarg2)
+  xarg2tag==3
+  xarg1tag==2
+  x_addr
+
+
+
+
+cycle count:  9
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1))
+MAR:  v(0,0,0,mem(xarg1))
+X[arg1]:  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)
+history:
+  get_value00  get_value01  dereference400  dereference401
+  dereference402  dereference403  unify00  unify03
+  unify04
+conditions:
+  memtag(xarg1)==3
+  mem(xarg1)==xarg2
+  xarg2tag==3
+  xarg1tag==2
+  x_addr
+
+
+
+
+cycle count:  18
+
+Failure
+history:
+  get_value00  get_value01  dereference400  dereference401
+  dereference402  dereference403  unify00  unify03
+  unify08  unify09  unify10  unify11
+  unify13  unify14  unify12  unify03
+  fail300  fail300a
+conditions:
+  not(memtag(mem(xarg1))==memtag(xarg2))
+  not(memtag(mem(xarg1))==2)
+  not(memtag(xarg2)==2)
+  memtag(xarg1)==xarg2tag
+  not(memtag(xarg1)==3)
+  not(memtag(xarg1)==2)
+  not(xarg2tag==2)
+  xarg1tag==2
+  x_addr
+
+
+
+
+cycle count:  18
+
+Failure
+history:
+  get_value00  get_value01  dereference400  dereference401
+  dereference402  dereference403  unify00  unify03
+  unify08  unify09  unify10  unify11
+  unify13  unify14  unify12  unify03
+  fail300  fail300a
+conditions:
+  not(memtag(mem(xarg1))==memtag(xarg2))
+  not(memtag(mem(xarg1))==2)
+  not(memtag(xarg2)==2)
+  memtag(xarg1)==xarg2tag
+  not(memtag(xarg1)==3)
+  not(memtag(xarg1)==2)
+  not(xarg2tag==2)
+  xarg1tag==2
+  x_addr
+
+
+
+
+cycle count:  19
+
+Failure
+history:
+  get_value00  get_value01  dereference400  dereference401
+  dereference402  dereference403  unify00  unify03
+  unify08  unify09  unify10  unify11
+  unify13  unify14  unify12  unify03
+  unify04  fail300  fail300a
+conditions:
+  memtag(mem(xarg1))==3
+  memtag(xarg2)==3
+  memtag(xarg1)==xarg2tag
+  not(memtag(xarg1)==3)
+  not(memtag(xarg1)==2)
+  not(mem(mem(xarg1))==mem(xarg2))
+  not(xarg2tag==2)
+  xarg1tag==2
+  x_addr
+
+
+
+
+cycle count:  13
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1))
+MAR:  v(0,0,0,mem(xarg1))
+X[arg1]:  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)
+memory writes:
+  mem(mem(xarg1)):  v(xarg2tag,memcdr(xarg1),xarg2gc,xarg2)
+history:
+  get_value00  get_value01  dereference400  dereference401
+  dereference402  dereference403  unify00  unify02
+  bind02  trail505  trail501  trail501a
+  ifetch
+conditions:
+  memtag(xarg1)==2
+  not(xarg2tag==2)
+  xarg1tag==2
+  x_addr
+  v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(xarg1tag,memcdr(xarg1),memgc(xarg1),mem(xarg1))
+  b==mem(xarg1)
+
+  memtag(xarg1)==2
+  not(xarg2tag==2)
+  xarg1tag==2
+  x_addr
+  v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(xarg1tag,memcdr(xarg1),memgc(xarg1),mem(xarg1))
+  b<mem(xarg1)
+
+
+
+
+cycle count:  15
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1))
+MAR:  v(0,0,0,tr)
+X[arg1]:  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)
+TR:  v(0,0,0,tr-1)
+memory writes:
+  mem(mem(xarg1)):  v(xarg2tag,memcdr(xarg1),xarg2gc,xarg2)
+  mem(tr):  v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1))
+history:
+  get_value00  get_value01  dereference400  dereference401
+  dereference402  dereference403  unify00  unify02
+  bind02  trail505  trail501  trail501a
+  trail502  trail503  ifetch
+conditions:
+  memtag(xarg1)==2
+  not(xarg2tag==2)
+  xarg1tag==2
+  x_addr
+  v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(xarg1tag,memcdr(xarg1),memgc(xarg1),mem(xarg1))
+  not(b==mem(xarg1))
+  h<mem(xarg1)
+  not(b<mem(xarg1))
+
+
+
+
+cycle count:  15
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1))
+MAR:  v(0,0,0,tr)
+X[arg1]:  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)
+memory writes:
+  mem(mem(xarg1)):  v(xarg2tag,memcdr(xarg1),xarg2gc,xarg2)
+history:
+  get_value00  get_value01  dereference400  dereference401
+  dereference402  dereference403  unify00  unify02
+  bind02  trail505  trail501  trail501a
+  trail502  trail504  ifetch
+conditions:
+  memtag(xarg1)==2
+  not(xarg2tag==2)
+  xarg1tag==2
+  x_addr
+  v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(xarg1tag,memcdr(xarg1),memgc(xarg1),mem(xarg1))
+  hb==mem(xarg1)
+  not(b==mem(xarg1))
+  not(h<mem(xarg1))
+  not(b<mem(xarg1))
+
+  memtag(xarg1)==2
+  not(xarg2tag==2)
+  xarg1tag==2
+  x_addr
+  v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(xarg1tag,memcdr(xarg1),memgc(xarg1),mem(xarg1))
+  not(b==mem(xarg1))
+  hb<mem(xarg1)
+  not(h<mem(xarg1))
+  not(b<mem(xarg1))
+
+
+
+
+cycle count:  16
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1))
+MAR:  v(0,0,0,tr)
+X[arg1]:  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)
+TR:  v(0,0,0,tr-1)
+memory writes:
+  mem(mem(xarg1)):  v(xarg2tag,memcdr(xarg1),xarg2gc,xarg2)
+  mem(tr):  v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1))
+history:
+  get_value00  get_value01  dereference400  dereference401
+  dereference402  dereference403  unify00  unify02
+  bind02  trail505  trail501  trail501a
+  trail502  trail504  trail503  ifetch
+conditions:
+  memtag(xarg1)==2
+  not(xarg2tag==2)
+  xarg1tag==2
+  x_addr
+  v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(xarg1tag,memcdr(xarg1),memgc(xarg1),mem(xarg1))
+  not(hb==mem(xarg1))
+  not(b==mem(xarg1))
+  not(hb<mem(xarg1))
+  not(h<mem(xarg1))
+  not(b<mem(xarg1))
+
+
+
+
+cycle count:  6
+
+Failure
+history:
+  get_value00  get_value01  unify00  unify03
+  fail300  fail300a
+conditions:
+  not(xarg2tag==2)
+  not(xarg1tag==xarg2tag)
+  not(xarg1tag==2)
+  x_addr
+
+
+
+
+cycle count:  6
+
+Failure
+history:
+  get_value00  get_value01  unify00  unify03
+  fail300  fail300a
+conditions:
+  not(xarg2tag==2)
+  not(xarg1tag==xarg2tag)
+  not(xarg1tag==2)
+  x_addr
+
+
+
+
+cycle count:  7
+
+Failure
+history:
+  get_value00  get_value01  unify00  unify03
+  unify04  fail300  fail300a
+conditions:
+  xarg2tag==3
+  xarg1tag==3
+  not(xarg1==xarg2)
+  x_addr
+
+
+
+
+cycle count:  5
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MAR:  v(0,0,0,xarg1)
+X[arg1]:  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)
+history:
+  get_value00  get_value01  unify00  unify03
+  unify04
+conditions:
+  xarg2tag==3
+  xarg1tag==3
+  xarg1==xarg2
+  x_addr
+
+
+
+
+cycle count:  18
+
+Failure
+history:
+  get_value00  get_value01  unify00  unify03
+  unify08  unify09  dereference400  dereference401
+  dereference402  dereference403  unify10  unify11
+  unify13  unify14  unify12  unify03
+  fail300  fail300a
+conditions:
+  not(memtag(mem(xarg1))==memtag(xarg2))
+  not(memtag(mem(xarg1))==2)
+  not(memtag(xarg2)==2)
+  memtag(xarg1)==2
+  not(xarg2tag==2)
+  xarg1tag==xarg2tag
+  not(xarg1tag==3)
+  not(xarg1tag==2)
+  x_addr
+
+
+
+
+cycle count:  18
+
+Failure
+history:
+  get_value00  get_value01  unify00  unify03
+  unify08  unify09  dereference400  dereference401
+  dereference402  dereference403  unify10  unify11
+  unify13  unify14  unify12  unify03
+  fail300  fail300a
+conditions:
+  not(memtag(mem(xarg1))==memtag(xarg2))
+  not(memtag(mem(xarg1))==2)
+  not(memtag(xarg2)==2)
+  memtag(xarg1)==2
+  not(xarg2tag==2)
+  xarg1tag==xarg2tag
+  not(xarg1tag==3)
+  not(xarg1tag==2)
+  x_addr
+
+
+
+
+cycle count:  19
+
+Failure
+history:
+  get_value00  get_value01  unify00  unify03
+  unify08  unify09  dereference400  dereference401
+  dereference402  dereference403  unify10  unify11
+  unify13  unify14  unify12  unify03
+  unify04  fail300  fail300a
+conditions:
+  memtag(mem(xarg1))==3
+  memtag(xarg2)==3
+  memtag(xarg1)==2
+  not(mem(mem(xarg1))==mem(xarg2))
+  not(xarg2tag==2)
+  xarg1tag==xarg2tag
+  not(xarg1tag==3)
+  not(xarg1tag==2)
+  x_addr
+
+
+
+
+cycle count:  18
+
+Failure
+history:
+  get_value00  get_value01  unify00  unify03
+  unify08  unify09  unify10  unify11
+  unify13  dereference400  dereference401  dereference402
+  dereference403  unify14  unify12  unify03
+  fail300  fail300a
+conditions:
+  not(memtag(mem(xarg2))==2)
+  memtag(xarg2)==2
+  not(memtag(xarg1)==memtag(mem(xarg2)))
+  not(memtag(xarg1)==2)
+  not(xarg2tag==2)
+  xarg1tag==xarg2tag
+  not(xarg1tag==3)
+  not(xarg1tag==2)
+  x_addr
+
+
+
+
+cycle count:  18
+
+Failure
+history:
+  get_value00  get_value01  unify00  unify03
+  unify08  unify09  unify10  unify11
+  unify13  dereference400  dereference401  dereference402
+  dereference403  unify14  unify12  unify03
+  fail300  fail300a
+conditions:
+  not(memtag(mem(xarg2))==2)
+  memtag(xarg2)==2
+  not(memtag(xarg1)==memtag(mem(xarg2)))
+  not(memtag(xarg1)==2)
+  not(xarg2tag==2)
+  xarg1tag==xarg2tag
+  not(xarg1tag==3)
+  not(xarg1tag==2)
+  x_addr
+
+
+
+
+cycle count:  19
+
+Failure
+history:
+  get_value00  get_value01  unify00  unify03
+  unify08  unify09  unify10  unify11
+  unify13  dereference400  dereference401  dereference402
+  dereference403  unify14  unify12  unify03
+  unify04  fail300  fail300a
+conditions:
+  memtag(mem(xarg2))==3
+  memtag(xarg2)==2
+  memtag(xarg1)==3
+  not(mem(xarg1)==mem(mem(xarg2)))
+  not(xarg2tag==2)
+  xarg1tag==xarg2tag
+  not(xarg1tag==3)
+  not(xarg1tag==2)
+  x_addr
+
+
+
+
+cycle count:  14
+
+Failure
+history:
+  get_value00  get_value01  unify00  unify03
+  unify08  unify09  unify10  unify11
+  unify13  unify14  unify12  unify03
+  fail300  fail300a
+conditions:
+  not(memtag(xarg2)==2)
+  not(memtag(xarg1)==memtag(xarg2))
+  not(memtag(xarg1)==2)
+  not(xarg2tag==2)
+  xarg1tag==xarg2tag
+  not(xarg1tag==3)
+  not(xarg1tag==2)
+  x_addr
+
+
+
+
+cycle count:  14
+
+Failure
+history:
+  get_value00  get_value01  unify00  unify03
+  unify08  unify09  unify10  unify11
+  unify13  unify14  unify12  unify03
+  fail300  fail300a
+conditions:
+  not(memtag(xarg2)==2)
+  not(memtag(xarg1)==memtag(xarg2))
+  not(memtag(xarg1)==2)
+  not(xarg2tag==2)
+  xarg1tag==xarg2tag
+  not(xarg1tag==3)
+  not(xarg1tag==2)
+  x_addr
+
+
+
+
+cycle count:  15
+
+Failure
+history:
+  get_value00  get_value01  unify00  unify03
+  unify08  unify09  unify10  unify11
+  unify13  unify14  unify12  unify03
+  unify04  fail300  fail300a
+conditions:
+  memtag(xarg2)==3
+  memtag(xarg1)==3
+  not(mem(xarg1)==mem(xarg2))
+  not(xarg2tag==2)
+  xarg1tag==xarg2tag
+  not(xarg1tag==3)
+  not(xarg1tag==2)
+  x_addr
+
+
+
+
+cycle count:  19
+
+Failure
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  dereference401  dereference402  dereference403
+  get_value05  get_value06  get_value07  dereference400
+  dereference401  dereference402  dereference403  unify00
+  unify03  fail300  fail300a
+conditions:
+  not(v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2)))
+  memtag(arg1+e)==2
+  not(memtag(mem(arg1+e))==memtag(mem(xarg2)))
+  not(memtag(mem(arg1+e))==2)
+  not(memtag(mem(xarg2))==2)
+  memtag(xarg2)==2
+  xarg2tag==2
+  y_addr
+
+
+
+
+cycle count:  19
+
+Failure
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  dereference401  dereference402  dereference403
+  get_value05  get_value06  get_value07  dereference400
+  dereference401  dereference402  dereference403  unify00
+  unify03  fail300  fail300a
+conditions:
+  not(v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2)))
+  memtag(arg1+e)==2
+  not(memtag(mem(arg1+e))==memtag(mem(xarg2)))
+  not(memtag(mem(arg1+e))==2)
+  not(memtag(mem(xarg2))==2)
+  memtag(xarg2)==2
+  xarg2tag==2
+  y_addr
+
+
+
+
+cycle count:  18
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(mem(arg1+e)),memcdr(mem(arg1+e)),memgc(mem(arg1+e)),mem(mem(arg1+e)))
+MAR:  v(0,0,0,mem(mem(arg1+e)))
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  dereference401  dereference402  dereference403
+  get_value05  get_value06  get_value07  dereference400
+  dereference401  dereference402  dereference403  unify00
+  unify03  unify04
+conditions:
+  not(v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2)))
+  memtag(arg1+e)==2
+  memtag(mem(arg1+e))==3
+  memtag(mem(xarg2))==3
+  memtag(xarg2)==2
+  mem(mem(arg1+e))==mem(mem(xarg2))
+  xarg2tag==2
+  y_addr
+
+
+
+
+cycle count:  15
+
+Failure
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  dereference401  dereference402  dereference403
+  get_value05  get_value06  get_value07  unify00
+  unify03  fail300  fail300a
+conditions:
+  not(v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2)))
+  not(memtag(arg1+e)==memtag(mem(xarg2)))
+  not(memtag(arg1+e)==2)
+  not(memtag(mem(xarg2))==2)
+  memtag(xarg2)==2
+  xarg2tag==2
+  y_addr
+
+
+
+
+cycle count:  15
+
+Failure
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  dereference401  dereference402  dereference403
+  get_value05  get_value06  get_value07  unify00
+  unify03  fail300  fail300a
+conditions:
+  not(v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2)))
+  not(memtag(arg1+e)==memtag(mem(xarg2)))
+  not(memtag(arg1+e)==2)
+  not(memtag(mem(xarg2))==2)
+  memtag(xarg2)==2
+  xarg2tag==2
+  y_addr
+
+
+
+
+cycle count:  16
+
+Failure
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  dereference401  dereference402  dereference403
+  get_value05  get_value06  get_value07  unify00
+  unify03  unify04  fail300  fail300a
+conditions:
+  not(v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2)))
+  memtag(arg1+e)==3
+  memtag(mem(xarg2))==3
+  memtag(xarg2)==2
+  not(mem(arg1+e)==mem(mem(xarg2)))
+  xarg2tag==2
+  y_addr
+
+
+
+
+cycle count:  14
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(arg1+e),memcdr(arg1+e),memgc(arg1+e),mem(arg1+e))
+MAR:  v(0,0,0,mem(arg1+e))
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  dereference401  dereference402  dereference403
+  get_value05  get_value06  get_value07  unify00
+  unify03  unify04
+conditions:
+  not(v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2)))
+  memtag(arg1+e)==3
+  memtag(mem(xarg2))==3
+  memtag(xarg2)==2
+  mem(arg1+e)==mem(mem(xarg2))
+  xarg2tag==2
+  y_addr
+
+
+
+
+cycle count:  18
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(mem(xarg2)),memcdr(mem(xarg2)),memgc(mem(xarg2)),mem(mem(xarg2)))
+MAR:  v(0,0,0,mem(mem(xarg2)))
+memory writes:
+  mem(mem(mem(xarg2))):  v(memtag(arg1+e),memcdr(mem(xarg2)),memgc(arg1+e),mem(arg1+e))
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  dereference401  dereference402  dereference403
+  get_value05  get_value06  get_value07  unify00
+  unify02  bind01  trail505  trail501
+  trail501a  ifetch
+conditions:
+  not(v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2)))
+  memtag(mem(xarg2))==2
+  memtag(xarg2)==2
+  xarg2tag==2
+  y_addr
+  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))==v(memtag(xarg2),memcdr(mem(xarg2)),memgc(mem(xarg2)),mem(mem(xarg2)))
+  not(memtag(arg1+e)==2)
+  b==mem(mem(xarg2))
+
+  not(v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2)))
+  memtag(mem(xarg2))==2
+  memtag(xarg2)==2
+  xarg2tag==2
+  y_addr
+  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))==v(memtag(xarg2),memcdr(mem(xarg2)),memgc(mem(xarg2)),mem(mem(xarg2)))
+  not(memtag(arg1+e)==2)
+  b<mem(mem(xarg2))
+
+
+
+
+cycle count:  16
+
+Failure
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value05  get_value06  get_value07
+  dereference400  dereference401  dereference402  dereference403
+  unify00  unify03  fail300  fail300a
+conditions:
+  memtag(arg1+e)==2
+  not(memtag(mem(arg1+e))==memtag(xarg2))
+  not(memtag(mem(arg1+e))==2)
+  not(memtag(xarg2)==2)
+  xarg2tag==2
+  y_addr
+
+
+
+
+cycle count:  16
+
+Failure
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value05  get_value06  get_value07
+  dereference400  dereference401  dereference402  dereference403
+  unify00  unify03  fail300  fail300a
+conditions:
+  memtag(arg1+e)==2
+  not(memtag(mem(arg1+e))==memtag(xarg2))
+  not(memtag(mem(arg1+e))==2)
+  not(memtag(xarg2)==2)
+  xarg2tag==2
+  y_addr
+
+
+
+
+cycle count:  17
+
+Failure
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value05  get_value06  get_value07
+  dereference400  dereference401  dereference402  dereference403
+  unify00  unify03  unify04  fail300
+  fail300a
+conditions:
+  memtag(arg1+e)==2
+  memtag(mem(arg1+e))==3
+  memtag(xarg2)==3
+  not(mem(mem(arg1+e))==mem(xarg2))
+  xarg2tag==2
+  y_addr
+
+
+
+
+cycle count:  15
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(mem(arg1+e)),memcdr(mem(arg1+e)),memgc(mem(arg1+e)),mem(mem(arg1+e)))
+MAR:  v(0,0,0,mem(mem(arg1+e)))
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value05  get_value06  get_value07
+  dereference400  dereference401  dereference402  dereference403
+  unify00  unify03  unify04
+conditions:
+  memtag(arg1+e)==2
+  memtag(mem(arg1+e))==3
+  memtag(xarg2)==3
+  mem(mem(arg1+e))==mem(xarg2)
+  xarg2tag==2
+  y_addr
+
+
+
+
+cycle count:  19
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+MAR:  v(0,0,0,mem(xarg2))
+memory writes:
+  mem(mem(xarg2)):  v(memtag(mem(arg1+e)),memcdr(xarg2),memgc(mem(arg1+e)),mem(mem(arg1+e)))
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value05  get_value06  get_value07
+  dereference400  dereference401  dereference402  dereference403
+  unify00  unify01a  bind01  trail505
+  trail501  trail501a  ifetch
+conditions:
+  memtag(xarg2)==2
+  xarg2tag==2
+  y_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  memtag(arg1+e)==2
+  memtag(mem(arg1+e))==2
+  v(memtag(arg1+e),memcdr(arg1+e),memgc(arg1+e),mem(arg1+e))==v(memtag(arg1+e),memcdr(mem(arg1+e)),memgc(mem(arg1+e)),mem(mem(arg1+e)))
+  b==mem(xarg2)
+  mem(mem(arg1+e))<mem(xarg2)
+
+  memtag(xarg2)==2
+  xarg2tag==2
+  y_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  memtag(arg1+e)==2
+  memtag(mem(arg1+e))==2
+  v(memtag(arg1+e),memcdr(arg1+e),memgc(arg1+e),mem(arg1+e))==v(memtag(arg1+e),memcdr(mem(arg1+e)),memgc(mem(arg1+e)),mem(mem(arg1+e)))
+  mem(mem(arg1+e))<mem(xarg2)
+  b<mem(xarg2)
+
+
+
+
+cycle count:  19
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(mem(arg1+e)),memcdr(mem(arg1+e)),memgc(mem(arg1+e)),mem(mem(arg1+e)))
+MAR:  v(0,0,0,mem(mem(arg1+e)))
+memory writes:
+  mem(mem(mem(arg1+e))):  v(memtag(xarg2),memcdr(mem(arg1+e)),memgc(xarg2),mem(xarg2))
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value05  get_value06  get_value07
+  dereference400  dereference401  dereference402  dereference403
+  unify00  unify01a  bind02  trail505
+  trail501  trail501a  ifetch
+conditions:
+  memtag(xarg2)==2
+  xarg2tag==2
+  y_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  memtag(arg1+e)==2
+  memtag(mem(arg1+e))==2
+  v(memtag(arg1+e),memcdr(arg1+e),memgc(arg1+e),mem(arg1+e))==v(memtag(arg1+e),memcdr(mem(arg1+e)),memgc(mem(arg1+e)),mem(mem(arg1+e)))
+  b==mem(mem(arg1+e))
+  not(mem(mem(arg1+e))<mem(xarg2))
+
+  memtag(xarg2)==2
+  xarg2tag==2
+  y_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  memtag(arg1+e)==2
+  memtag(mem(arg1+e))==2
+  v(memtag(arg1+e),memcdr(arg1+e),memgc(arg1+e),mem(arg1+e))==v(memtag(arg1+e),memcdr(mem(arg1+e)),memgc(mem(arg1+e)),mem(mem(arg1+e)))
+  not(mem(mem(arg1+e))<mem(xarg2))
+  b<mem(mem(arg1+e))
+
+
+
+
+cycle count:  19
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(mem(arg1+e)),memcdr(mem(arg1+e)),memgc(mem(arg1+e)),mem(mem(arg1+e)))
+MAR:  v(0,0,0,mem(mem(arg1+e)))
+memory writes:
+  mem(mem(mem(arg1+e))):  v(memtag(xarg2),memcdr(mem(arg1+e)),memgc(xarg2),mem(xarg2))
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value05  get_value06  get_value07
+  dereference400  dereference401  dereference402  dereference403
+  unify00  unify02  bind02  trail505
+  trail501  trail501a  ifetch
+conditions:
+  memtag(arg1+e)==2
+  memtag(mem(arg1+e))==2
+  not(memtag(xarg2)==2)
+  xarg2tag==2
+  y_addr
+  v(memtag(arg1+e),memcdr(arg1+e),memgc(arg1+e),mem(arg1+e))==v(memtag(arg1+e),memcdr(mem(arg1+e)),memgc(mem(arg1+e)),mem(mem(arg1+e)))
+  b==mem(mem(arg1+e))
+
+  memtag(arg1+e)==2
+  memtag(mem(arg1+e))==2
+  not(memtag(xarg2)==2)
+  xarg2tag==2
+  y_addr
+  v(memtag(arg1+e),memcdr(arg1+e),memgc(arg1+e),mem(arg1+e))==v(memtag(arg1+e),memcdr(mem(arg1+e)),memgc(mem(arg1+e)),mem(mem(arg1+e)))
+  b<mem(mem(arg1+e))
+
+
+
+
+cycle count:  19
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+MAR:  v(0,0,0,mem(xarg2))
+memory writes:
+  mem(mem(xarg2)):  v(memtag(mem(arg1+e)),memcdr(xarg2),memgc(mem(arg1+e)),mem(mem(arg1+e)))
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value05  get_value06  get_value07
+  dereference400  dereference401  dereference402  dereference403
+  unify00  unify02  bind01  trail505
+  trail501  trail501a  ifetch
+conditions:
+  memtag(xarg2)==2
+  xarg2tag==2
+  y_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  memtag(arg1+e)==2
+  not(memtag(mem(arg1+e))==2)
+  b==mem(xarg2)
+
+  memtag(xarg2)==2
+  xarg2tag==2
+  y_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  memtag(arg1+e)==2
+  not(memtag(mem(arg1+e))==2)
+  b<mem(xarg2)
+
+
+
+
+cycle count:  12
+
+Failure
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value05  get_value06  get_value07
+  unify00  unify03  fail300  fail300a
+conditions:
+  not(memtag(arg1+e)==memtag(xarg2))
+  not(memtag(arg1+e)==2)
+  not(memtag(xarg2)==2)
+  xarg2tag==2
+  y_addr
+
+
+
+
+cycle count:  12
+
+Failure
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value05  get_value06  get_value07
+  unify00  unify03  fail300  fail300a
+conditions:
+  not(memtag(arg1+e)==memtag(xarg2))
+  not(memtag(arg1+e)==2)
+  not(memtag(xarg2)==2)
+  xarg2tag==2
+  y_addr
+
+
+
+
+cycle count:  13
+
+Failure
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value05  get_value06  get_value07
+  unify00  unify03  unify04  fail300
+  fail300a
+conditions:
+  memtag(arg1+e)==3
+  memtag(xarg2)==3
+  not(mem(arg1+e)==mem(xarg2))
+  xarg2tag==2
+  y_addr
+
+
+
+
+cycle count:  11
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(arg1+e),memcdr(arg1+e),memgc(arg1+e),mem(arg1+e))
+MAR:  v(0,0,0,mem(arg1+e))
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value05  get_value06  get_value07
+  unify00  unify03  unify04
+conditions:
+  memtag(arg1+e)==3
+  memtag(xarg2)==3
+  mem(arg1+e)==mem(xarg2)
+  xarg2tag==2
+  y_addr
+
+
+
+
+cycle count:  15
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+MAR:  v(0,0,0,mem(xarg2))
+memory writes:
+  mem(mem(xarg2)):  v(memtag(arg1+e),memcdr(xarg2),memgc(arg1+e),mem(arg1+e))
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value05  get_value06  get_value07
+  unify00  unify02  bind01  trail505
+  trail501  trail501a  ifetch
+conditions:
+  memtag(xarg2)==2
+  xarg2tag==2
+  y_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  not(memtag(arg1+e)==2)
+  b==mem(xarg2)
+
+  memtag(xarg2)==2
+  xarg2tag==2
+  y_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  not(memtag(arg1+e)==2)
+  b<mem(xarg2)
+
+
+
+
+cycle count:  17
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+MAR:  v(0,0,0,tr)
+TR:  v(0,0,0,tr-1)
+memory writes:
+  mem(mem(xarg2)):  v(memtag(arg1+e),memcdr(xarg2),memgc(arg1+e),mem(arg1+e))
+  mem(tr):  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value05  get_value06  get_value07
+  unify00  unify02  bind01  trail505
+  trail501  trail501a  trail502  trail503
+  ifetch
+conditions:
+  memtag(xarg2)==2
+  xarg2tag==2
+  y_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  not(memtag(arg1+e)==2)
+  not(b==mem(xarg2))
+  h<mem(xarg2)
+  not(b<mem(xarg2))
+
+
+
+
+cycle count:  17
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+MAR:  v(0,0,0,tr)
+memory writes:
+  mem(mem(xarg2)):  v(memtag(arg1+e),memcdr(xarg2),memgc(arg1+e),mem(arg1+e))
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value05  get_value06  get_value07
+  unify00  unify02  bind01  trail505
+  trail501  trail501a  trail502  trail504
+  ifetch
+conditions:
+  memtag(xarg2)==2
+  xarg2tag==2
+  y_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  not(memtag(arg1+e)==2)
+  hb==mem(xarg2)
+  not(b==mem(xarg2))
+  not(h<mem(xarg2))
+  not(b<mem(xarg2))
+
+  memtag(xarg2)==2
+  xarg2tag==2
+  y_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  not(memtag(arg1+e)==2)
+  not(b==mem(xarg2))
+  hb<mem(xarg2)
+  not(h<mem(xarg2))
+  not(b<mem(xarg2))
+
+
+
+
+cycle count:  18
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+MAR:  v(0,0,0,tr)
+TR:  v(0,0,0,tr-1)
+memory writes:
+  mem(mem(xarg2)):  v(memtag(arg1+e),memcdr(xarg2),memgc(arg1+e),mem(arg1+e))
+  mem(tr):  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value05  get_value06  get_value07
+  unify00  unify02  bind01  trail505
+  trail501  trail501a  trail502  trail504
+  trail503  ifetch
+conditions:
+  memtag(xarg2)==2
+  xarg2tag==2
+  y_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  not(memtag(arg1+e)==2)
+  not(hb==mem(xarg2))
+  not(b==mem(xarg2))
+  not(hb<mem(xarg2))
+  not(h<mem(xarg2))
+  not(b<mem(xarg2))
+
+
+
+
+cycle count:  19
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(mem(xarg1)),memcdr(mem(xarg1)),memgc(mem(xarg1)),mem(mem(xarg1)))
+MAR:  v(0,0,0,mem(mem(xarg1)))
+X[arg1]:  v(memtag(mem(xarg2)),memcdr(mem(xarg2)),memgc(mem(xarg2)),mem(mem(xarg2)))
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  dereference401  dereference402  dereference403
+  get_value01  dereference400  dereference401  dereference402
+  dereference403  dereference401  dereference402  dereference403
+  unify00  unify03  unify04
+conditions:
+  not(v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2)))
+  not(v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1)))
+  memtag(mem(xarg2))==3
+  memtag(mem(xarg1))==3
+  memtag(xarg2)==2
+  memtag(xarg1)==2
+  mem(mem(xarg1))==mem(mem(xarg2))
+  xarg2tag==2
+  xarg1tag==2
+  x_addr
+
+
+
+
+cycle count:  17
+
+Failure
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  dereference401  dereference402  dereference403
+  get_value01  dereference400  dereference401  dereference402
+  dereference403  unify00  unify03  fail300
+  fail300a
+conditions:
+  not(v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2)))
+  not(memtag(mem(xarg2))==2)
+  memtag(xarg2)==2
+  not(memtag(xarg1)==memtag(mem(xarg2)))
+  not(memtag(xarg1)==2)
+  xarg2tag==2
+  xarg1tag==2
+  x_addr
+
+
+
+
+cycle count:  17
+
+Failure
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  dereference401  dereference402  dereference403
+  get_value01  dereference400  dereference401  dereference402
+  dereference403  unify00  unify03  fail300
+  fail300a
+conditions:
+  not(v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2)))
+  not(memtag(mem(xarg2))==2)
+  memtag(xarg2)==2
+  not(memtag(xarg1)==memtag(mem(xarg2)))
+  not(memtag(xarg1)==2)
+  xarg2tag==2
+  xarg1tag==2
+  x_addr
+
+
+
+
+cycle count:  18
+
+Failure
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  dereference401  dereference402  dereference403
+  get_value01  dereference400  dereference401  dereference402
+  dereference403  unify00  unify03  unify04
+  fail300  fail300a
+conditions:
+  not(v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2)))
+  memtag(mem(xarg2))==3
+  memtag(xarg2)==2
+  memtag(xarg1)==3
+  not(mem(xarg1)==mem(mem(xarg2)))
+  xarg2tag==2
+  xarg1tag==2
+  x_addr
+
+
+
+
+cycle count:  16
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1))
+MAR:  v(0,0,0,mem(xarg1))
+X[arg1]:  v(memtag(mem(xarg2)),memcdr(mem(xarg2)),memgc(mem(xarg2)),mem(mem(xarg2)))
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  dereference401  dereference402  dereference403
+  get_value01  dereference400  dereference401  dereference402
+  dereference403  unify00  unify03  unify04
+conditions:
+  not(v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2)))
+  memtag(mem(xarg2))==3
+  memtag(xarg2)==2
+  memtag(xarg1)==3
+  mem(xarg1)==mem(mem(xarg2))
+  xarg2tag==2
+  xarg1tag==2
+  x_addr
+
+
+
+
+cycle count:  13
+
+Failure
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  dereference401  dereference402  dereference403
+  get_value01  unify00  unify03  fail300
+  fail300a
+conditions:
+  not(v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2)))
+  not(memtag(mem(xarg2))==2)
+  memtag(xarg2)==2
+  xarg2tag==2
+  not(xarg1tag==memtag(mem(xarg2)))
+  not(xarg1tag==2)
+  x_addr
+
+
+
+
+cycle count:  13
+
+Failure
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  dereference401  dereference402  dereference403
+  get_value01  unify00  unify03  fail300
+  fail300a
+conditions:
+  not(v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2)))
+  not(memtag(mem(xarg2))==2)
+  memtag(xarg2)==2
+  xarg2tag==2
+  not(xarg1tag==memtag(mem(xarg2)))
+  not(xarg1tag==2)
+  x_addr
+
+
+
+
+cycle count:  14
+
+Failure
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  dereference401  dereference402  dereference403
+  get_value01  unify00  unify03  unify04
+  fail300  fail300a
+conditions:
+  not(v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2)))
+  memtag(mem(xarg2))==3
+  memtag(xarg2)==2
+  xarg2tag==2
+  xarg1tag==3
+  not(xarg1==mem(mem(xarg2)))
+  x_addr
+
+
+
+
+cycle count:  12
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(mem(xarg2)),memcdr(mem(xarg2)),memgc(mem(xarg2)),mem(mem(xarg2)))
+MAR:  v(0,0,0,xarg1)
+X[arg1]:  v(memtag(mem(xarg2)),memcdr(mem(xarg2)),memgc(mem(xarg2)),mem(mem(xarg2)))
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  dereference401  dereference402  dereference403
+  get_value01  unify00  unify03  unify04
+conditions:
+  not(v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2)))
+  memtag(mem(xarg2))==3
+  memtag(xarg2)==2
+  xarg2tag==2
+  xarg1tag==3
+  xarg1==mem(mem(xarg2))
+  x_addr
+
+
+
+
+cycle count:  16
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(mem(xarg2)),memcdr(mem(xarg2)),memgc(mem(xarg2)),mem(mem(xarg2)))
+MAR:  v(0,0,0,mem(mem(xarg2)))
+X[arg1]:  v(memtag(mem(xarg2)),memcdr(mem(xarg2)),memgc(mem(xarg2)),mem(mem(xarg2)))
+memory writes:
+  mem(mem(mem(xarg2))):  v(xarg1tag,memcdr(mem(xarg2)),xarg1gc,xarg1)
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  dereference401  dereference402  dereference403
+  get_value01  unify00  unify02  bind01
+  trail505  trail501  trail501a  ifetch
+conditions:
+  not(v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2)))
+  memtag(mem(xarg2))==2
+  memtag(xarg2)==2
+  xarg2tag==2
+  x_addr
+  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))==v(memtag(xarg2),memcdr(mem(xarg2)),memgc(mem(xarg2)),mem(mem(xarg2)))
+  not(xarg1tag==2)
+  b==mem(mem(xarg2))
+
+  not(v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2)))
+  memtag(mem(xarg2))==2
+  memtag(xarg2)==2
+  xarg2tag==2
+  x_addr
+  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))==v(memtag(xarg2),memcdr(mem(xarg2)),memgc(mem(xarg2)),mem(mem(xarg2)))
+  not(xarg1tag==2)
+  b<mem(mem(xarg2))
+
+
+
+
+cycle count:  18
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(mem(xarg2)),memcdr(mem(xarg2)),memgc(mem(xarg2)),mem(mem(xarg2)))
+MAR:  v(0,0,0,tr)
+X[arg1]:  v(memtag(mem(xarg2)),memcdr(mem(xarg2)),memgc(mem(xarg2)),mem(mem(xarg2)))
+TR:  v(0,0,0,tr-1)
+memory writes:
+  mem(mem(mem(xarg2))):  v(xarg1tag,memcdr(mem(xarg2)),xarg1gc,xarg1)
+  mem(tr):  v(memtag(mem(xarg2)),memcdr(mem(xarg2)),memgc(mem(xarg2)),mem(mem(xarg2)))
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  dereference401  dereference402  dereference403
+  get_value01  unify00  unify02  bind01
+  trail505  trail501  trail501a  trail502
+  trail503  ifetch
+conditions:
+  not(v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2)))
+  memtag(mem(xarg2))==2
+  memtag(xarg2)==2
+  xarg2tag==2
+  x_addr
+  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))==v(memtag(xarg2),memcdr(mem(xarg2)),memgc(mem(xarg2)),mem(mem(xarg2)))
+  not(xarg1tag==2)
+  not(b==mem(mem(xarg2)))
+  h<mem(mem(xarg2))
+  not(b<mem(mem(xarg2)))
+
+
+
+
+cycle count:  18
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(mem(xarg2)),memcdr(mem(xarg2)),memgc(mem(xarg2)),mem(mem(xarg2)))
+MAR:  v(0,0,0,tr)
+X[arg1]:  v(memtag(mem(xarg2)),memcdr(mem(xarg2)),memgc(mem(xarg2)),mem(mem(xarg2)))
+memory writes:
+  mem(mem(mem(xarg2))):  v(xarg1tag,memcdr(mem(xarg2)),xarg1gc,xarg1)
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  dereference401  dereference402  dereference403
+  get_value01  unify00  unify02  bind01
+  trail505  trail501  trail501a  trail502
+  trail504  ifetch
+conditions:
+  not(v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2)))
+  memtag(mem(xarg2))==2
+  memtag(xarg2)==2
+  xarg2tag==2
+  x_addr
+  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))==v(memtag(xarg2),memcdr(mem(xarg2)),memgc(mem(xarg2)),mem(mem(xarg2)))
+  not(xarg1tag==2)
+  hb==mem(mem(xarg2))
+  not(b==mem(mem(xarg2)))
+  not(h<mem(mem(xarg2)))
+  not(b<mem(mem(xarg2)))
+
+  not(v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2)))
+  memtag(mem(xarg2))==2
+  memtag(xarg2)==2
+  xarg2tag==2
+  x_addr
+  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))==v(memtag(xarg2),memcdr(mem(xarg2)),memgc(mem(xarg2)),mem(mem(xarg2)))
+  not(xarg1tag==2)
+  not(b==mem(mem(xarg2)))
+  hb<mem(mem(xarg2))
+  not(h<mem(mem(xarg2)))
+  not(b<mem(mem(xarg2)))
+
+
+
+
+cycle count:  19
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(mem(xarg2)),memcdr(mem(xarg2)),memgc(mem(xarg2)),mem(mem(xarg2)))
+MAR:  v(0,0,0,tr)
+X[arg1]:  v(memtag(mem(xarg2)),memcdr(mem(xarg2)),memgc(mem(xarg2)),mem(mem(xarg2)))
+TR:  v(0,0,0,tr-1)
+memory writes:
+  mem(mem(mem(xarg2))):  v(xarg1tag,memcdr(mem(xarg2)),xarg1gc,xarg1)
+  mem(tr):  v(memtag(mem(xarg2)),memcdr(mem(xarg2)),memgc(mem(xarg2)),mem(mem(xarg2)))
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  dereference401  dereference402  dereference403
+  get_value01  unify00  unify02  bind01
+  trail505  trail501  trail501a  trail502
+  trail504  trail503  ifetch
+conditions:
+  not(v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2)))
+  memtag(mem(xarg2))==2
+  memtag(xarg2)==2
+  xarg2tag==2
+  x_addr
+  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))==v(memtag(xarg2),memcdr(mem(xarg2)),memgc(mem(xarg2)),mem(mem(xarg2)))
+  not(xarg1tag==2)
+  not(hb==mem(mem(xarg2)))
+  not(b==mem(mem(xarg2)))
+  not(hb<mem(mem(xarg2)))
+  not(h<mem(mem(xarg2)))
+  not(b<mem(mem(xarg2)))
+
+
+
+
+cycle count:  17
+
+Failure
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  dereference400  dereference401
+  dereference402  dereference403  dereference401  dereference402
+  dereference403  unify00  unify03  fail300
+  fail300a
+conditions:
+  not(v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1)))
+  not(memtag(mem(xarg1))==memtag(xarg2))
+  not(memtag(mem(xarg1))==2)
+  not(memtag(xarg2)==2)
+  memtag(xarg1)==2
+  xarg2tag==2
+  xarg1tag==2
+  x_addr
+
+
+
+
+cycle count:  17
+
+Failure
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  dereference400  dereference401
+  dereference402  dereference403  dereference401  dereference402
+  dereference403  unify00  unify03  fail300
+  fail300a
+conditions:
+  not(v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1)))
+  not(memtag(mem(xarg1))==memtag(xarg2))
+  not(memtag(mem(xarg1))==2)
+  not(memtag(xarg2)==2)
+  memtag(xarg1)==2
+  xarg2tag==2
+  xarg1tag==2
+  x_addr
+
+
+
+
+cycle count:  18
+
+Failure
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  dereference400  dereference401
+  dereference402  dereference403  dereference401  dereference402
+  dereference403  unify00  unify03  unify04
+  fail300  fail300a
+conditions:
+  not(v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1)))
+  memtag(mem(xarg1))==3
+  memtag(xarg2)==3
+  memtag(xarg1)==2
+  not(mem(mem(xarg1))==mem(xarg2))
+  xarg2tag==2
+  xarg1tag==2
+  x_addr
+
+
+
+
+cycle count:  16
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(mem(xarg1)),memcdr(mem(xarg1)),memgc(mem(xarg1)),mem(mem(xarg1)))
+MAR:  v(0,0,0,mem(mem(xarg1)))
+X[arg1]:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  dereference400  dereference401
+  dereference402  dereference403  dereference401  dereference402
+  dereference403  unify00  unify03  unify04
+conditions:
+  not(v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1)))
+  memtag(mem(xarg1))==3
+  memtag(xarg2)==3
+  memtag(xarg1)==2
+  mem(mem(xarg1))==mem(xarg2)
+  xarg2tag==2
+  xarg1tag==2
+  x_addr
+
+
+
+
+cycle count:  14
+
+Failure
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  dereference400  dereference401
+  dereference402  dereference403  unify00  unify03
+  fail300  fail300a
+conditions:
+  not(memtag(xarg2)==2)
+  not(memtag(xarg1)==memtag(xarg2))
+  not(memtag(xarg1)==2)
+  xarg2tag==2
+  xarg1tag==2
+  x_addr
+
+
+
+
+cycle count:  14
+
+Failure
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  dereference400  dereference401
+  dereference402  dereference403  unify00  unify03
+  fail300  fail300a
+conditions:
+  not(memtag(xarg2)==2)
+  not(memtag(xarg1)==memtag(xarg2))
+  not(memtag(xarg1)==2)
+  xarg2tag==2
+  xarg1tag==2
+  x_addr
+
+
+
+
+cycle count:  15
+
+Failure
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  dereference400  dereference401
+  dereference402  dereference403  unify00  unify03
+  unify04  fail300  fail300a
+conditions:
+  memtag(xarg2)==3
+  memtag(xarg1)==3
+  not(mem(xarg1)==mem(xarg2))
+  xarg2tag==2
+  xarg1tag==2
+  x_addr
+
+
+
+
+cycle count:  13
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1))
+MAR:  v(0,0,0,mem(xarg1))
+X[arg1]:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  dereference400  dereference401
+  dereference402  dereference403  unify00  unify03
+  unify04
+conditions:
+  memtag(xarg2)==3
+  memtag(xarg1)==3
+  mem(xarg1)==mem(xarg2)
+  xarg2tag==2
+  xarg1tag==2
+  x_addr
+
+
+
+
+cycle count:  17
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+MAR:  v(0,0,0,mem(xarg2))
+X[arg1]:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+memory writes:
+  mem(mem(xarg2)):  v(memtag(xarg1),memcdr(xarg2),memgc(xarg1),mem(xarg1))
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  dereference400  dereference401
+  dereference402  dereference403  unify00  unify01a
+  bind01  trail505  trail501  trail501a
+  ifetch
+conditions:
+  memtag(xarg2)==2
+  xarg2tag==2
+  x_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  memtag(xarg1)==2
+  xarg1tag==2
+  v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(xarg1tag,memcdr(xarg1),memgc(xarg1),mem(xarg1))
+  b==mem(xarg2)
+  mem(xarg1)<mem(xarg2)
+
+  memtag(xarg2)==2
+  xarg2tag==2
+  x_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  memtag(xarg1)==2
+  xarg1tag==2
+  v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(xarg1tag,memcdr(xarg1),memgc(xarg1),mem(xarg1))
+  mem(xarg1)<mem(xarg2)
+  b<mem(xarg2)
+
+
+
+
+cycle count:  19
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+MAR:  v(0,0,0,tr)
+X[arg1]:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+TR:  v(0,0,0,tr-1)
+memory writes:
+  mem(mem(xarg2)):  v(memtag(xarg1),memcdr(xarg2),memgc(xarg1),mem(xarg1))
+  mem(tr):  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  dereference400  dereference401
+  dereference402  dereference403  unify00  unify01a
+  bind01  trail505  trail501  trail501a
+  trail502  trail503  ifetch
+conditions:
+  memtag(xarg2)==2
+  xarg2tag==2
+  x_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  memtag(xarg1)==2
+  xarg1tag==2
+  v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(xarg1tag,memcdr(xarg1),memgc(xarg1),mem(xarg1))
+  not(b==mem(xarg2))
+  mem(xarg1)<mem(xarg2)
+  h<mem(xarg2)
+  not(b<mem(xarg2))
+
+
+
+
+cycle count:  19
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+MAR:  v(0,0,0,tr)
+X[arg1]:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+memory writes:
+  mem(mem(xarg2)):  v(memtag(xarg1),memcdr(xarg2),memgc(xarg1),mem(xarg1))
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  dereference400  dereference401
+  dereference402  dereference403  unify00  unify01a
+  bind01  trail505  trail501  trail501a
+  trail502  trail504  ifetch
+conditions:
+  memtag(xarg2)==2
+  xarg2tag==2
+  x_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  memtag(xarg1)==2
+  xarg1tag==2
+  v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(xarg1tag,memcdr(xarg1),memgc(xarg1),mem(xarg1))
+  hb==mem(xarg2)
+  not(b==mem(xarg2))
+  mem(xarg1)<mem(xarg2)
+  not(h<mem(xarg2))
+  not(b<mem(xarg2))
+
+  memtag(xarg2)==2
+  xarg2tag==2
+  x_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  memtag(xarg1)==2
+  xarg1tag==2
+  v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(xarg1tag,memcdr(xarg1),memgc(xarg1),mem(xarg1))
+  not(b==mem(xarg2))
+  mem(xarg1)<mem(xarg2)
+  hb<mem(xarg2)
+  not(h<mem(xarg2))
+  not(b<mem(xarg2))
+
+
+
+
+cycle count:  17
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1))
+MAR:  v(0,0,0,mem(xarg1))
+X[arg1]:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+memory writes:
+  mem(mem(xarg1)):  v(memtag(xarg2),memcdr(xarg1),memgc(xarg2),mem(xarg2))
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  dereference400  dereference401
+  dereference402  dereference403  unify00  unify01a
+  bind02  trail505  trail501  trail501a
+  ifetch
+conditions:
+  memtag(xarg2)==2
+  xarg2tag==2
+  x_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  memtag(xarg1)==2
+  xarg1tag==2
+  v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(xarg1tag,memcdr(xarg1),memgc(xarg1),mem(xarg1))
+  b==mem(xarg1)
+  not(mem(xarg1)<mem(xarg2))
+
+  memtag(xarg2)==2
+  xarg2tag==2
+  x_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  memtag(xarg1)==2
+  xarg1tag==2
+  v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(xarg1tag,memcdr(xarg1),memgc(xarg1),mem(xarg1))
+  not(mem(xarg1)<mem(xarg2))
+  b<mem(xarg1)
+
+
+
+
+cycle count:  19
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1))
+MAR:  v(0,0,0,tr)
+X[arg1]:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+TR:  v(0,0,0,tr-1)
+memory writes:
+  mem(mem(xarg1)):  v(memtag(xarg2),memcdr(xarg1),memgc(xarg2),mem(xarg2))
+  mem(tr):  v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1))
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  dereference400  dereference401
+  dereference402  dereference403  unify00  unify01a
+  bind02  trail505  trail501  trail501a
+  trail502  trail503  ifetch
+conditions:
+  memtag(xarg2)==2
+  xarg2tag==2
+  x_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  memtag(xarg1)==2
+  xarg1tag==2
+  v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(xarg1tag,memcdr(xarg1),memgc(xarg1),mem(xarg1))
+  not(b==mem(xarg1))
+  not(mem(xarg1)<mem(xarg2))
+  h<mem(xarg1)
+  not(b<mem(xarg1))
+
+
+
+
+cycle count:  19
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1))
+MAR:  v(0,0,0,tr)
+X[arg1]:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+memory writes:
+  mem(mem(xarg1)):  v(memtag(xarg2),memcdr(xarg1),memgc(xarg2),mem(xarg2))
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  dereference400  dereference401
+  dereference402  dereference403  unify00  unify01a
+  bind02  trail505  trail501  trail501a
+  trail502  trail504  ifetch
+conditions:
+  memtag(xarg2)==2
+  xarg2tag==2
+  x_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  memtag(xarg1)==2
+  xarg1tag==2
+  v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(xarg1tag,memcdr(xarg1),memgc(xarg1),mem(xarg1))
+  hb==mem(xarg1)
+  not(b==mem(xarg1))
+  not(mem(xarg1)<mem(xarg2))
+  not(h<mem(xarg1))
+  not(b<mem(xarg1))
+
+  memtag(xarg2)==2
+  xarg2tag==2
+  x_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  memtag(xarg1)==2
+  xarg1tag==2
+  v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(xarg1tag,memcdr(xarg1),memgc(xarg1),mem(xarg1))
+  not(b==mem(xarg1))
+  not(mem(xarg1)<mem(xarg2))
+  hb<mem(xarg1)
+  not(h<mem(xarg1))
+  not(b<mem(xarg1))
+
+
+
+
+cycle count:  17
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1))
+MAR:  v(0,0,0,mem(xarg1))
+X[arg1]:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+memory writes:
+  mem(mem(xarg1)):  v(memtag(xarg2),memcdr(xarg1),memgc(xarg2),mem(xarg2))
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  dereference400  dereference401
+  dereference402  dereference403  unify00  unify02
+  bind02  trail505  trail501  trail501a
+  ifetch
+conditions:
+  not(memtag(xarg2)==2)
+  memtag(xarg1)==2
+  xarg2tag==2
+  xarg1tag==2
+  x_addr
+  v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(xarg1tag,memcdr(xarg1),memgc(xarg1),mem(xarg1))
+  b==mem(xarg1)
+
+  not(memtag(xarg2)==2)
+  memtag(xarg1)==2
+  xarg2tag==2
+  xarg1tag==2
+  x_addr
+  v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(xarg1tag,memcdr(xarg1),memgc(xarg1),mem(xarg1))
+  b<mem(xarg1)
+
+
+
+
+cycle count:  19
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1))
+MAR:  v(0,0,0,tr)
+X[arg1]:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+TR:  v(0,0,0,tr-1)
+memory writes:
+  mem(mem(xarg1)):  v(memtag(xarg2),memcdr(xarg1),memgc(xarg2),mem(xarg2))
+  mem(tr):  v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1))
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  dereference400  dereference401
+  dereference402  dereference403  unify00  unify02
+  bind02  trail505  trail501  trail501a
+  trail502  trail503  ifetch
+conditions:
+  not(memtag(xarg2)==2)
+  memtag(xarg1)==2
+  xarg2tag==2
+  xarg1tag==2
+  x_addr
+  v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(xarg1tag,memcdr(xarg1),memgc(xarg1),mem(xarg1))
+  not(b==mem(xarg1))
+  h<mem(xarg1)
+  not(b<mem(xarg1))
+
+
+
+
+cycle count:  19
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1))
+MAR:  v(0,0,0,tr)
+X[arg1]:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+memory writes:
+  mem(mem(xarg1)):  v(memtag(xarg2),memcdr(xarg1),memgc(xarg2),mem(xarg2))
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  dereference400  dereference401
+  dereference402  dereference403  unify00  unify02
+  bind02  trail505  trail501  trail501a
+  trail502  trail504  ifetch
+conditions:
+  not(memtag(xarg2)==2)
+  memtag(xarg1)==2
+  xarg2tag==2
+  xarg1tag==2
+  x_addr
+  v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(xarg1tag,memcdr(xarg1),memgc(xarg1),mem(xarg1))
+  hb==mem(xarg1)
+  not(b==mem(xarg1))
+  not(h<mem(xarg1))
+  not(b<mem(xarg1))
+
+  not(memtag(xarg2)==2)
+  memtag(xarg1)==2
+  xarg2tag==2
+  xarg1tag==2
+  x_addr
+  v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(xarg1tag,memcdr(xarg1),memgc(xarg1),mem(xarg1))
+  not(b==mem(xarg1))
+  hb<mem(xarg1)
+  not(h<mem(xarg1))
+  not(b<mem(xarg1))
+
+
+
+
+cycle count:  17
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+MAR:  v(0,0,0,mem(xarg2))
+X[arg1]:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+memory writes:
+  mem(mem(xarg2)):  v(memtag(xarg1),memcdr(xarg2),memgc(xarg1),mem(xarg1))
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  dereference400  dereference401
+  dereference402  dereference403  unify00  unify02
+  bind01  trail505  trail501  trail501a
+  ifetch
+conditions:
+  memtag(xarg2)==2
+  xarg2tag==2
+  x_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  not(memtag(xarg1)==2)
+  xarg1tag==2
+  b==mem(xarg2)
+
+  memtag(xarg2)==2
+  xarg2tag==2
+  x_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  not(memtag(xarg1)==2)
+  xarg1tag==2
+  b<mem(xarg2)
+
+
+
+
+cycle count:  19
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+MAR:  v(0,0,0,tr)
+X[arg1]:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+TR:  v(0,0,0,tr-1)
+memory writes:
+  mem(mem(xarg2)):  v(memtag(xarg1),memcdr(xarg2),memgc(xarg1),mem(xarg1))
+  mem(tr):  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  dereference400  dereference401
+  dereference402  dereference403  unify00  unify02
+  bind01  trail505  trail501  trail501a
+  trail502  trail503  ifetch
+conditions:
+  memtag(xarg2)==2
+  xarg2tag==2
+  x_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  not(memtag(xarg1)==2)
+  xarg1tag==2
+  not(b==mem(xarg2))
+  h<mem(xarg2)
+  not(b<mem(xarg2))
+
+
+
+
+cycle count:  19
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+MAR:  v(0,0,0,tr)
+X[arg1]:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+memory writes:
+  mem(mem(xarg2)):  v(memtag(xarg1),memcdr(xarg2),memgc(xarg1),mem(xarg1))
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  dereference400  dereference401
+  dereference402  dereference403  unify00  unify02
+  bind01  trail505  trail501  trail501a
+  trail502  trail504  ifetch
+conditions:
+  memtag(xarg2)==2
+  xarg2tag==2
+  x_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  not(memtag(xarg1)==2)
+  xarg1tag==2
+  hb==mem(xarg2)
+  not(b==mem(xarg2))
+  not(h<mem(xarg2))
+  not(b<mem(xarg2))
+
+  memtag(xarg2)==2
+  xarg2tag==2
+  x_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  not(memtag(xarg1)==2)
+  xarg1tag==2
+  not(b==mem(xarg2))
+  hb<mem(xarg2)
+  not(h<mem(xarg2))
+  not(b<mem(xarg2))
+
+
+
+
+cycle count:  10
+
+Failure
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  unify00  unify03
+  fail300  fail300a
+conditions:
+  not(memtag(xarg2)==2)
+  xarg2tag==2
+  not(xarg1tag==memtag(xarg2))
+  not(xarg1tag==2)
+  x_addr
+
+
+
+
+cycle count:  10
+
+Failure
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  unify00  unify03
+  fail300  fail300a
+conditions:
+  not(memtag(xarg2)==2)
+  xarg2tag==2
+  not(xarg1tag==memtag(xarg2))
+  not(xarg1tag==2)
+  x_addr
+
+
+
+
+cycle count:  11
+
+Failure
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  unify00  unify03
+  unify04  fail300  fail300a
+conditions:
+  memtag(xarg2)==3
+  xarg2tag==2
+  xarg1tag==3
+  not(xarg1==mem(xarg2))
+  x_addr
+
+
+
+
+cycle count:  9
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+MAR:  v(0,0,0,xarg1)
+X[arg1]:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  unify00  unify03
+  unify04
+conditions:
+  memtag(xarg2)==3
+  xarg2tag==2
+  xarg1tag==3
+  xarg1==mem(xarg2)
+  x_addr
+
+
+
+
+cycle count:  18
+
+Failure
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  unify00  unify03
+  unify08  unify09  unify10  unify11
+  unify13  unify14  unify12  unify03
+  fail300  fail300a
+conditions:
+  not(memtag(mem(xarg2))==2)
+  not(memtag(xarg2)==2)
+  not(memtag(xarg1)==memtag(mem(xarg2)))
+  not(memtag(xarg1)==2)
+  xarg2tag==2
+  xarg1tag==memtag(xarg2)
+  not(xarg1tag==3)
+  not(xarg1tag==2)
+  x_addr
+
+
+
+
+cycle count:  18
+
+Failure
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  unify00  unify03
+  unify08  unify09  unify10  unify11
+  unify13  unify14  unify12  unify03
+  fail300  fail300a
+conditions:
+  not(memtag(mem(xarg2))==2)
+  not(memtag(xarg2)==2)
+  not(memtag(xarg1)==memtag(mem(xarg2)))
+  not(memtag(xarg1)==2)
+  xarg2tag==2
+  xarg1tag==memtag(xarg2)
+  not(xarg1tag==3)
+  not(xarg1tag==2)
+  x_addr
+
+
+
+
+cycle count:  19
+
+Failure
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  unify00  unify03
+  unify08  unify09  unify10  unify11
+  unify13  unify14  unify12  unify03
+  unify04  fail300  fail300a
+conditions:
+  memtag(mem(xarg2))==3
+  not(memtag(xarg2)==2)
+  memtag(xarg1)==3
+  not(mem(xarg1)==mem(mem(xarg2)))
+  xarg2tag==2
+  xarg1tag==memtag(xarg2)
+  not(xarg1tag==3)
+  not(xarg1tag==2)
+  x_addr
+
+
+
+
+cycle count:  13
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+MAR:  v(0,0,0,mem(xarg2))
+X[arg1]:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+memory writes:
+  mem(mem(xarg2)):  v(xarg1tag,memcdr(xarg2),xarg1gc,xarg1)
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  unify00  unify02
+  bind01  trail505  trail501  trail501a
+  ifetch
+conditions:
+  memtag(xarg2)==2
+  xarg2tag==2
+  x_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  not(xarg1tag==2)
+  b==mem(xarg2)
+
+  memtag(xarg2)==2
+  xarg2tag==2
+  x_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  not(xarg1tag==2)
+  b<mem(xarg2)
+
+
+
+
+cycle count:  15
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+MAR:  v(0,0,0,tr)
+X[arg1]:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+TR:  v(0,0,0,tr-1)
+memory writes:
+  mem(mem(xarg2)):  v(xarg1tag,memcdr(xarg2),xarg1gc,xarg1)
+  mem(tr):  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  unify00  unify02
+  bind01  trail505  trail501  trail501a
+  trail502  trail503  ifetch
+conditions:
+  memtag(xarg2)==2
+  xarg2tag==2
+  x_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  not(xarg1tag==2)
+  not(b==mem(xarg2))
+  h<mem(xarg2)
+  not(b<mem(xarg2))
+
+
+
+
+cycle count:  15
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+MAR:  v(0,0,0,tr)
+X[arg1]:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+memory writes:
+  mem(mem(xarg2)):  v(xarg1tag,memcdr(xarg2),xarg1gc,xarg1)
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  unify00  unify02
+  bind01  trail505  trail501  trail501a
+  trail502  trail504  ifetch
+conditions:
+  memtag(xarg2)==2
+  xarg2tag==2
+  x_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  not(xarg1tag==2)
+  hb==mem(xarg2)
+  not(b==mem(xarg2))
+  not(h<mem(xarg2))
+  not(b<mem(xarg2))
+
+  memtag(xarg2)==2
+  xarg2tag==2
+  x_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  not(xarg1tag==2)
+  not(b==mem(xarg2))
+  hb<mem(xarg2)
+  not(h<mem(xarg2))
+  not(b<mem(xarg2))
+
+
+
+
+cycle count:  16
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+MAR:  v(0,0,0,tr)
+X[arg1]:  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+TR:  v(0,0,0,tr-1)
+memory writes:
+  mem(mem(xarg2)):  v(xarg1tag,memcdr(xarg2),xarg1gc,xarg1)
+  mem(tr):  v(memtag(xarg2),memcdr(xarg2),memgc(xarg2),mem(xarg2))
+history:
+  get_value00  dereference400  dereference401  dereference402
+  dereference403  get_value01  unify00  unify02
+  bind01  trail505  trail501  trail501a
+  trail502  trail504  trail503  ifetch
+conditions:
+  memtag(xarg2)==2
+  xarg2tag==2
+  x_addr
+  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)==v(xarg2tag,memcdr(xarg2),memgc(xarg2),mem(xarg2))
+  not(xarg1tag==2)
+  not(hb==mem(xarg2))
+  not(b==mem(xarg2))
+  not(hb<mem(xarg2))
+  not(h<mem(xarg2))
+  not(b<mem(xarg2))
+
+
+
+
+cycle count:  12
+
+Failure
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  get_value05  get_value06  get_value07
+  dereference400  dereference401  dereference402  dereference403
+  unify00  unify03  fail300  fail300a
+conditions:
+  memtag(arg1+e)==2
+  not(memtag(mem(arg1+e))==xarg2tag)
+  not(memtag(mem(arg1+e))==2)
+  not(xarg2tag==2)
+  y_addr
+
+
+
+
+cycle count:  12
+
+Failure
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  get_value05  get_value06  get_value07
+  dereference400  dereference401  dereference402  dereference403
+  unify00  unify03  fail300  fail300a
+conditions:
+  memtag(arg1+e)==2
+  not(memtag(mem(arg1+e))==xarg2tag)
+  not(memtag(mem(arg1+e))==2)
+  not(xarg2tag==2)
+  y_addr
+
+
+
+
+cycle count:  13
+
+Failure
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  get_value05  get_value06  get_value07
+  dereference400  dereference401  dereference402  dereference403
+  unify00  unify03  unify04  fail300
+  fail300a
+conditions:
+  memtag(arg1+e)==2
+  memtag(mem(arg1+e))==3
+  not(mem(mem(arg1+e))==xarg2)
+  xarg2tag==3
+  y_addr
+
+
+
+
+cycle count:  11
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(mem(arg1+e)),memcdr(mem(arg1+e)),memgc(mem(arg1+e)),mem(mem(arg1+e)))
+MAR:  v(0,0,0,mem(mem(arg1+e)))
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  get_value05  get_value06  get_value07
+  dereference400  dereference401  dereference402  dereference403
+  unify00  unify03  unify04
+conditions:
+  memtag(arg1+e)==2
+  memtag(mem(arg1+e))==3
+  mem(mem(arg1+e))==xarg2
+  xarg2tag==3
+  y_addr
+
+
+
+
+cycle count:  15
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(mem(arg1+e)),memcdr(mem(arg1+e)),memgc(mem(arg1+e)),mem(mem(arg1+e)))
+MAR:  v(0,0,0,mem(mem(arg1+e)))
+memory writes:
+  mem(mem(mem(arg1+e))):  v(xarg2tag,memcdr(mem(arg1+e)),xarg2gc,xarg2)
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  get_value05  get_value06  get_value07
+  dereference400  dereference401  dereference402  dereference403
+  unify00  unify02  bind02  trail505
+  trail501  trail501a  ifetch
+conditions:
+  memtag(arg1+e)==2
+  memtag(mem(arg1+e))==2
+  not(xarg2tag==2)
+  y_addr
+  v(memtag(arg1+e),memcdr(arg1+e),memgc(arg1+e),mem(arg1+e))==v(memtag(arg1+e),memcdr(mem(arg1+e)),memgc(mem(arg1+e)),mem(mem(arg1+e)))
+  b==mem(mem(arg1+e))
+
+  memtag(arg1+e)==2
+  memtag(mem(arg1+e))==2
+  not(xarg2tag==2)
+  y_addr
+  v(memtag(arg1+e),memcdr(arg1+e),memgc(arg1+e),mem(arg1+e))==v(memtag(arg1+e),memcdr(mem(arg1+e)),memgc(mem(arg1+e)),mem(mem(arg1+e)))
+  b<mem(mem(arg1+e))
+
+
+
+
+cycle count:  17
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(mem(arg1+e)),memcdr(mem(arg1+e)),memgc(mem(arg1+e)),mem(mem(arg1+e)))
+MAR:  v(0,0,0,tr)
+TR:  v(0,0,0,tr-1)
+memory writes:
+  mem(mem(mem(arg1+e))):  v(xarg2tag,memcdr(mem(arg1+e)),xarg2gc,xarg2)
+  mem(tr):  v(memtag(mem(arg1+e)),memcdr(mem(arg1+e)),memgc(mem(arg1+e)),mem(mem(arg1+e)))
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  get_value05  get_value06  get_value07
+  dereference400  dereference401  dereference402  dereference403
+  unify00  unify02  bind02  trail505
+  trail501  trail501a  trail502  trail503
+  ifetch
+conditions:
+  memtag(arg1+e)==2
+  memtag(mem(arg1+e))==2
+  not(xarg2tag==2)
+  y_addr
+  v(memtag(arg1+e),memcdr(arg1+e),memgc(arg1+e),mem(arg1+e))==v(memtag(arg1+e),memcdr(mem(arg1+e)),memgc(mem(arg1+e)),mem(mem(arg1+e)))
+  not(b==mem(mem(arg1+e)))
+  h<mem(mem(arg1+e))
+  not(b<mem(mem(arg1+e)))
+
+
+
+
+cycle count:  17
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(mem(arg1+e)),memcdr(mem(arg1+e)),memgc(mem(arg1+e)),mem(mem(arg1+e)))
+MAR:  v(0,0,0,tr)
+memory writes:
+  mem(mem(mem(arg1+e))):  v(xarg2tag,memcdr(mem(arg1+e)),xarg2gc,xarg2)
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  get_value05  get_value06  get_value07
+  dereference400  dereference401  dereference402  dereference403
+  unify00  unify02  bind02  trail505
+  trail501  trail501a  trail502  trail504
+  ifetch
+conditions:
+  memtag(arg1+e)==2
+  memtag(mem(arg1+e))==2
+  not(xarg2tag==2)
+  y_addr
+  v(memtag(arg1+e),memcdr(arg1+e),memgc(arg1+e),mem(arg1+e))==v(memtag(arg1+e),memcdr(mem(arg1+e)),memgc(mem(arg1+e)),mem(mem(arg1+e)))
+  hb==mem(mem(arg1+e))
+  not(b==mem(mem(arg1+e)))
+  not(h<mem(mem(arg1+e)))
+  not(b<mem(mem(arg1+e)))
+
+  memtag(arg1+e)==2
+  memtag(mem(arg1+e))==2
+  not(xarg2tag==2)
+  y_addr
+  v(memtag(arg1+e),memcdr(arg1+e),memgc(arg1+e),mem(arg1+e))==v(memtag(arg1+e),memcdr(mem(arg1+e)),memgc(mem(arg1+e)),mem(mem(arg1+e)))
+  not(b==mem(mem(arg1+e)))
+  hb<mem(mem(arg1+e))
+  not(h<mem(mem(arg1+e)))
+  not(b<mem(mem(arg1+e)))
+
+
+
+
+cycle count:  18
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(mem(arg1+e)),memcdr(mem(arg1+e)),memgc(mem(arg1+e)),mem(mem(arg1+e)))
+MAR:  v(0,0,0,tr)
+TR:  v(0,0,0,tr-1)
+memory writes:
+  mem(mem(mem(arg1+e))):  v(xarg2tag,memcdr(mem(arg1+e)),xarg2gc,xarg2)
+  mem(tr):  v(memtag(mem(arg1+e)),memcdr(mem(arg1+e)),memgc(mem(arg1+e)),mem(mem(arg1+e)))
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  get_value05  get_value06  get_value07
+  dereference400  dereference401  dereference402  dereference403
+  unify00  unify02  bind02  trail505
+  trail501  trail501a  trail502  trail504
+  trail503  ifetch
+conditions:
+  memtag(arg1+e)==2
+  memtag(mem(arg1+e))==2
+  not(xarg2tag==2)
+  y_addr
+  v(memtag(arg1+e),memcdr(arg1+e),memgc(arg1+e),mem(arg1+e))==v(memtag(arg1+e),memcdr(mem(arg1+e)),memgc(mem(arg1+e)),mem(mem(arg1+e)))
+  not(hb==mem(mem(arg1+e)))
+  not(b==mem(mem(arg1+e)))
+  not(hb<mem(mem(arg1+e)))
+  not(h<mem(mem(arg1+e)))
+  not(b<mem(mem(arg1+e)))
+
+
+
+
+cycle count:  8
+
+Failure
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  get_value05  get_value06  get_value07
+  unify00  unify03  fail300  fail300a
+conditions:
+  not(memtag(arg1+e)==xarg2tag)
+  not(memtag(arg1+e)==2)
+  not(xarg2tag==2)
+  y_addr
+
+
+
+
+cycle count:  8
+
+Failure
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  get_value05  get_value06  get_value07
+  unify00  unify03  fail300  fail300a
+conditions:
+  not(memtag(arg1+e)==xarg2tag)
+  not(memtag(arg1+e)==2)
+  not(xarg2tag==2)
+  y_addr
+
+
+
+
+cycle count:  9
+
+Failure
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  get_value05  get_value06  get_value07
+  unify00  unify03  unify04  fail300
+  fail300a
+conditions:
+  memtag(arg1+e)==3
+  not(mem(arg1+e)==xarg2)
+  xarg2tag==3
+  y_addr
+
+
+
+
+cycle count:  7
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(arg1+e),memcdr(arg1+e),memgc(arg1+e),mem(arg1+e))
+MAR:  v(0,0,0,mem(arg1+e))
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  get_value05  get_value06  get_value07
+  unify00  unify03  unify04
+conditions:
+  memtag(arg1+e)==3
+  mem(arg1+e)==xarg2
+  xarg2tag==3
+  y_addr
+
+
+
+
+cycle count:  16
+
+Failure
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  get_value05  get_value06  get_value07
+  unify00  unify03  unify08  unify09
+  unify10  unify11  unify13  unify14
+  unify12  unify03  fail300  fail300a
+conditions:
+  memtag(arg1+e)==xarg2tag
+  not(memtag(arg1+e)==3)
+  not(memtag(arg1+e)==2)
+  not(memtag(mem(arg1+e))==memtag(xarg2))
+  not(memtag(mem(arg1+e))==2)
+  not(memtag(xarg2)==2)
+  not(xarg2tag==2)
+  y_addr
+
+
+
+
+cycle count:  16
+
+Failure
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  get_value05  get_value06  get_value07
+  unify00  unify03  unify08  unify09
+  unify10  unify11  unify13  unify14
+  unify12  unify03  fail300  fail300a
+conditions:
+  memtag(arg1+e)==xarg2tag
+  not(memtag(arg1+e)==3)
+  not(memtag(arg1+e)==2)
+  not(memtag(mem(arg1+e))==memtag(xarg2))
+  not(memtag(mem(arg1+e))==2)
+  not(memtag(xarg2)==2)
+  not(xarg2tag==2)
+  y_addr
+
+
+
+
+cycle count:  17
+
+Failure
+collision checks:
+  arg1+e==tr
+history:
+  get_value00  get_value05  get_value06  get_value07
+  unify00  unify03  unify08  unify09
+  unify10  unify11  unify13  unify14
+  unify12  unify03  unify04  fail300
+  fail300a
+conditions:
+  memtag(arg1+e)==xarg2tag
+  not(memtag(arg1+e)==3)
+  not(memtag(arg1+e)==2)
+  memtag(mem(arg1+e))==3
+  memtag(xarg2)==3
+  not(mem(mem(arg1+e))==mem(xarg2))
+  not(xarg2tag==2)
+  y_addr
+
+
+
+
+cycle count:  13
+
+Failure
+history:
+  get_value00  get_value01  dereference400  dereference401
+  dereference402  dereference403  dereference401  dereference402
+  dereference403  unify00  unify03  fail300
+  fail300a
+conditions:
+  not(v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1)))
+  not(memtag(mem(xarg1))==xarg2tag)
+  not(memtag(mem(xarg1))==2)
+  memtag(xarg1)==2
+  not(xarg2tag==2)
+  xarg1tag==2
+  x_addr
+
+
+
+
+cycle count:  13
+
+Failure
+history:
+  get_value00  get_value01  dereference400  dereference401
+  dereference402  dereference403  dereference401  dereference402
+  dereference403  unify00  unify03  fail300
+  fail300a
+conditions:
+  not(v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1)))
+  not(memtag(mem(xarg1))==xarg2tag)
+  not(memtag(mem(xarg1))==2)
+  memtag(xarg1)==2
+  not(xarg2tag==2)
+  xarg1tag==2
+  x_addr
+
+
+
+
+cycle count:  14
+
+Failure
+history:
+  get_value00  get_value01  dereference400  dereference401
+  dereference402  dereference403  dereference401  dereference402
+  dereference403  unify00  unify03  unify04
+  fail300  fail300a
+conditions:
+  not(v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1)))
+  memtag(mem(xarg1))==3
+  memtag(xarg1)==2
+  not(mem(mem(xarg1))==xarg2)
+  xarg2tag==3
+  xarg1tag==2
+  x_addr
+
+
+
+
+cycle count:  12
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(mem(xarg1)),memcdr(mem(xarg1)),memgc(mem(xarg1)),mem(mem(xarg1)))
+MAR:  v(0,0,0,mem(mem(xarg1)))
+X[arg1]:  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)
+history:
+  get_value00  get_value01  dereference400  dereference401
+  dereference402  dereference403  dereference401  dereference402
+  dereference403  unify00  unify03  unify04
+conditions:
+  not(v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1)))
+  memtag(mem(xarg1))==3
+  memtag(xarg1)==2
+  mem(mem(xarg1))==xarg2
+  xarg2tag==3
+  xarg1tag==2
+  x_addr
+
+
+
+
+cycle count:  16
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(mem(xarg1)),memcdr(mem(xarg1)),memgc(mem(xarg1)),mem(mem(xarg1)))
+MAR:  v(0,0,0,mem(mem(xarg1)))
+X[arg1]:  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)
+memory writes:
+  mem(mem(mem(xarg1))):  v(xarg2tag,memcdr(mem(xarg1)),xarg2gc,xarg2)
+history:
+  get_value00  get_value01  dereference400  dereference401
+  dereference402  dereference403  dereference401  dereference402
+  dereference403  unify00  unify02  bind02
+  trail505  trail501  trail501a  ifetch
+conditions:
+  not(v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1)))
+  memtag(mem(xarg1))==2
+  memtag(xarg1)==2
+  not(xarg2tag==2)
+  xarg1tag==2
+  x_addr
+  v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1))==v(memtag(xarg1),memcdr(mem(xarg1)),memgc(mem(xarg1)),mem(mem(xarg1)))
+  b==mem(mem(xarg1))
+
+  not(v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1)))
+  memtag(mem(xarg1))==2
+  memtag(xarg1)==2
+  not(xarg2tag==2)
+  xarg1tag==2
+  x_addr
+  v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1))==v(memtag(xarg1),memcdr(mem(xarg1)),memgc(mem(xarg1)),mem(mem(xarg1)))
+  b<mem(mem(xarg1))
+
+
+
+
+cycle count:  18
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(mem(xarg1)),memcdr(mem(xarg1)),memgc(mem(xarg1)),mem(mem(xarg1)))
+MAR:  v(0,0,0,tr)
+X[arg1]:  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)
+TR:  v(0,0,0,tr-1)
+memory writes:
+  mem(mem(mem(xarg1))):  v(xarg2tag,memcdr(mem(xarg1)),xarg2gc,xarg2)
+  mem(tr):  v(memtag(mem(xarg1)),memcdr(mem(xarg1)),memgc(mem(xarg1)),mem(mem(xarg1)))
+history:
+  get_value00  get_value01  dereference400  dereference401
+  dereference402  dereference403  dereference401  dereference402
+  dereference403  unify00  unify02  bind02
+  trail505  trail501  trail501a  trail502
+  trail503  ifetch
+conditions:
+  not(v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1)))
+  memtag(mem(xarg1))==2
+  memtag(xarg1)==2
+  not(xarg2tag==2)
+  xarg1tag==2
+  x_addr
+  v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1))==v(memtag(xarg1),memcdr(mem(xarg1)),memgc(mem(xarg1)),mem(mem(xarg1)))
+  not(b==mem(mem(xarg1)))
+  h<mem(mem(xarg1))
+  not(b<mem(mem(xarg1)))
+
+
+
+
+cycle count:  18
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(mem(xarg1)),memcdr(mem(xarg1)),memgc(mem(xarg1)),mem(mem(xarg1)))
+MAR:  v(0,0,0,tr)
+X[arg1]:  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)
+memory writes:
+  mem(mem(mem(xarg1))):  v(xarg2tag,memcdr(mem(xarg1)),xarg2gc,xarg2)
+history:
+  get_value00  get_value01  dereference400  dereference401
+  dereference402  dereference403  dereference401  dereference402
+  dereference403  unify00  unify02  bind02
+  trail505  trail501  trail501a  trail502
+  trail504  ifetch
+conditions:
+  not(v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1)))
+  memtag(mem(xarg1))==2
+  memtag(xarg1)==2
+  not(xarg2tag==2)
+  xarg1tag==2
+  x_addr
+  v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1))==v(memtag(xarg1),memcdr(mem(xarg1)),memgc(mem(xarg1)),mem(mem(xarg1)))
+  hb==mem(mem(xarg1))
+  not(b==mem(mem(xarg1)))
+  not(h<mem(mem(xarg1)))
+  not(b<mem(mem(xarg1)))
+
+  not(v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1)))
+  memtag(mem(xarg1))==2
+  memtag(xarg1)==2
+  not(xarg2tag==2)
+  xarg1tag==2
+  x_addr
+  v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1))==v(memtag(xarg1),memcdr(mem(xarg1)),memgc(mem(xarg1)),mem(mem(xarg1)))
+  not(b==mem(mem(xarg1)))
+  hb<mem(mem(xarg1))
+  not(h<mem(mem(xarg1)))
+  not(b<mem(mem(xarg1)))
+
+
+
+
+cycle count:  19
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(mem(xarg1)),memcdr(mem(xarg1)),memgc(mem(xarg1)),mem(mem(xarg1)))
+MAR:  v(0,0,0,tr)
+X[arg1]:  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)
+TR:  v(0,0,0,tr-1)
+memory writes:
+  mem(mem(mem(xarg1))):  v(xarg2tag,memcdr(mem(xarg1)),xarg2gc,xarg2)
+  mem(tr):  v(memtag(mem(xarg1)),memcdr(mem(xarg1)),memgc(mem(xarg1)),mem(mem(xarg1)))
+history:
+  get_value00  get_value01  dereference400  dereference401
+  dereference402  dereference403  dereference401  dereference402
+  dereference403  unify00  unify02  bind02
+  trail505  trail501  trail501a  trail502
+  trail504  trail503  ifetch
+conditions:
+  not(v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1)))
+  memtag(mem(xarg1))==2
+  memtag(xarg1)==2
+  not(xarg2tag==2)
+  xarg1tag==2
+  x_addr
+  v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1))==v(memtag(xarg1),memcdr(mem(xarg1)),memgc(mem(xarg1)),mem(mem(xarg1)))
+  not(hb==mem(mem(xarg1)))
+  not(b==mem(mem(xarg1)))
+  not(hb<mem(mem(xarg1)))
+  not(h<mem(mem(xarg1)))
+  not(b<mem(mem(xarg1)))
+
+
+
+
+cycle count:  10
+
+Failure
+history:
+  get_value00  get_value01  dereference400  dereference401
+  dereference402  dereference403  unify00  unify03
+  fail300  fail300a
+conditions:
+  not(memtag(xarg1)==xarg2tag)
+  not(memtag(xarg1)==2)
+  not(xarg2tag==2)
+  xarg1tag==2
+  x_addr
+
+
+
+
+cycle count:  10
+
+Failure
+history:
+  get_value00  get_value01  dereference400  dereference401
+  dereference402  dereference403  unify00  unify03
+  fail300  fail300a
+conditions:
+  not(memtag(xarg1)==xarg2tag)
+  not(memtag(xarg1)==2)
+  not(xarg2tag==2)
+  xarg1tag==2
+  x_addr
+
+
+
+
+cycle count:  11
+
+Failure
+history:
+  get_value00  get_value01  dereference400  dereference401
+  dereference402  dereference403  unify00  unify03
+  unify04  fail300  fail300a
+conditions:
+  memtag(xarg1)==3
+  not(mem(xarg1)==xarg2)
+  xarg2tag==3
+  xarg1tag==2
+  x_addr
+
+
+
+
+cycle count:  9
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1))
+MAR:  v(0,0,0,mem(xarg1))
+X[arg1]:  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)
+history:
+  get_value00  get_value01  dereference400  dereference401
+  dereference402  dereference403  unify00  unify03
+  unify04
+conditions:
+  memtag(xarg1)==3
+  mem(xarg1)==xarg2
+  xarg2tag==3
+  xarg1tag==2
+  x_addr
+
+
+
+
+cycle count:  18
+
+Failure
+history:
+  get_value00  get_value01  dereference400  dereference401
+  dereference402  dereference403  unify00  unify03
+  unify08  unify09  unify10  unify11
+  unify13  unify14  unify12  unify03
+  fail300  fail300a
+conditions:
+  not(memtag(mem(xarg1))==memtag(xarg2))
+  not(memtag(mem(xarg1))==2)
+  not(memtag(xarg2)==2)
+  memtag(xarg1)==xarg2tag
+  not(memtag(xarg1)==3)
+  not(memtag(xarg1)==2)
+  not(xarg2tag==2)
+  xarg1tag==2
+  x_addr
+
+
+
+
+cycle count:  18
+
+Failure
+history:
+  get_value00  get_value01  dereference400  dereference401
+  dereference402  dereference403  unify00  unify03
+  unify08  unify09  unify10  unify11
+  unify13  unify14  unify12  unify03
+  fail300  fail300a
+conditions:
+  not(memtag(mem(xarg1))==memtag(xarg2))
+  not(memtag(mem(xarg1))==2)
+  not(memtag(xarg2)==2)
+  memtag(xarg1)==xarg2tag
+  not(memtag(xarg1)==3)
+  not(memtag(xarg1)==2)
+  not(xarg2tag==2)
+  xarg1tag==2
+  x_addr
+
+
+
+
+cycle count:  19
+
+Failure
+history:
+  get_value00  get_value01  dereference400  dereference401
+  dereference402  dereference403  unify00  unify03
+  unify08  unify09  unify10  unify11
+  unify13  unify14  unify12  unify03
+  unify04  fail300  fail300a
+conditions:
+  memtag(mem(xarg1))==3
+  memtag(xarg2)==3
+  memtag(xarg1)==xarg2tag
+  not(memtag(xarg1)==3)
+  not(memtag(xarg1)==2)
+  not(mem(mem(xarg1))==mem(xarg2))
+  not(xarg2tag==2)
+  xarg1tag==2
+  x_addr
+
+
+
+
+cycle count:  13
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1))
+MAR:  v(0,0,0,mem(xarg1))
+X[arg1]:  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)
+memory writes:
+  mem(mem(xarg1)):  v(xarg2tag,memcdr(xarg1),xarg2gc,xarg2)
+history:
+  get_value00  get_value01  dereference400  dereference401
+  dereference402  dereference403  unify00  unify02
+  bind02  trail505  trail501  trail501a
+  ifetch
+conditions:
+  memtag(xarg1)==2
+  not(xarg2tag==2)
+  xarg1tag==2
+  x_addr
+  v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(xarg1tag,memcdr(xarg1),memgc(xarg1),mem(xarg1))
+  b==mem(xarg1)
+
+  memtag(xarg1)==2
+  not(xarg2tag==2)
+  xarg1tag==2
+  x_addr
+  v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(xarg1tag,memcdr(xarg1),memgc(xarg1),mem(xarg1))
+  b<mem(xarg1)
+
+
+
+
+cycle count:  15
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1))
+MAR:  v(0,0,0,tr)
+X[arg1]:  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)
+TR:  v(0,0,0,tr-1)
+memory writes:
+  mem(mem(xarg1)):  v(xarg2tag,memcdr(xarg1),xarg2gc,xarg2)
+  mem(tr):  v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1))
+history:
+  get_value00  get_value01  dereference400  dereference401
+  dereference402  dereference403  unify00  unify02
+  bind02  trail505  trail501  trail501a
+  trail502  trail503  ifetch
+conditions:
+  memtag(xarg1)==2
+  not(xarg2tag==2)
+  xarg1tag==2
+  x_addr
+  v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(xarg1tag,memcdr(xarg1),memgc(xarg1),mem(xarg1))
+  not(b==mem(xarg1))
+  h<mem(xarg1)
+  not(b<mem(xarg1))
+
+
+
+
+cycle count:  15
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1))
+MAR:  v(0,0,0,tr)
+X[arg1]:  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)
+memory writes:
+  mem(mem(xarg1)):  v(xarg2tag,memcdr(xarg1),xarg2gc,xarg2)
+history:
+  get_value00  get_value01  dereference400  dereference401
+  dereference402  dereference403  unify00  unify02
+  bind02  trail505  trail501  trail501a
+  trail502  trail504  ifetch
+conditions:
+  memtag(xarg1)==2
+  not(xarg2tag==2)
+  xarg1tag==2
+  x_addr
+  v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(xarg1tag,memcdr(xarg1),memgc(xarg1),mem(xarg1))
+  hb==mem(xarg1)
+  not(b==mem(xarg1))
+  not(h<mem(xarg1))
+  not(b<mem(xarg1))
+
+  memtag(xarg1)==2
+  not(xarg2tag==2)
+  xarg1tag==2
+  x_addr
+  v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(xarg1tag,memcdr(xarg1),memgc(xarg1),mem(xarg1))
+  not(b==mem(xarg1))
+  hb<mem(xarg1)
+  not(h<mem(xarg1))
+  not(b<mem(xarg1))
+
+
+
+
+cycle count:  16
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MDR:  v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1))
+MAR:  v(0,0,0,tr)
+X[arg1]:  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)
+TR:  v(0,0,0,tr-1)
+memory writes:
+  mem(mem(xarg1)):  v(xarg2tag,memcdr(xarg1),xarg2gc,xarg2)
+  mem(tr):  v(memtag(xarg1),memcdr(xarg1),memgc(xarg1),mem(xarg1))
+history:
+  get_value00  get_value01  dereference400  dereference401
+  dereference402  dereference403  unify00  unify02
+  bind02  trail505  trail501  trail501a
+  trail502  trail504  trail503  ifetch
+conditions:
+  memtag(xarg1)==2
+  not(xarg2tag==2)
+  xarg1tag==2
+  x_addr
+  v(xarg1tag,xarg1cdr,xarg1gc,xarg1)==v(xarg1tag,memcdr(xarg1),memgc(xarg1),mem(xarg1))
+  not(hb==mem(xarg1))
+  not(b==mem(xarg1))
+  not(hb<mem(xarg1))
+  not(h<mem(xarg1))
+  not(b<mem(xarg1))
+
+
+
+
+cycle count:  6
+
+Failure
+history:
+  get_value00  get_value01  unify00  unify03
+  fail300  fail300a
+conditions:
+  not(xarg2tag==2)
+  not(xarg1tag==xarg2tag)
+  not(xarg1tag==2)
+  x_addr
+
+
+
+
+cycle count:  6
+
+Failure
+history:
+  get_value00  get_value01  unify00  unify03
+  fail300  fail300a
+conditions:
+  not(xarg2tag==2)
+  not(xarg1tag==xarg2tag)
+  not(xarg1tag==2)
+  x_addr
+
+
+
+
+cycle count:  7
+
+Failure
+history:
+  get_value00  get_value01  unify00  unify03
+  unify04  fail300  fail300a
+conditions:
+  xarg2tag==3
+  xarg1tag==3
+  not(xarg1==xarg2)
+  x_addr
+
+
+
+
+cycle count:  5
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+MAR:  v(0,0,0,xarg1)
+X[arg1]:  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)
+history:
+  get_value00  get_value01  unify00  unify03
+  unify04
+conditions:
+  xarg2tag==3
+  xarg1tag==3
+  xarg1==xarg2
+  x_addr
+
+
+
+
+cycle count:  18
+
+Failure
+history:
+  get_value00  get_value01  unify00  unify03
+  unify08  unify09  dereference400  dereference401
+  dereference402  dereference403  unify10  unify11
+  unify13  unify14  unify12  unify03
+  fail300  fail300a
+conditions:
+  not(memtag(mem(xarg1))==memtag(xarg2))
+  not(memtag(mem(xarg1))==2)
+  not(memtag(xarg2)==2)
+  memtag(xarg1)==2
+  not(xarg2tag==2)
+  xarg1tag==xarg2tag
+  not(xarg1tag==3)
+  not(xarg1tag==2)
+  x_addr
+
+
+
+
+cycle count:  18
+
+Failure
+history:
+  get_value00  get_value01  unify00  unify03
+  unify08  unify09  dereference400  dereference401
+  dereference402  dereference403  unify10  unify11
+  unify13  unify14  unify12  unify03
+  fail300  fail300a
+conditions:
+  not(memtag(mem(xarg1))==memtag(xarg2))
+  not(memtag(mem(xarg1))==2)
+  not(memtag(xarg2)==2)
+  memtag(xarg1)==2
+  not(xarg2tag==2)
+  xarg1tag==xarg2tag
+  not(xarg1tag==3)
+  not(xarg1tag==2)
+  x_addr
+
+
+
+
+cycle count:  19
+
+Failure
+history:
+  get_value00  get_value01  unify00  unify03
+  unify08  unify09  dereference400  dereference401
+  dereference402  dereference403  unify10  unify11
+  unify13  unify14  unify12  unify03
+  unify04  fail300  fail300a
+conditions:
+  memtag(mem(xarg1))==3
+  memtag(xarg2)==3
+  memtag(xarg1)==2
+  not(mem(mem(xarg1))==mem(xarg2))
+  not(xarg2tag==2)
+  xarg1tag==xarg2tag
+  not(xarg1tag==3)
+  not(xarg1tag==2)
+  x_addr
+
+
+
+
+cycle count:  18
+
+Failure
+history:
+  get_value00  get_value01  unify00  unify03
+  unify08  unify09  unify10  unify11
+  unify13  dereference400  dereference401  dereference402
+  dereference403  unify14  unify12  unify03
+  fail300  fail300a
+conditions:
+  not(memtag(mem(xarg2))==2)
+  memtag(xarg2)==2
+  not(memtag(xarg1)==memtag(mem(xarg2)))
+  not(memtag(xarg1)==2)
+  not(xarg2tag==2)
+  xarg1tag==xarg2tag
+  not(xarg1tag==3)
+  not(xarg1tag==2)
+  x_addr
+
+
+
+
+cycle count:  18
+
+Failure
+history:
+  get_value00  get_value01  unify00  unify03
+  unify08  unify09  unify10  unify11
+  unify13  dereference400  dereference401  dereference402
+  dereference403  unify14  unify12  unify03
+  fail300  fail300a
+conditions:
+  not(memtag(mem(xarg2))==2)
+  memtag(xarg2)==2
+  not(memtag(xarg1)==memtag(mem(xarg2)))
+  not(memtag(xarg1)==2)
+  not(xarg2tag==2)
+  xarg1tag==xarg2tag
+  not(xarg1tag==3)
+  not(xarg1tag==2)
+  x_addr
+
+
+
+
+cycle count:  19
+
+Failure
+history:
+  get_value00  get_value01  unify00  unify03
+  unify08  unify09  unify10  unify11
+  unify13  dereference400  dereference401  dereference402
+  dereference403  unify14  unify12  unify03
+  unify04  fail300  fail300a
+conditions:
+  memtag(mem(xarg2))==3
+  memtag(xarg2)==2
+  memtag(xarg1)==3
+  not(mem(xarg1)==mem(mem(xarg2)))
+  not(xarg2tag==2)
+  xarg1tag==xarg2tag
+  not(xarg1tag==3)
+  not(xarg1tag==2)
+  x_addr
+
+
+
+
+cycle count:  14
+
+Failure
+history:
+  get_value00  get_value01  unify00  unify03
+  unify08  unify09  unify10  unify11
+  unify13  unify14  unify12  unify03
+  fail300  fail300a
+conditions:
+  not(memtag(xarg2)==2)
+  not(memtag(xarg1)==memtag(xarg2))
+  not(memtag(xarg1)==2)
+  not(xarg2tag==2)
+  xarg1tag==xarg2tag
+  not(xarg1tag==3)
+  not(xarg1tag==2)
+  x_addr
+
+
+
+
+cycle count:  14
+
+Failure
+history:
+  get_value00  get_value01  unify00  unify03
+  unify08  unify09  unify10  unify11
+  unify13  unify14  unify12  unify03
+  fail300  fail300a
+conditions:
+  not(memtag(xarg2)==2)
+  not(memtag(xarg1)==memtag(xarg2))
+  not(memtag(xarg1)==2)
+  not(xarg2tag==2)
+  xarg1tag==xarg2tag
+  not(xarg1tag==3)
+  not(xarg1tag==2)
+  x_addr
+
+
+
+
+cycle count:  15
+
+Failure
+history:
+  get_value00  get_value01  unify00  unify03
+  unify08  unify09  unify10  unify11
+  unify13  unify14  unify12  unify03
+  unify04  fail300  fail300a
+conditions:
+  memtag(xarg2)==3
+  memtag(xarg1)==3
+  not(mem(xarg1)==mem(xarg2))
+  not(xarg2tag==2)
+  xarg1tag==xarg2tag
+  not(xarg1tag==3)
+  not(xarg1tag==2)
+  x_addr
+
+
+*** get_value00a ***
+
+
+cycle count:  9
+
+Failure
+collision checks:
+  arg1+e==tr
+history:
+  get_value00a  get_value00  get_value05  get_value06
+  get_value07  unify00  unify03  fail300
+  fail300a
+conditions:
+  not(memtag(arg1+e)==xarg2tag)
+  not(memtag(arg1+e)==2)
+  not(xarg2tag==2)
+  y_addr
+
+
+
+
+cycle count:  9
+
+Failure
+collision checks:
+  arg1+e==tr
+history:
+  get_value00a  get_value00  get_value05  get_value06
+  get_value07  unify00  unify03  fail300
+  fail300a
+conditions:
+  not(memtag(arg1+e)==xarg2tag)
+  not(memtag(arg1+e)==2)
+  not(xarg2tag==2)
+  y_addr
+
+
+
+
+cycle count:  8
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+arg2:  v(0,0,0,newarg2)
+arg3:  v(0,0,0,newarg3)
+MDR:  v(memtag(arg1+e),memcdr(arg1+e),memgc(arg1+e),mem(arg1+e))
+MAR:  v(0,0,0,mem(arg1+e))
+collision checks:
+  arg1+e==tr
+history:
+  get_value00a  get_value00  get_value05  get_value06
+  get_value07  unify00  unify03  unify04
+conditions:
+  memtag(arg1+e)==3
+  mem(arg1+e)==xarg2
+  xarg2tag==3
+  y_addr
+
+
+
+
+cycle count:  7
+
+Failure
+history:
+  get_value00a  get_value00  get_value01  unify00
+  unify03  fail300  fail300a
+conditions:
+  not(xarg2tag==2)
+  not(xarg1tag==xarg2tag)
+  not(xarg1tag==2)
+  x_addr
+
+
+
+
+cycle count:  7
+
+Failure
+history:
+  get_value00a  get_value00  get_value01  unify00
+  unify03  fail300  fail300a
+conditions:
+  not(xarg2tag==2)
+  not(xarg1tag==xarg2tag)
+  not(xarg1tag==2)
+  x_addr
+
+
+
+
+cycle count:  8
+
+Failure
+history:
+  get_value00a  get_value00  get_value01  unify00
+  unify03  unify04  fail300  fail300a
+conditions:
+  xarg2tag==3
+  xarg1tag==3
+  not(xarg1==xarg2)
+  x_addr
+
+
+
+
+cycle count:  6
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+arg2:  v(0,0,0,newarg2)
+arg3:  v(0,0,0,newarg3)
+MAR:  v(0,0,0,xarg1)
+X[arg1]:  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)
+history:
+  get_value00a  get_value00  get_value01  unify00
+  unify03  unify04
+conditions:
+  xarg2tag==3
+  xarg1tag==3
+  xarg1==xarg2
+  x_addr
+
+
+
+
+cycle count:  9
+
+Failure
+collision checks:
+  arg1+e==tr
+history:
+  get_value00a  get_value00  get_value05  get_value06
+  get_value07  unify00  unify03  fail300
+  fail300a
+conditions:
+  not(memtag(arg1+e)==xarg2tag)
+  not(memtag(arg1+e)==2)
+  not(xarg2tag==2)
+  y_addr
+
+
+
+
+cycle count:  9
+
+Failure
+collision checks:
+  arg1+e==tr
+history:
+  get_value00a  get_value00  get_value05  get_value06
+  get_value07  unify00  unify03  fail300
+  fail300a
+conditions:
+  not(memtag(arg1+e)==xarg2tag)
+  not(memtag(arg1+e)==2)
+  not(xarg2tag==2)
+  y_addr
+
+
+
+
+cycle count:  8
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+arg2:  v(0,0,0,newarg2)
+arg3:  v(0,0,0,newarg3)
+MDR:  v(memtag(arg1+e),memcdr(arg1+e),memgc(arg1+e),mem(arg1+e))
+MAR:  v(0,0,0,mem(arg1+e))
+collision checks:
+  arg1+e==tr
+history:
+  get_value00a  get_value00  get_value05  get_value06
+  get_value07  unify00  unify03  unify04
+conditions:
+  memtag(arg1+e)==3
+  mem(arg1+e)==xarg2
+  xarg2tag==3
+  y_addr
+
+
+
+
+cycle count:  7
+
+Failure
+history:
+  get_value00a  get_value00  get_value01  unify00
+  unify03  fail300  fail300a
+conditions:
+  not(xarg2tag==2)
+  not(xarg1tag==xarg2tag)
+  not(xarg1tag==2)
+  x_addr
+
+
+
+
+cycle count:  7
+
+Failure
+history:
+  get_value00a  get_value00  get_value01  unify00
+  unify03  fail300  fail300a
+conditions:
+  not(xarg2tag==2)
+  not(xarg1tag==xarg2tag)
+  not(xarg1tag==2)
+  x_addr
+
+
+
+
+cycle count:  8
+
+Failure
+history:
+  get_value00a  get_value00  get_value01  unify00
+  unify03  unify04  fail300  fail300a
+conditions:
+  xarg2tag==3
+  xarg1tag==3
+  not(xarg1==xarg2)
+  x_addr
+
+
+
+
+cycle count:  6
+
+arg1:  v(newarg1_tag,newarg1_cdr,newarg1_gc,newarg1)
+arg2:  v(0,0,0,newarg2)
+arg3:  v(0,0,0,newarg3)
+MAR:  v(0,0,0,xarg1)
+X[arg1]:  v(xarg2tag,xarg2cdr,xarg2gc,xarg2)
+history:
+  get_value00a  get_value00  get_value01  unify00
+  unify03  unify04
+conditions:
+  xarg2tag==3
+  xarg1tag==3
+  xarg1==xarg2
+  x_addr
+
+

@@ -1,0 +1,7 @@
+
+1  axiom    [m,i]
+2  rule 2   [m,i,i]
+3  rule 2   [m,i,i,i,i]
+4  rule 2   [m,i,i,i,i,i,i,i,i]
+5  rule 3   [m,u,i,i,i,i,i]
+6  rule 3   [m,u,i,i,u]

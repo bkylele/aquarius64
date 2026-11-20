@@ -1,0 +1,29 @@
+Nov 18, 1992: Tom Getzinger
+Affected files: Prolog/statistics.cpp, */foreigns.cpp
+
+Added statistics/[0,2].
+-------------------------------------------------------------------------------
+Nov 20, 1992: Tom Getzinger
+Affected files: Prolog/foreign.cpp, Prolog/foreign_modes.pl, SPARC/foreign.cpp
+
+Added argument specifiers of '+integer' and '-integer'.  This needs to be
+done for all ports.
+-------------------------------------------------------------------------------
+Dec 22, 1992: Tom Getzinger
+Affected files: library/sources/BAM/comparison.cpp
+
+'# merge'/5 called '$ compare *1' without dereferencing its arguments.  This
+caused test_sm_114 to fail.  I moved the derefs so they would always occur.
+-------------------------------------------------------------------------------
+Feb 7, 1993: Ralph Haygood
+Affected files: library/sources/Prolog/input_output.cpp
+
+Modified '$ maybe_space'/2 to put a space after any prefix operator.  This
+fixed a problem in test_lg_002.
+-------------------------------------------------------------------------------
+Feb 7, 1993: Ralph Haygood
+Affected files: library/sources/Prolog/grammar.cpp
+
+Modified '$ expand_goal'/4 and '$ expand_terminals'/4 to better match what
+Quintus and SICStus do.
+

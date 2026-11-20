@@ -1,0 +1,15 @@
+#!/bin/sh
+if
+test -r $2
+then
+if
+cmp $1 $2 > /dev/null
+then
+echo -n
+else
+echo Make --- $2 needs to be updated
+fi
+else
+echo Make --- $2 needs to be updated
+fi
+rm $1

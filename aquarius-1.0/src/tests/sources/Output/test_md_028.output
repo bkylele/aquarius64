@@ -1,0 +1,20 @@
+Problem 1: Does -a imply +a?
+    No.
+Problem 2: Does +a imply -a& -a?
+    No.
+Problem 3: Does -a imply +to_be# -to_be?
+    Yes.
+Problem 4: Does -a& -a imply -a?
+    Yes.
+Problem 5: Does -a imply +b# -a?
+    Yes.
+Problem 6: Does -a& -b imply -b& -a?
+    Yes.
+Problem 7: Does -a imply -b# +b& -a?
+    Yes.
+Problem 8: Does -a# -b# +c imply -b# -a# +c?
+    Yes.
+Problem 9: Does -a# +b imply +b& -c# -a# +c?
+    Yes.
+Problem 10: Does (-a# +c)&(-b# +c) imply -a& -b# +c?
+    Yes.

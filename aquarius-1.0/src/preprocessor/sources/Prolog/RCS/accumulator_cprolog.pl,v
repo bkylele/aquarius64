@@ -1,0 +1,38 @@
+head     1.1;
+branch   ;
+access   rhaygood;
+symbols  ;
+locks    ; strict;
+comment  @% @;
+
+
+1.1
+date     93.02.12.13.26.56;  author tgetzing;  state Exp;
+branches ;
+next     ;
+
+
+desc
+@This is the EDCG preprocessor for C-Prolog
+@
+
+
+
+1.1
+log
+@Initial revision
+@
+text
+@%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% For C-Prolog:
+% To clean up between consults of files using the extended DCG preprocessor.
+
+:- abolish(pass_info, 1).
+:- abolish(pass_info, 2).
+:- abolish(acc_info, 5).
+:- abolish(acc_info, 7).
+:- abolish(pred_info, 3).
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+@

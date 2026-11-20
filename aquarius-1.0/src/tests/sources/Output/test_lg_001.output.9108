@@ -1,0 +1,693 @@
+/*
+	Test:		test_lg_001.output.9108
+	Function:	Forwarding between arith and cmp instructions.
+	Results:	In registers r10-r19, r30-r31.
+	Author:		Peter Van Roy
+	Creation Date:	January 29, 1990
+	Revision List:	For BAM Preliminary Rev. 0.5
+*/
+
+procedure(forward_arith_cmp/0).
+
+	addi(r0,0,r0).
+	addi(r0,0,r0).
+	addi(r0,0,r0).
+	ldi($(wordblock),r2).
+	ldi($(jmprblock),r3).
+	ldi($(intblock),r4).
+	ldi($(addrblock),r5).
+	ldi($(block),r6).
+	ldi($(pwordblock),r21).
+	ldi($(pjmprblock),r22).
+	ldi($(pintblock),r23).
+	ldi($(paddrblock),r24).
+	ldi($(pblock),r25).
+	ldi(1^14101,r30).
+	ldi(33934,r7).
+	ldi(-38790,r8).
+	ldi(-1766,r9).
+	ldi(0,r27).
+	ldi(0,r10).
+	ldi(0,r11).
+	ldi(0,r12).
+	ldi(0,r13).
+	ldi(0,r14).
+	ldi(0,r15).
+	ldi(0,r16).
+	ldi(0,r17).
+	ldi(0,r18).
+	ldi(0,r19).
+	ldi(0,r31).
+	addi(r5,0,r20).
+/*1*/	addi(r7,468,r0).
+	cmp(lts,r0,r9).
+	btan(2/f).
+	addi(r11,1,r11).
+label(2).
+	add(r0,r30,r0).
+/*2*/	add(r7,r8,r0).
+	cmp(lts,r0,r9).
+	btan(2/f).
+	addi(r12,1,r12).
+label(2).
+	add(r0,r30,r0).
+/*3*/	sub(r7,r8,r0).
+	cmp(lts,r0,r9).
+	btan(2/f).
+	addi(r13,1,r13).
+label(2).
+	add(r0,r30,r0).
+/*4*/	andi(r7,-221,r0).
+	cmp(lts,r0,r9).
+	btan(2/f).
+	addi(r14,1,r14).
+label(2).
+	add(r0,r30,r0).
+/*5*/	and(r7,r8,r0).
+	cmp(lts,r0,r9).
+	btan(2/f).
+	addi(r15,1,r15).
+label(2).
+	add(r0,r30,r0).
+/*6*/	ori(r7,-892,r0).
+	cmp(lts,r0,r9).
+	btan(2/f).
+	addi(r16,1,r16).
+label(2).
+	add(r0,r30,r0).
+/*7*/	or(r7,r8,r0).
+	cmp(lts,r0,r9).
+	btan(2/f).
+	addi(r17,1,r17).
+label(2).
+	add(r0,r30,r0).
+/*8*/	xori(r7,1678,r0).
+	cmp(lts,r0,r9).
+	btan(2/f).
+	addi(r18,1,r18).
+label(2).
+	add(r0,r30,r0).
+/*9*/	xor(r7,r8,r0).
+	cmp(lts,r0,r9).
+	btan(2/f).
+	addi(r19,1,r19).
+label(2).
+	add(r0,r30,r0).
+/*10*/	umin(r7,r8,r0).
+	cmp(lts,r0,r9).
+	btan(2/f).
+	addi(r10,1,r10).
+label(2).
+	add(r0,r30,r0).
+/*11*/	umax(r7,r8,r0).
+	cmp(lts,r0,r9).
+	btan(2/f).
+	addi(r11,1,r11).
+label(2).
+	add(r0,r30,r0).
+/*12*/	sra(r7,r8,r0).
+	cmp(lts,r0,r9).
+	btan(2/f).
+	addi(r12,1,r12).
+label(2).
+	add(r0,r30,r0).
+/*13*/	srl(r7,r8,r0).
+	cmp(lts,r0,r9).
+	btan(2/f).
+	addi(r13,1,r13).
+label(2).
+	add(r0,r30,r0).
+/*14*/	sll(r7,r8,r0).
+	cmp(lts,r0,r9).
+	btan(2/f).
+	addi(r14,1,r14).
+label(2).
+	add(r0,r30,r0).
+/*15*/	srai(r7,-13,r0).
+	cmp(lts,r0,r9).
+	btan(2/f).
+	addi(r15,1,r15).
+label(2).
+	add(r0,r30,r0).
+/*16*/	srli(r7,-10,r0).
+	cmp(lts,r0,r9).
+	btan(2/f).
+	addi(r16,1,r16).
+label(2).
+	add(r0,r30,r0).
+/*17*/	slli(r7,-3,r0).
+	cmp(lts,r0,r9).
+	btan(2/f).
+	addi(r17,1,r17).
+label(2).
+	add(r0,r30,r0).
+/*18*/	wr(r7,pq).
+	addi(r0,0,r0).
+	cmp(int,r7,r7).
+	mpys(r7,r9,r0).
+	cmp(lts,r0,r9).
+	btan(2/f).
+	addi(r18,1,r18).
+label(2).
+	add(r0,r30,r0).
+/*19*/	wr(r7,pq).
+	addi(r0,0,r0).
+	cmp(int,r7,r7).
+	divs(r8,r9,r0).
+	cmp(lts,r0,r9).
+	btan(2/f).
+	addi(r19,1,r19).
+label(2).
+	add(r0,r30,r0).
+/*20*/	addi(r7,-4533,r0).
+	cmp(lts,r9,r0).
+	btan(2/f).
+	addi(r10,1,r10).
+label(2).
+	add(r0,r30,r0).
+/*21*/	add(r7,r8,r0).
+	cmp(lts,r9,r0).
+	btan(2/f).
+	addi(r11,1,r11).
+label(2).
+	add(r0,r30,r0).
+/*22*/	sub(r7,r8,r0).
+	cmp(lts,r9,r0).
+	btan(2/f).
+	addi(r12,1,r12).
+label(2).
+	add(r0,r30,r0).
+/*23*/	andi(r7,-4811,r0).
+	cmp(lts,r9,r0).
+	btan(2/f).
+	addi(r13,1,r13).
+label(2).
+	add(r0,r30,r0).
+/*24*/	and(r7,r8,r0).
+	cmp(lts,r9,r0).
+	btan(2/f).
+	addi(r14,1,r14).
+label(2).
+	add(r0,r30,r0).
+/*25*/	ori(r7,-4045,r0).
+	cmp(lts,r9,r0).
+	btan(2/f).
+	addi(r15,1,r15).
+label(2).
+	add(r0,r30,r0).
+/*26*/	or(r7,r8,r0).
+	cmp(lts,r9,r0).
+	btan(2/f).
+	addi(r16,1,r16).
+label(2).
+	add(r0,r30,r0).
+/*27*/	xori(r7,-2168,r0).
+	cmp(lts,r9,r0).
+	btan(2/f).
+	addi(r17,1,r17).
+label(2).
+	add(r0,r30,r0).
+/*28*/	xor(r7,r8,r0).
+	cmp(lts,r9,r0).
+	btan(2/f).
+	addi(r18,1,r18).
+label(2).
+	add(r0,r30,r0).
+/*29*/	umin(r7,r8,r0).
+	cmp(lts,r9,r0).
+	btan(2/f).
+	addi(r19,1,r19).
+label(2).
+	add(r0,r30,r0).
+/*30*/	umax(r7,r8,r0).
+	cmp(lts,r9,r0).
+	btan(2/f).
+	addi(r10,1,r10).
+label(2).
+	add(r0,r30,r0).
+/*31*/	sra(r7,r8,r0).
+	cmp(lts,r9,r0).
+	btan(2/f).
+	addi(r11,1,r11).
+label(2).
+	add(r0,r30,r0).
+/*32*/	srl(r7,r8,r0).
+	cmp(lts,r9,r0).
+	btan(2/f).
+	addi(r12,1,r12).
+label(2).
+	add(r0,r30,r0).
+/*33*/	sll(r7,r8,r0).
+	cmp(lts,r9,r0).
+	btan(2/f).
+	addi(r13,1,r13).
+label(2).
+	add(r0,r30,r0).
+/*34*/	srai(r7,-17,r0).
+	cmp(lts,r9,r0).
+	btan(2/f).
+	addi(r14,1,r14).
+label(2).
+	add(r0,r30,r0).
+/*35*/	srli(r7,-16,r0).
+	cmp(lts,r9,r0).
+	btan(2/f).
+	addi(r15,1,r15).
+label(2).
+	add(r0,r30,r0).
+/*36*/	slli(r7,-9,r0).
+	cmp(lts,r9,r0).
+	btan(2/f).
+	addi(r16,1,r16).
+label(2).
+	add(r0,r30,r0).
+/*37*/	wr(r7,pq).
+	addi(r0,0,r0).
+	cmp(int,r7,r7).
+	mpys(r7,r9,r0).
+	cmp(lts,r9,r0).
+	btan(2/f).
+	addi(r17,1,r17).
+label(2).
+	add(r0,r30,r0).
+/*38*/	wr(r7,pq).
+	addi(r0,0,r0).
+	cmp(int,r7,r7).
+	divs(r8,r9,r0).
+	cmp(lts,r9,r0).
+	btan(2/f).
+	addi(r18,1,r18).
+label(2).
+	add(r0,r30,r0).
+/*39*/	addi(r7,-4187,r0).
+	cmpi(lts,r0,-4191).
+	btan(2/f).
+	addi(r19,1,r19).
+label(2).
+	add(r0,r30,r0).
+/*40*/	add(r7,r8,r0).
+	cmpi(lts,r0,-4191).
+	btan(2/f).
+	addi(r10,1,r10).
+label(2).
+	add(r0,r30,r0).
+/*41*/	sub(r7,r8,r0).
+	cmpi(lts,r0,-4191).
+	btan(2/f).
+	addi(r11,1,r11).
+label(2).
+	add(r0,r30,r0).
+/*42*/	andi(r7,-5807,r0).
+	cmpi(lts,r0,-4191).
+	btan(2/f).
+	addi(r12,1,r12).
+label(2).
+	add(r0,r30,r0).
+/*43*/	and(r7,r8,r0).
+	cmpi(lts,r0,-4191).
+	btan(2/f).
+	addi(r13,1,r13).
+label(2).
+	add(r0,r30,r0).
+/*44*/	ori(r7,1461,r0).
+	cmpi(lts,r0,-4191).
+	btan(2/f).
+	addi(r14,1,r14).
+label(2).
+	add(r0,r30,r0).
+/*45*/	or(r7,r8,r0).
+	cmpi(lts,r0,-4191).
+	btan(2/f).
+	addi(r15,1,r15).
+label(2).
+	add(r0,r30,r0).
+/*46*/	xori(r7,-3238,r0).
+	cmpi(lts,r0,-4191).
+	btan(2/f).
+	addi(r16,1,r16).
+label(2).
+	add(r0,r30,r0).
+/*47*/	xor(r7,r8,r0).
+	cmpi(lts,r0,-4191).
+	btan(2/f).
+	addi(r17,1,r17).
+label(2).
+	add(r0,r30,r0).
+/*48*/	umin(r7,r8,r0).
+	cmpi(lts,r0,-4191).
+	btan(2/f).
+	addi(r18,1,r18).
+label(2).
+	add(r0,r30,r0).
+/*49*/	umax(r7,r8,r0).
+	cmpi(lts,r0,-4191).
+	btan(2/f).
+	addi(r19,1,r19).
+label(2).
+	add(r0,r30,r0).
+/*50*/	sra(r7,r8,r0).
+	cmpi(lts,r0,-4191).
+	btan(2/f).
+	addi(r10,1,r10).
+label(2).
+	add(r0,r30,r0).
+/*51*/	srl(r7,r8,r0).
+	cmpi(lts,r0,-4191).
+	btan(2/f).
+	addi(r11,1,r11).
+label(2).
+	add(r0,r30,r0).
+/*52*/	sll(r7,r8,r0).
+	cmpi(lts,r0,-4191).
+	btan(2/f).
+	addi(r12,1,r12).
+label(2).
+	add(r0,r30,r0).
+/*53*/	srai(r7,-18,r0).
+	cmpi(lts,r0,-4191).
+	btan(2/f).
+	addi(r13,1,r13).
+label(2).
+	add(r0,r30,r0).
+/*54*/	srli(r7,-17,r0).
+	cmpi(lts,r0,-4191).
+	btan(2/f).
+	addi(r14,1,r14).
+label(2).
+	add(r0,r30,r0).
+/*55*/	slli(r7,0,r0).
+	cmpi(lts,r0,-4191).
+	btan(2/f).
+	addi(r15,1,r15).
+label(2).
+	add(r0,r30,r0).
+/*56*/	wr(r7,pq).
+	addi(r0,0,r0).
+	cmp(int,r7,r7).
+	mpys(r7,r9,r0).
+	cmpi(lts,r0,-4191).
+	btan(2/f).
+	addi(r16,1,r16).
+label(2).
+	add(r0,r30,r0).
+/*57*/	wr(r7,pq).
+	addi(r0,0,r0).
+	cmp(int,r7,r7).
+	divs(r8,r9,r0).
+	cmpi(lts,r0,-4191).
+	btan(2/f).
+	addi(r17,1,r17).
+label(2).
+	add(r0,r30,r0).
+/*64*/	or(r7,r8,r0).
+	xor(r30,r0,r30).
+	cmp(lts,r0,r9).
+	btan(2/f).
+	addi(r14,1,r14).
+label(2).
+	add(r0,r30,r0).
+/*65*/	xori(r7,-938,r0).
+	add(r11,r30,r30).
+	cmp(lts,r0,r9).
+	btan(2/f).
+	addi(r15,1,r15).
+label(2).
+	add(r0,r30,r0).
+/*66*/	xor(r7,r8,r0).
+	xor(r30,r0,r30).
+	cmp(lts,r0,r9).
+	btan(2/f).
+	addi(r16,1,r16).
+label(2).
+	add(r0,r30,r0).
+/*72*/	srai(r7,-25,r0).
+	xor(r9,r30,r30).
+	cmp(lts,r0,r9).
+	btan(2/f).
+	addi(r12,1,r12).
+label(2).
+	add(r0,r30,r0).
+/*73*/	srli(r7,22,r0).
+	addi(r31,-3674,r31).
+	cmp(lts,r0,r9).
+	btan(2/f).
+	addi(r13,1,r13).
+label(2).
+	add(r0,r30,r0).
+/*74*/	slli(r7,1,r0).
+	addi(r31,11234,r31).
+	cmp(lts,r0,r9).
+	btan(2/f).
+	addi(r14,1,r14).
+label(2).
+	add(r0,r30,r0).
+/*79*/	sub(r7,r8,r0).
+	sub(r30,r19,r30).
+	cmp(lts,r9,r0).
+	btan(2/f).
+	addi(r19,1,r19).
+label(2).
+	add(r0,r30,r0).
+/*82*/	ori(r7,-1711,r0).
+	sub(r30,r4,r30).
+	cmp(lts,r9,r0).
+	btan(2/f).
+	addi(r12,1,r12).
+label(2).
+	add(r0,r30,r0).
+/*83*/	or(r7,r8,r0).
+	sub(r7,r31,r31).
+	cmp(lts,r9,r0).
+	btan(2/f).
+	addi(r13,1,r13).
+label(2).
+	add(r0,r30,r0).
+/*84*/	xori(r7,-5887,r0).
+	add(r31,r21,r31).
+	cmp(lts,r9,r0).
+	btan(2/f).
+	addi(r14,1,r14).
+label(2).
+	add(r0,r30,r0).
+/*85*/	xor(r7,r8,r0).
+	xor(r3,r30,r30).
+	cmp(lts,r9,r0).
+	btan(2/f).
+	addi(r15,1,r15).
+label(2).
+	add(r0,r30,r0).
+/*86*/	umin(r7,r8,r0).
+	addi(r30,-42711,r30).
+	cmp(lts,r9,r0).
+	btan(2/f).
+	addi(r16,1,r16).
+label(2).
+	add(r0,r30,r0).
+/*90*/	sll(r7,r8,r0).
+	sub(r31,r2,r31).
+	cmp(lts,r9,r0).
+	btan(2/f).
+	addi(r10,1,r10).
+label(2).
+	add(r0,r30,r0).
+/*95*/	wr(r7,pq).
+	addi(r0,0,r0).
+	cmp(int,r7,r7).
+	divs(r8,r9,r0).
+	add(r31,r9,r31).
+	cmp(lts,r9,r0).
+	btan(2/f).
+	addi(r15,1,r15).
+label(2).
+	add(r0,r30,r0).
+/*99*/	andi(r7,-3902,r0).
+	add(r0,r30,r30).
+	cmpi(lts,r0,-635).
+	btan(2/f).
+	addi(r19,1,r19).
+label(2).
+	add(r0,r30,r0).
+/*103*/	xori(r7,148,r0).
+	sub(r30,r18,r30).
+	cmpi(lts,r0,-635).
+	btan(2/f).
+	addi(r13,1,r13).
+label(2).
+	add(r0,r30,r0).
+/*104*/	xor(r7,r8,r0).
+	xor(r12,r31,r31).
+	cmpi(lts,r0,-635).
+	btan(2/f).
+	addi(r14,1,r14).
+label(2).
+	add(r0,r30,r0).
+/*105*/	umin(r7,r8,r0).
+	add(r4,r31,r31).
+	cmpi(lts,r0,-635).
+	btan(2/f).
+	addi(r15,1,r15).
+label(2).
+	add(r0,r30,r0).
+/*106*/	umax(r7,r8,r0).
+	addi(r31,5706,r31).
+	cmpi(lts,r0,-635).
+	btan(2/f).
+	addi(r16,1,r16).
+label(2).
+	add(r0,r30,r0).
+/*107*/	sra(r7,r8,r0).
+	add(r8,r30,r30).
+	cmpi(lts,r0,-635).
+	btan(2/f).
+	addi(r17,1,r17).
+label(2).
+	add(r0,r30,r0).
+/*108*/	srl(r7,r8,r0).
+	add(r30,r12,r30).
+	cmpi(lts,r0,-635).
+	btan(2/f).
+	addi(r18,1,r18).
+label(2).
+	add(r0,r30,r0).
+/*110*/	srai(r7,7,r0).
+	sub(r8,r31,r31).
+	cmpi(lts,r0,-635).
+	btan(2/f).
+	addi(r10,1,r10).
+label(2).
+	add(r0,r30,r0).
+/*112*/	slli(r7,8,r0).
+	sub(r30,r27,r30).
+	cmpi(lts,r0,-635).
+	btan(2/f).
+	addi(r12,1,r12).
+label(2).
+	add(r0,r30,r0).
+	cmp(eq,r29,r29).
+	trap(31).
+	addi(r0,0,r0).
+	segment(4).
+	align(2).
+label(pwordblock).
+	word($(wordblock)+6).
+	word($(wordblock)+0).
+	word($(wordblock)-2).
+	word($(wordblock)-2).
+	word($(wordblock)-4).
+	word($(wordblock)+2).
+	word($(wordblock)+2).
+	word($(wordblock)+4).
+	word($(wordblock)+2).
+	word($(wordblock)+4).
+	align(2).
+label(pjmprblock).
+	word($(jmprblock)+8).
+	word($(jmprblock)-6).
+	word($(jmprblock)+0).
+	word($(jmprblock)+2).
+	word($(jmprblock)+2).
+	word($(jmprblock)+8).
+	word($(jmprblock)-4).
+	word($(jmprblock)+0).
+	word($(jmprblock)+0).
+	word($(jmprblock)-6).
+	align(2).
+label(pintblock).
+	word($(intblock)+6).
+	word($(intblock)+0).
+	word($(intblock)-2).
+	word($(intblock)-2).
+	word($(intblock)+0).
+	word($(intblock)-6).
+	word($(intblock)+8).
+	word($(intblock)+0).
+	word($(intblock)+0).
+	word($(intblock)+0).
+	align(2).
+label(paddrblock).
+	word($(addrblock)+0).
+	word($(addrblock)-2).
+	word($(addrblock)-4).
+	word($(addrblock)+6).
+	word($(addrblock)-2).
+	word($(addrblock)+0).
+	word($(addrblock)-2).
+	word($(addrblock)-2).
+	word($(addrblock)+0).
+	word($(addrblock)-6).
+	align(2).
+label(pblock).
+	word($(block)+6).
+	word($(block)+0).
+	word($(block)-6).
+	word($(block)+2).
+	word($(block)+2).
+	word($(block)+0).
+	word($(block)+8).
+	word($(block)-4).
+	word($(block)-4).
+	word($(block)+0).
+	align(2).
+label(wordblock).
+	word(-13^0).
+	word(14^0).
+	word(-12^0).
+	word(10^0).
+	word(14^1).
+	word(0^0).
+	word(3^0).
+	word(-3^0).
+	word(0^0).
+	word(-1^0).
+	align(2).
+label(jmprblock).
+	jmpr(r26+1).
+	ldi(1,r28).
+	jmpr(r26+1).
+	ldi(2,r28).
+	jmpr(r26+1).
+	ldi(3,r28).
+	jmpr(r26+1).
+	ldi(4,r28).
+	jmpr(r26+1).
+	ldi(5,r28).
+	jmpr(r26+1).
+	ldi(6,r28).
+	align(2).
+label(intblock).
+	word(0^0).
+	word(0^0).
+	word(0^1).
+	word(15^0).
+	word(0^1).
+	word(0^0).
+	word(0^0).
+	word(0^0).
+	word(0^0).
+	word(0^0).
+	align(2).
+label(addrblock).
+	word($(addrblock)+1).
+	word($(addrblock)+2).
+	word($(addrblock)+3).
+	word($(addrblock)+4).
+	word($(addrblock)+5).
+	word($(addrblock)+6).
+	word($(addrblock)+7).
+	word($(addrblock)+8).
+	word($(addrblock)+9).
+	word($(addrblock)+10).
+	word($(addrblock)+10).
+	align(2).
+label(block).
+	word(0).
+	word(0).
+	word(0).
+	word(0).
+	word(0).
+	word(0).
+	word(0).
+	word(0).
+	word(0).
+	word(0).
+	segment(60).

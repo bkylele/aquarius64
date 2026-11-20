@@ -1,0 +1,20 @@
+#! /bin/csh
+
+# This is a script that demonstrates building a Quintus-based version of
+# Aquarius for some machine (with engine and target being the same).
+#
+# Currently, it is set up for a Sun-4, containing Quintus version 2.X.
+#
+# This must be executed, first, on the engine, to build Aquarius.
+
+setenv AQ_ENGINE_PROC    SPARC
+setenv AQ_ENGINE_OS      SUNOS
+setenv AQ_ENGINE_PROLOG  QUINTUS2
+setenv AQ_ENGINE_VERSION preliminary
+
+setenv AQ_TARGET_PROC    $AQ_ENGINE_PROC
+setenv AQ_TARGET_OS      $AQ_ENGINE_OS
+setenv AQ_TARGET_PROLOG  $AQ_ENGINE_PROLOG
+setenv AQ_TARGET_VERSION preliminary
+
+aqmaint e

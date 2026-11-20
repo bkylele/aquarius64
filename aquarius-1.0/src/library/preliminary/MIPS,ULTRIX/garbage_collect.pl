@@ -1,0 +1,129 @@
+garbage_collect :-
+	'@ garbage_collect'.
+:- entry(statistics(A,B),deref(A),true,
+	 (ground(A),(atom(A);structure(A)),list(B)),n).
+statistics( runtime, [Total,Increment] ) :-
+        '$ call_foreign'( '! statistics'( 0, 0,
+		Total, Increment, _ ) ).
+statistics( memory, [Size,0] ) :-
+        '$ call_foreign'( '! statistics'( 1, 0,
+		Size, _, _ ) ).
+statistics( core, [Size,0] ) :-
+        '$ call_foreign'( '! statistics'( 1, 0,
+		Size, _, _ ) ).
+statistics( overflows, [Time] ) :-
+	'$ call_foreign'( '! statistics'( 4, 0,
+		Time, _, _ ) ).
+statistics( memory(Section), [Active,Free] ) :-
+	'$ section_number'( Section, Number ),
+        '$ call_foreign'( '! statistics'( 2, Number,
+		Active, Free, _ ) ).
+statistics( garbage_collections(Section), [Count,Freed,Time] ) :-
+	'$ section_number'( Section, Number ),
+        '$ call_foreign'( '! statistics'( 3, Number,
+		Count, Freed, Time ) ).
+statistics( shifts(Section), [Count,Time] ) :-
+	'$ section_number'( Section, Number ),
+        '$ call_foreign'( '! statistics'( 5, Number,
+		Count, Time, _ ) ).
+statistics( Specifier, Statistics ) :-
+	\+ '$ is_legal_statistics_specifier'(Specifier), !,
+	'$ handle_error'(410, [Specifier], statistics(Specifier, Statistics)).
+statistics( Specifier, Statistics ) :-
+	\+ is_list(Statistics),
+	'$ handle_error'(175, [Statistics], statistics(Specifier, Statistics)).
+'$ is_legal_statistics_specifier'( runtime ).
+'$ is_legal_statistics_specifier'( memory ).
+'$ is_legal_statistics_specifier'( core ).
+'$ is_legal_statistics_specifier'( overflows ).
+'$ is_legal_statistics_specifier'( memory(Section) ) :-
+	'$ section_number'( Section, _ ).
+'$ is_legal_statistics_specifier'( garbage_collections(Section) ) :-
+	'$ section_number'( Section, _ ).
+'$ is_legal_statistics_specifier'( shifts(Section) ) :-
+	'$ section_number'( Section, _ ).
+'$ section_number'( firm_heap,   0   ).
+'$ section_number'( system_heap, 1 ).
+'$ section_number'( atom_table,  2  ).
+'$ section_number'( heap,        3        ).
+'$ section_number'( trail,       4       ).
+'$ section_number'( stack,       5       ).
+'$ section_number'( sda_queue,   6   ).
+:- entry(statistics,true,true,true,n).
+statistics :-
+	statistics(              runtime,             [Rtime|_]  ),
+	statistics(              memory,              [Mtotal|_] ),
+	statistics(              overflows,           [Otime|_]  ),
+	statistics(              memory(firm_heap),   FHmem      ),
+	statistics( garbage_collections(firm_heap),   FHgc       ),
+	statistics(              shifts(firm_heap),   FHov       ),
+	statistics(              memory(system_heap), SHmem      ),
+	statistics(              shifts(system_heap), SHov       ),
+	statistics(              memory(atom_table),  ATmem      ),
+	statistics(              shifts(atom_table),  ATov       ),
+	statistics(              memory(heap),        Hmem       ),
+	statistics( garbage_collections(heap),        Hgc        ),
+	statistics(              shifts(heap),        Hov        ),
+	statistics(              memory(trail),       Tmem       ),
+	statistics( garbage_collections(trail),       Tgc        ),
+	statistics(              shifts(trail),       Tov        ),
+	statistics(              memory(stack),       Smem       ),
+	statistics(              shifts(stack),       Sov        ),
+	statistics(              memory(sda_queue),   SQmem      ),
+	statistics(              shifts(sda_queue),   SQov       ),
+	'$ current_output *1'(Output),
+	'$ set_output 1'(user_output),
+	nl,
+	write( 'memory section     total bytes    active      free   shifts   time spent' ), nl,
+	write( '-----------------  ----------- --------- ---------   ------   ----------' ), nl,
+	write( '   system space' ), nl,
+	'$ statistics_memory'( 'firm heap  ', FHmem, FHov ),
+	'$ statistics_memory'( 'system heap', SHmem, SHov ),
+	'$ statistics_memory'( 'atom table ', ATmem, ATov ),
+	write( '   global space' ), nl,
+	'$ statistics_memory'( 'heap       ',  Hmem,  Hov ),
+	'$ statistics_memory'( 'trail      ',  Tmem,  Tov ),
+	'$ statistics_memory'( 'SDA queue  ', SQmem, SQov ),
+	write( '   local space' ), nl,
+	'$ statistics_memory'( 'stack      ',  Smem,  Sov ),
+	write( 'memory (total)       ' ),
+	'$ statistics_integer'( Mtotal ), nl,
+	nl,
+	write( 'memory section   garbage collections   bytes freed   time spent' ), nl,
+	write( '--------------   -------------------   -----------   ----------' ), nl,
+	'$ statistics_gc'( 'firm heap', FHgc ),
+	'$ statistics_gc'( 'heap     ',  Hgc ),
+	'$ statistics_gc'( 'trail    ',  Tgc ),
+	format( '~n~3d seconds runtime, ~3d seconds handling overflows~n',
+	        [Rtime,Otime] ),
+	'$ set_output 1'(Output),
+	fail.
+statistics.
+'$ statistics_memory'( Section, [Active,Free], [Count,Time] ) :-
+	Size is Active + Free,
+	format( '      ~a    ', Section ),
+	'$ statistics_integer'( Size   ), write( ' ' ),
+	'$ statistics_integer'( Active ), write( ' ' ),
+	'$ statistics_integer'( Free   ), write( '' ),
+	'$ statistics_integer'( Count  ), write( '   ' ),
+	'$ statistics_time'( Time ), nl.
+'$ statistics_gc'( Section, [Count,Bytes,Time] ) :-
+	format( '   ~a               ', Section ),
+	'$ statistics_integer'( Count ), write( '     ' ),
+	'$ statistics_integer'( Bytes ), write( '   ' ),
+	'$ statistics_time'( Time ), nl.
+'$ statistics_integer'( Int ) :- Int < 10, !, format( '        ~d', Int ).
+'$ statistics_integer'( Int ) :- Int < 100, !, format( '       ~d', Int ).
+'$ statistics_integer'( Int ) :- Int < 1000, !, format( '      ~d', Int ).
+'$ statistics_integer'( Int ) :- Int < 10000, !, format( '     ~d', Int ).
+'$ statistics_integer'( Int ) :- Int < 100000, !, format( '    ~d', Int ).
+'$ statistics_integer'( Int ) :- Int < 1000000, !, format( '   ~d', Int ).
+'$ statistics_integer'( Int ) :- Int < 10000000, !, format( '  ~d', Int ).
+'$ statistics_integer'( Int ) :- Int < 100000000, !, format( ' ~d', Int ).
+'$ statistics_integer'( Int ) :-                      format( '~d', Int ).
+'$ statistics_time'( Time ) :-  Time < 10000, !, format( '     ~3d', Time ).
+'$ statistics_time'( Time ) :-  Time < 100000, !, format( '    ~3d', Time ).
+'$ statistics_time'( Time ) :-  Time < 1000000, !, format( '   ~3d', Time ).
+'$ statistics_time'( Time ) :-  Time < 10000000, !, format( '  ~3d', Time ).
+'$ statistics_time'( Time ) :-  Time < 100000000, !, format( ' ~3d', Time ).
+'$ statistics_time'( Time ) :-                        format( '~3d', Time ).

@@ -1,0 +1,44 @@
+.so initialize.troff
+.eh ''''
+.oh ''''
+.ef ''''
+.of ''''
+.nf
+.sz 24
+.ce
+Aquarius Prolog User Manual
+.sp .5i
+.sz 18
+.ce
+Ralph Clarke Haygood
+.sp .5i
+.sz 12
+.ce 4
+Swedish Institute of Computer Science
+Box 1263
+164 28 Kista
+Sweden
+.sp .5i
+.ce
+March 19, 1993
+.sp .6i
+.ce
+\f(NBAbstract\f(NR
+.fi
+.nr qp 10
+.(q
+This document is intended for users of Aquarius Prolog, a
+high-performance, multiple-platform Prolog implementation developed
+since 1989 by the Aquarius Project at the University of
+California, Berkeley and the Trojan Project at the
+University of Southern California.  Aquarius Prolog includes
+a state-of-the-art Prolog-to-native-code compilation scheme
+and a run-time system with an extensive set of built-in
+predicates and automatic memory management.  This user
+manual characterizes these facilities for Prolog
+programmers.
+.)q
+.bp
+.sv 18.5
+.lP
+Copyright \(co 1993 Ralph Clarke Haygood.

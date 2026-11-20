@@ -1,0 +1,4329 @@
+head     1.14;
+branch   ;
+access   tgetzing csu crago obenland parer bao rhaygood;
+symbols  ;
+locks    ; strict;
+comment  @@;
+
+
+1.14
+date     93.03.12.09.08.48;  author tgetzing;  state Exp;
+branches ;
+next     1.13;
+
+1.13
+date     93.03.07.16.27.57;  author tgetzing;  state Exp;
+branches ;
+next     1.12;
+
+1.12
+date     93.03.07.06.25.56;  author tgetzing;  state Exp;
+branches ;
+next     1.11;
+
+1.11
+date     93.03.05.15.23.19;  author tgetzing;  state Exp;
+branches ;
+next     1.10;
+
+1.10
+date     93.03.05.09.09.58;  author tgetzing;  state Exp;
+branches ;
+next     1.9;
+
+1.9
+date     93.03.04.14.56.55;  author tgetzing;  state Exp;
+branches ;
+next     1.8;
+
+1.8
+date     93.03.04.08.11.53;  author tgetzing;  state Exp;
+branches ;
+next     1.7;
+
+1.7
+date     93.02.18.17.33.05;  author tgetzing;  state Exp;
+branches ;
+next     1.6;
+
+1.6
+date     93.02.15.10.18.15;  author tgetzing;  state Exp;
+branches ;
+next     1.5;
+
+1.5
+date     93.02.14.21.17.53;  author tgetzing;  state Exp;
+branches ;
+next     1.4;
+
+1.4
+date     93.02.14.07.36.18;  author tgetzing;  state Exp;
+branches ;
+next     1.3;
+
+1.3
+date     93.02.13.15.15.43;  author tgetzing;  state Exp;
+branches ;
+next     1.2;
+
+1.2
+date     93.02.13.13.36.19;  author tgetzing;  state Exp;
+branches ;
+next     1.1;
+
+1.1
+date     93.02.12.08.59.47;  author tgetzing;  state Exp;
+branches ;
+next     ;
+
+
+desc
+@This file defines the translation of conditional instructions frmom BAM code
+into target assembly code.
+@
+
+
+1.14
+log
+@*** empty log message ***
+@
+text
+@/*
+ * back_end/sources/Prolog/conditional.cpp is part of Aquarius Prolog.
+ *
+ * Copyright (C) 1992-3 Ralph Clarke Haygood, Thomas W. Getzinger.
+ */
+
+#include "config.h"
+#include "cpu.h"
+#include "memory.h"
+#include "registers.h"
+#include "terms.h"
+
+acc_info(state, X, Out, In, Out=[X|In]).
+acc_info(  dcg, X, Out, In, Out=[X|In]).
+
+pred_info( get_denumerable_tag, 2, [dcg]).
+#if FLOAT
+pred_info( get_float_tag,       2, [dcg]).
+#endif
+pred_info( get_pointer_tag,     2, [dcg]).
+
+pred_info( ord_register,        3, [dcg]).
+pred_info( simple_call,         1, [state,dcg]).
+
+#if MC68020
+pred_info( b_aea_to_i1_prefer_address_register, 2, [state,dcg]).
+#endif
+pred_info( b_aea_to_i1_register,      2, [state,dcg]).
+pred_info( b_ea_to_i1_operand,        2, [state,dcg]).
+pred_info( b_ea_to_i1_register,       2, [state,dcg]).
+pred_info( b_immediate_to_i1_operand, 2, [state,dcg]).
+pred_info( b_register_to_i1_register, 2, [state,dcg]).
+pred_info( i1_operand_to_b_register,  2, [state,dcg]).
+
+#if BAM_MODS
+pred_info( hash,              2, [state,dcg]).
+pred_info( switch,            4, [state,dcg]).
+#else
+pred_info( hash,              3, [state,dcg]).
+pred_info( switch,            5, [state,dcg]).
+pred_info( test,              4, [state,dcg]).
+#endif
+pred_info( jump,              5, [state,dcg]).
+pred_info( choice,            3, [state,dcg]).
+pred_info( cut,               1, [state,dcg]).
+pred_info( fail,              0, [state,dcg]).
+
+pred_info( probe_hash_table,  2, [dcg]).
+
+#if MC68020 | PARISC
+pred_info( save_arguments,    1, [dcg]).
+#endif
+#if SPARC | MIPS
+pred_info( save_arguments,    2, [dcg]).
+pred_info( save_arguments,    3, [dcg]).
+#endif
+pred_info( restore_arguments, 1, [dcg]).
+pred_info( restore_arguments, 3, [dcg]).
+#if BAM_MODS
+pred_info( switch_on_tags,    3, [dcg]).
+#endif
+
+
+% pass 1: BAM (.b) to intermediate 1
+% conditional control flow instructions
+
+
+% Note: we shouldn't handle floats if FLOAT is not defined
+
+#if MC68020
+# if BAM_MODS
+hash(Source, Pairs) -->>
+	hash_table_size(Pairs, Log2Size),
+	Mask is ( 1 << (Log2Size - 2) ) - 1,
+	Specifier is 1+LOG_2_BYTES_PER_WORD,
+	b_aea_to_i1_prefer_address_register(Source, SourceRegister),
+	[allocate_data_temporary(dt(0)),
+	 allocate_data_temporary(dt(1))],
+	get_pointer_tag(SourceRegister, dt(1)),
+	[cmpb(NOT_POINTER_TAG, dt(1)),
+	 jeq(Label0),
+	 cmpb(tstr, dt(1)),
+	 jne(EndLabel),
+	 movl([SourceRegister-tstr], dt(0))],
+	ord_register(atom, dt(0), dt(1)),
+	[jmp(ProbeLabel),
+	 label(Label0),
+	 movl(SourceRegister, dt(0))],
+	get_denumerable_tag(dt(0), dt(1)),
+	[cmpb(tint, dt(1)),
+	 jne(Label1)],
+	ord_register(integer, dt(0), dt(1)),
+	[jmp(ProbeLabel),
+	 label(Label1),
+	 cmpb(tatm, dt(1)),
+	 jne(Label2)],
+	ord_register(atom, dt(0), dt(1)),
+	[jmp(ProbeLabel),
+	 label(Label2),
+	 movl(dt(0), dt(1)),
+	 asrl(BITS_PER_FLOAT_TAG, dt(1)),
+	 label(ProbeLabel),
+	 andl(Mask, dt(1)),
+	 lsll(Specifier, dt(1))],
+	simple_call(probe_hash_table),
+	[free_data_temporary(dt(1)),
+	 free_data_temporary(dt(0)),
+	 maybe_free_temporary(SourceRegister),
+	 word(EndLabel)],
+	Size is 1 << Log2Size,
+	[hash_table(word(Size), Pairs),
+	 label(EndLabel)].
+# else
+hash(denumerable, Source, Pairs) -->>
+	hash_table_size(Pairs, Log2Size),
+	Mask is ( 1 << (Log2Size - 2) ) - 1,
+	Specifier is 1+LOG_2_BYTES_PER_WORD,
+	b_ea_to_i1_register(Source, SourceRegister),
+	get_denumerable_tag(SourceRegister, Temporary2),
+	[allocate_data_temporary(Temporary2),
+	 cmpb(tatm, Temporary2),
+	 jeq(Label1)],
+	ord_register(integer, SourceRegister, Temporary2),
+	[jmp(Label2),
+	 label(Label1)],
+	ord_register(atom, SourceRegister, Temporary2),
+	[label(Label2),
+	 andl(Mask, Temporary2),
+	 lsll(Specifier, Temporary2)],
+	probe_hash_table(SourceRegister, Temporary2),
+	[free_data_temporary(Temporary2),
+	 maybe_free_data_temporary(SourceRegister),
+	 word(EndLabel)],
+	Size is 1 << Log2Size,
+	[hash_table(word(Size), Pairs),
+   	 label(EndLabel)].
+#  if FLOAT
+hash(float, Source, Pairs) -->>
+	hash_table_size(Pairs, Log2Size),
+	Mask is ( 1 << (Log2Size - 2) ) - 1,
+	Specifier is 1+LOG_2_BYTES_PER_WORD,
+	b_ea_to_i1_register(Source, SourceRegister),
+	[movl(SourceRegister, Temporary2),
+	 allocate_data_temporary(Temporary2),
+	 asrl(BITS_PER_FLOAT_TAG, Temporary2),
+	 andl(Mask, Temporary2),
+	 lsll(Specifier, Temporary2)],
+	probe_hash_table(SourceRegister, Temporary2),
+	[free_data_temporary(Temporary2),
+	 maybe_free_temporary(SourceRegister),
+	 word(EndLabel)],
+	Size is 1 << Log2Size,
+	[hash_table(word(Size), Pairs),
+	 label(EndLabel)].
+#  endif
+hash(structure, Source, Pairs) -->>
+	hash_table_size(Pairs, Log2Size),
+	Mask is ( 1 << (Log2Size - 2) ) - 1,
+	Specifier is 1+LOG_2_BYTES_PER_WORD,
+	b_aea_to_i1_prefer_address_register(Source, SourceRegister),
+	[movl([SourceRegister-tstr], Temporary1),
+	 maybe_free_temporary(SourceRegister),
+	 allocate_data_temporary(Temporary1)],
+	ord_register(atom, Temporary1, Temporary3),
+	[allocate_data_temporary(Temporary3),
+	 andl(Mask, Temporary3),
+	 lsll(Specifier, Temporary3)],
+	probe_hash_table(Temporary1, Temporary3),
+	[free_data_temporary(Temporary3),
+	 free_data_temporary(Temporary1),
+	 word(EndLabel)],
+	Size is 1 << Log2Size,
+	[hash_table(word(Size), Pairs),
+	 label(EndLabel)].
+# endif
+#endif
+
+#if SPARC
+# if BAM_MODS
+hash(Source, Pairs) -->>
+	hash_table_size(Pairs, Log2Size),
+	Mask is ( 1 << (Log2Size - 2) ) - 1,
+	Specifier is 1+LOG_2_BYTES_PER_WORD,
+	b_ea_to_i1_register(Source, SourceRegister),
+	[allocate_temporary(t(0)),
+	 allocate_temporary(t(1))],
+	get_pointer_tag(SourceRegister, t(1)),
+	[cmp(t(1), NOT_POINTER_TAG),
+	 beq(Label0),
+	 cmp(t(1), tstr),
+	 bne(EndLabel),
+	 nop,
+	 ld([SourceRegister-tstr], t(0))],
+	ord_register(atom, t(0), t(1)),
+	[ba(ProbeLabel),
+	 nop,
+	 label(Label0),
+	 mov(SourceRegister, t(0))],
+	get_denumerable_tag(t(0), t(1)),
+	[cmp(t(1), tint),
+	 bne(Label1),
+	 nop],
+	ord_register(integer, t(0), t(1)),
+	[ba(ProbeLabel),
+	 nop,
+	 label(Label1),
+	 cmp(t(1), tatm),
+	 bne(Label2),
+	 nop],
+	ord_register(atom, t(0), t(1)),
+	[ba(ProbeLabel),
+	 nop,
+	 label(Label2),
+	 srl(t(0), BITS_PER_FLOAT_TAG, t(1)),
+	 label(ProbeLabel),
+	 and(t(1), Mask, t(1)),
+	 sll(t(1), Specifier, t(1))],
+	simple_call(probe_hash_table),
+	[free_temporary(t(1)),
+	 free_temporary(t(0)),
+	 maybe_free_temporary(SourceRegister),
+	 word(EndLabel)],
+	Size is 1 << Log2Size,
+	[hash_table(word(Size), Pairs),
+	 label(EndLabel)].
+# else
+hash(denumerable, Source, Pairs) -->>
+	hash_table_size(Pairs, Log2Size),
+	Mask is ( 1 << (Log2Size - 2) ) - 1,
+	Specifier is 1+LOG_2_BYTES_PER_WORD,
+	b_ea_to_i1_register(Source, SourceRegister),
+	get_denumerable_tag(SourceRegister, Temporary2),
+	[allocate_temporary(Temporary2),
+	 cmp(Temporary2, tatm),
+	 beq(Label1),nop],
+	ord_register(integer, SourceRegister, Temporary2),
+	[ba(Label2),nop,
+	 label(Label1)],
+	ord_register(atom, SourceRegister, Temporary2),
+	[label(Label2),
+	 and(Temporary2, Mask, Temporary2),
+	 sll(Temporary2, Specifier, Temporary2)],
+	probe_hash_table(SourceRegister, Temporary2),
+	[free_temporary(Temporary2),
+	 maybe_free_temporary(SourceRegister),
+	 word(EndLabel)],
+	Size is 1 << Log2Size,
+	[hash_table(word(Size), Pairs),
+	 label(EndLabel)].
+#  if FLOAT
+hash(float, Source, Pairs) -->>
+	hash_table_size(Pairs, Log2Size),
+	Mask is ( 1 << (Log2Size - 2) ) - 1,
+	Specifier is 1+LOG_2_BYTES_PER_WORD,
+	b_ea_to_i1_register(Source, SourceRegister),
+	[srl(SourceRegister, BITS_PER_FLOAT_TAG, Temporary2),
+	 allocate_temporary(Temporary2),
+	 and(Temporary2, Mask, Temporary2),
+	 sll(Temporary2, Specifier, Temporary2)],
+	probe_hash_table(SourceRegister, Temporary2),
+	[free_temporary(Temporary2),
+	 maybe_free_temporary(SourceRegister),
+	 word(EndLabel)],
+	Size is 1 << Log2Size,
+	[hash_table(word(Size), Pairs),
+	 label(EndLabel)].
+#  endif
+hash(structure, Source, Pairs) -->>
+	hash_table_size(Pairs, Log2Size),
+	Mask is ( 1 << (Log2Size - 2) ) - 1,
+	Specifier is 1+LOG_2_BYTES_PER_WORD,
+	b_ea_to_i1_register(Source, SourceRegister),
+	[ld([SourceRegister-tstr], Temporary1),
+	 maybe_free_temporary(SourceRegister),
+	 allocate_temporary(Temporary1)],
+	ord_register(atom, Temporary1, Temporary3),
+	[allocate_temporary(Temporary3),
+	 and(Temporary3, Mask, Temporary3),
+	 sll(Temporary3, Specifier, Temporary3)],
+	probe_hash_table(Temporary1, Temporary3),
+	[free_temporary(Temporary3),
+	 free_temporary(Temporary1),
+	 word(EndLabel)],
+	Size is 1 << Log2Size,
+	[hash_table(word(Size), Pairs),
+	 label(EndLabel)].
+# endif
+#endif
+
+#if MIPS
+# if BAM_MODS
+hash(Source, Pairs) -->>
+	hash_table_size(Pairs, Log2Size),
+	Mask is ( 1 << (Log2Size - 2) ) - 1,
+	Specifier is 1+LOG_2_BYTES_PER_WORD,
+	b_ea_to_i1_register(Source, SourceRegister),
+	[allocate_temporary(t(0)),
+	 allocate_temporary(t(1))],
+	get_pointer_tag(SourceRegister, t(1)),
+	AtomShift is BITS_PER_SYMBOL_ARITY + BITS_PER_DENUMERABLE_TAG,
+	[noreorder,
+	 bnel(t(1), tag(tstr), Label0),
+	 move(t(0), SourceRegister),
+	 j(ProbeLabel),
+	 srl(t(1), t(0), AtomShift),
+	 label(Label0),
+	 beq(t(1), tag(tlst), EndLabel)],
+	get_denumerable_tag(SourceRegister, t(1)),
+	[beql(t(1), tag(tint), ProbeLabel),
+	 srl(t(1), t(0), BITS_PER_DENUMERABLE_TAG),
+	 beql(t(1), tag(tatm), ProbeLabel),
+	 srl(t(1), t(0), AtomShift),
+	 reorder,
+	 srl(t(1), t(0), BITS_PER_FLOAT_TAG),
+	 label(ProbeLabel),
+	 and(t(1), Mask),
+	 sll(t(1), Specifier)],
+	simple_call(probe_hash_table),
+	[free_temporary(t(1)),
+	 free_temporary(t(0)),
+	 maybe_free_temporary(SourceRegister),
+	 word(EndLabel)],
+	Size is 1 << Log2Size,
+	[hash_table(word(Size), Pairs),
+	 label(EndLabel)].
+# else
+hash(denumerable, Source, Pairs) -->>
+	hash_table_size(Pairs, Log2Size),
+	Mask is ( 1 << (Log2Size - 2) ) - 1,
+	Specifier is 1+LOG_2_BYTES_PER_WORD,
+	b_ea_to_i1_register(Source, SourceRegister),
+	get_denumerable_tag(SourceRegister, Temporary2),
+	[allocate_temporary(Temporary2),
+	 beq(Temporary2, tag(tatm), Label1),
+	 noreorder,
+	 j(Label2)],
+	ord_register(integer, SourceRegister, Temporary2),
+	[reorder,
+	 label(Label1)],
+	ord_register(atom, SourceRegister, Temporary2),
+	[label(Label2),
+	 and(Temporary2, Mask),
+	 sll(Temporary2, Specifier)],
+	probe_hash_table(SourceRegister, Temporary2),
+	[free_temporary(Temporary2),
+	 maybe_free_temporary(SourceRegister),
+	 word(EndLabel)],
+	Size is 1 << Log2Size,
+	[hash_table(word(Size), Pairs),
+	 label(EndLabel)].
+#  if FLOAT
+hash(float, Source, Pairs) -->>
+	hash_table_size(NumberOfPairs, Log2Size),
+	Mask is ( 1 << (Log2Size - 2) ) - 1,
+	Specifier is 1+LOG_2_BYTES_PER_WORD,
+	b_ea_to_i1_register(Source, SourceRegister),
+	[sra(Temporary2, SourceRegister, BITS_PER_FLOAT_TAG),
+	 allocate_temporary(Temporary2),
+	 and(Temporary2, Mask),
+	 sll(Temporary2, Specifier)],
+	probe_hash_table(SourceRegister, Temporary2),
+	[free_temporary(Temporary2),
+	 maybe_free_temporary(SourceRegister),
+	 word(EndLabel)],
+	Size is 1 << Log2Size,
+	[hash_table(word(Size), Pairs),
+	 label(EndLabel)].
+#  endif
+hash(structure, Source, Pairs) -->>
+	hash_table_size(Pairs, Log2Size),
+	Mask is ( 1 << (Log2Size - 2) ) - 1,
+	Specifier is 1+LOG_2_BYTES_PER_WORD,
+	b_ea_to_i1_register(Source, SourceRegister),
+	[lw(Temporary1, SourceRegister-tstr),
+	 maybe_free_temporary(SourceRegister),
+	 allocate_temporary(Temporary1)],
+	ord_register(atom, Temporary1, Temporary3),
+	[allocate_temporary(Temporary3),
+	 and(Temporary3, Mask),
+	 sll(Temporary3, Specifier)],
+	probe_hash_table(Temporary1, Temporary3),
+	[free_temporary(Temporary3),
+	 free_temporary(Temporary1),
+	 word(EndLabel)],
+	Size is 1 << Log2Size,
+	[hash_table(word(Size), Pairs),
+	 label(EndLabel)].
+# endif
+#endif
+
+#if PARISC
+# if BAM_MODS
+# else
+hash(denumerable, Source, Pairs) -->>
+	hash_table_size(Pairs, Log2Size),
+	Log2Size2 is Log2Size - 2,
+	Specifier is 30-LOG_2_BYTES_PER_WORD,
+	b_ea_to_i1_register(Source, SourceRegister),
+	get_denumerable_tag(SourceRegister, Temporary2),
+	[allocate_temporary(Temporary2),
+	 'comib,='(tatm, Temporary2, Label1),
+	 nop],
+	ord_register(integer, SourceRegister, Temporary2),
+	[b(Label2),nop,
+	 label(Label1)],
+	ord_register(atom, SourceRegister, Temporary2),
+	[label(Label2),
+	 zdep(Temporary2, Specifier, Log2Size2, Temporary2)],
+	probe_hash_table(SourceRegister, Temporary2),
+	[free_temporary(Temporary2),
+	 maybe_free_temporary(SourceRegister),
+	 word(EndLabel)],
+	Size is 1 << Log2Size,
+	[hash_table(word(Size), Pairs),
+	 label(EndLabel)].
+#  if FLOAT
+hash(float, Source, Pairs) -->>
+	hash_table_size(Pairs, Log2Size),
+	Log2Size2 is Log2Size - 2,
+	Specifier is 30-LOG_2_BYTES_PER_WORD,
+	b_ea_to_i1_register(Source, SourceRegister),
+	Position is 31 - BITS_PER_FLOAT_TAG,
+	[extru(SourceRegister, Position, Log2Size2, Temporary2),
+	 allocate_temporary(Temporary2),
+	 zdep(Temporary2, Specifier, Log2Size2, Temporary2)],
+	probe_hash_table(SourceRegister, Temporary2),
+	[free_temporary(Temporary2),
+	 maybe_free_temporary(SourceRegister),
+	 word(EndLabel)],
+	Size is 1 << Log2Size,
+	[hash_table(word(Size), Pairs,
+	 label(EndLabel)].
+#  endif
+hash(structure, Source, Pairs) -->>
+	hash_table_size(Pairs, Log2Size),
+	Log2Size2 is Log2Size - 2,
+	Specifier is 30-LOG_2_BYTES_PER_WORD,
+	b_ea_to_i1_register(Source, SourceRegister),
+	[ldw([SourceRegister-tstr], Temporary1),
+	 maybe_free_temporary(SourceRegister),
+	 allocate_temporary(Temporary1)],
+	ord_register(atom, Temporary1, Temporary3),
+	[allocate_temporary(Temporary3),
+	 zdep(Temporary3, Specifier, Log2Size2, Temporary3)],
+	probe_hash_table(Temporary1, Temporary3),
+	[free_temporary(Temporary3),
+	 free_temporary(Temporary1),
+	 word(EndLabel)],
+	Size is 1 << Log2Size,
+	[hash_table(word(Size), Pairs),
+	 label(EndLabel)].
+# endif
+#endif
+
+#if VLSI_BAM
+# if BAM_MODS
+hash(Source, Pairs) -->>
+	hash_table_size(Pairs, Log2Size),
+	Mask is ( 1 << (Log2Size - 2) ) - 1,
+	Specifier is 1+LOG_2_BYTES_PER_WORD,
+	b_ea_to_i1_register(Source, SourceRegister),
+	[allocate_temporary(t(0)),
+	 allocate_temporary(t(1)),
+	 btgeq(tatm, SourceRegister, AtomLabel),
+	 cmp(int, SourceRegister, SourceRegister),
+	 bt(IntLabel),
+	 btgne(tstr, SourceRegister, EndLabel),
+	 ld(SourceRegister, t(0)),
+	 jmp(ProbeLabel),
+	 label(IntLabel),
+	 mov(SourceRegister, t(0)),
+	 jmp(ProbeLabel),
+	 label(AtomLabel),
+	 mov(SourceRegister, t(0)),
+	 label(ProbeLabel),
+	 andi(t(0), Mask, t(1)),
+	 slli(t(1), Specifier, t(1))],
+	simple_call(probe_hash_table),
+	[free_temporary(t(1)),
+	 free_temporary(t(0)),
+	 maybe_free_temporary(SourceRegister),
+	 word(EndLabel)],
+	Size is 1 << Log2Size,
+	[hash_table(word(Size), Pairs),
+	 label(EndLabel)].
+# else
+hash(denumerable, Source, Pairs) -->>
+	hash_table_size(Pairs, Log2Size),
+	Mask is ( 1 << (Log2Size - 2) ) - 1,
+	Specifier is 1+LOG_2_BYTES_PER_WORD,
+	b_ea_to_i1_register(Source, SourceRegister),
+	[andi(SourceRegister, Mask, Temporary2),
+	 allocate_temporary(Temporary2),
+	 slli(Temporary2, Specifier, Temporary2)],
+	probe_hash_table(SourceRegister, Temporary2),
+	[free_temporary(Temporary2),
+	 maybe_free_temporary(SourceRegister),
+	 word(EndLabel)],
+	Size is 1 << Log2Size,
+	[hash_table(word(Size), Pairs),
+	 label(EndLabel)].
+hash(structure, Source, Pairs) -->>
+	hash_table_size(Pairs, Log2Size),
+	Mask is ( 1 << (Log2Size - 2) ) - 1,
+	Specifier is 1+LOG_2_BYTES_PER_WORD,
+	b_ea_to_i1_register(Source, SourceRegister),
+	[ld(SourceRegister, Temporary1),
+	 maybe_free_temporary(SourceRegister),
+	 allocate_temporary(Temporary1),
+	 andi(Temporary1, Mask, Temporary3),
+	 allocate_temporary(Temporary3),
+	 slli(Temporary3, Specifier, Temporary3)],
+	probe_hash_table(Temporary1, Temporary3),
+	[free_temporary(Temporary3),
+	 free_temporary(Temporary1),
+	 word(EndLabel)],
+	Size is 1 << Log2Size,
+	[hash_table(word(Size), Pairs),
+	 label(EndLabel)].
+# endif
+#endif
+
+#if !BAM_MODS
+# if MC68020
+probe_hash_table(dt(0), dt(1)) --> !,
+	[lea(Label, tcp),
+	 jmp(probe_hash_table),
+	 label(Label)].
+probe_hash_table(dt(0), BucketRegister) --> !,
+	[movl(BucketRegister, dt(1)),
+	 allocate_data_temporary(dt(1)),
+	 lea(Label, tcp),
+	 jmp(probe_hash_table),
+	 free_data_temporary(dt(1)),
+	 label(Label)].
+probe_hash_table(KeyRegister, dt(1)) --> !,
+	[movl(KeyRegister, dt(0)),
+	 allocate_data_temporary(dt(0)),
+	 lea(Label, tcp),
+	 jmp(probe_hash_table),
+	 free_data_temporary(dt(0)),
+	 label(Label)].
+probe_hash_table(KeyRegister, BucketRegister) -->
+	[movl(KeyRegister, dt(0)),
+	 allocate_data_temporary(dt(0)),
+	 movl(BucketRegister, dt(1)),
+	 allocate_data_temporary(dt(1)),
+	 lea(Label, tcp),
+	 jmp(probe_hash_table),
+	 free_data_temporary(dt(1)),
+	 free_data_temporary(dt(0)),
+	 label(Label)].
+# endif
+
+# if SPARC
+probe_hash_table(t(0), t(1)) --> !,
+	[sethi(hi(probe_hash_table), tcp),
+	 jmpl(tcp+lo(probe_hash_table), tcp),
+	 nop].
+probe_hash_table(t(0), BucketRegister) --> !,
+	[sethi(hi(probe_hash_table), tcp),
+	 jmpl(tcp+lo(probe_hash_table), tcp),
+	 mov(BucketRegister, t(1)),
+	 allocate_temporary(t(1)),
+	 free_temporary(t(1))].
+probe_hash_table(KeyRegister, t(1)) --> !,
+	[sethi(hi(probe_hash_table), tcp),
+	 jmpl(tcp+lo(probe_hash_table), tcp),
+	 mov(KeyRegister, t(0)),
+	 allocate_temporary(t(0)),
+	 free_temporary(t(0))].
+probe_hash_table(KeyRegister, BucketRegister) -->
+	[mov(KeyRegister, t(0)),
+	 allocate_temporary(t(0)),
+	 sethi(hi(probe_hash_table), tcp),
+	 jmpl(tcp+lo(probe_hash_table), tcp),
+	 mov(BucketRegister, t(1)),
+	 allocate_temporary(t(1)),
+	 free_temporary(t(1)),
+	 free_temporary(t(0))].
+# endif
+
+# if MIPS
+probe_hash_table(t(0), t(1)) --> !,
+	[la(tcp, Label),
+	 j(probe_hash_table),
+	 label(Label)].
+probe_hash_table(t(0), BucketRegister) --> !,
+	[move(t(1), BucketRegister),
+	 allocate_temporary(t(1)),
+	 la(tcp, Label),
+	 j(probe_hash_table),
+	 free_temporary(t(1)),
+	 label(Label)].
+probe_hash_table(KeyRegister, t(1)) --> !,
+	[move(t(0), KeyRegister),
+	 allocate_temporary(t(0)),
+	 la(tcp, Label),
+	 j(probe_hash_table),
+	 free_temporary(t(0)),
+	 label(Label)].
+probe_hash_table(KeyRegister, BucketRegister) -->
+	[move(t(0), KeyRegister),
+	 allocate_temporary(t(0)),
+	 move(t(1), BucketRegister),
+	 allocate_temporary(t(1)),
+	 la(tcp, Label),
+	 j(probe_hash_table),
+	 free_temporary(t(1)),
+	 free_temporary(t(0)),
+	 label(Label)].
+# endif
+
+# if PARISC
+probe_hash_table(t(0), t(1)) --> !,
+	[bl(probe_hash_table, tcp),
+	 nop].
+probe_hash_table(t(0), BucketRegister) --> !,
+	[bl(probe_hash_table, tcp),
+	 copy(BucketRegister, t(1)),
+	 allocate_temporary(t(1)),
+	 free_temporary(t(1))].
+probe_hash_table(KeyRegister, t(1)) --> !,
+	[bl(probe_hash_table, tcp),
+	 copy(KeyRegister, t(0)),
+	 allocate_temporary(t(0)),
+	 free_temporary(t(0))].
+probe_hash_table(KeyRegister, BucketRegister) -->
+	[copy(KeyRegister, t(0)),
+	 allocate_temporary(t(0)),
+	 bl(probe_hash_table, tcp),
+	 copy(BucketRegister, t(1)),
+	 allocate_temporary(t(1)),
+	 free_temporary(t(1)),
+	 free_temporary(t(0))].
+# endif
+
+# if VLSI_BAM
+probe_hash_table(t(0), t(1)) --> !,
+	[rd(pc, tcp),
+	 jmp(probe_hash_table)].
+probe_hash_table(t(0), BucketRegister) --> !,
+	[mov(BucketRegister, t(1)),
+	 allocate_temporary(t(1)),
+	 rd(pc, tcp),
+	 jmp(probe_hash_table),
+	 free_temporary(t(1))].
+probe_hash_table(KeyRegister, t(1)) --> !,
+	[mov(KeyRegister, t(0)),
+	 allocate_temporary(t(0)),
+	 rd(pc, tcp),
+	 jmp(probe_hash_table),
+	 free_temporary(t(0))].
+probe_hash_table(KeyRegister, BucketRegister) -->
+	[mov(KeyRegister, t(0)),
+	 allocate_temporary(t(0)),
+	 mov(BucketRegister, t(1)),
+	 allocate_temporary(t(1)),
+	 rd(pc, tcp),
+	 jmp(probe_hash_table),
+	 free_temporary(t(1)),
+	 free_temporary(t(0))].
+# endif
+#endif
+
+
+#if MC68020
+# if BAM_MODS
+switch(Source, TagList, OtherAddress, Insts) -->>
+	optimize_switch(Insts, TagList, TagList1, OtherAddress, Last, Branch),
+	b_ea_to_i1_register(Source, SourceRegister),
+	switch_on_tags(TagList1, Last, SourceRegister),
+	( nonvar(Branch), !,
+	  [jmp(OtherAddress),
+	   nop]
+	; true
+	),
+	[maybe_free_temporary(SourceRegister)].
+
+switch_on_tags([], _, _) -->>
+	[].
+switch_on_tags([Tag-_Address], Last, SourceRegister) -->> nonvar(Last), !,
+	( denumerable_tag(Tag),
+	  get_denumerable_tag(SourceRegister, Temporary)
+#  if FLOAT
+	; float_tag(Tag),
+	  get_float_tag(SourceRegister, Temporary)
+#  endif
+	; get_pointer_tag(SourceRegister, Temporary)
+	), !,
+	[allocate_temporary(Temporary),
+	 cmpb(Tag, Temporary),
+	 free_temporary(Temporary),
+	 jne(Last)].
+switch_on_tags([Tag-Address|TagList], Last, SourceRegister) -->>
+	( denumerable_tag(Tag),
+	  get_denumerable_tag(SourceRegister, Temporary)
+#  if FLOAT
+	; float_tag(Tag),
+	  get_float_tag(SourceRegister, Temporary)
+#  endif
+	; get_pointer_tag(SourceRegister, Temporary)
+	), !,
+	[allocate_temporary(Temporary),
+	 cmpb(Tag, Temporary),
+	 free_temporary(Temporary),
+	 jeq(Address)],
+	switch_on_tags(TagList, Last, SourceRegister).
+# else
+switch(Tag, Source, VarAddress, TagAddress, OtherAddress) -->>
+	denumerable_tag(Tag), !,
+	b_aea_to_i1_register(Source, SourceRegister),
+	get_denumerable_tag(SourceRegister, Temporary1),
+	[allocate_data_temporary(Temporary1),
+	 cmpb(Tag, Temporary1),
+	 free_data_temporary(Temporary1),
+	 jeq(TagAddress)],
+	get_pointer_tag(SourceRegister, Temporary2),
+	[maybe_free_temporary(SourceRegister),
+	 allocate_data_temporary(Temporary2),
+#  if TVAR != 0
+	 cmpb(tvar, Temporary2),
+#  endif
+	 free_data_temporary(Temporary2),
+	 jeq(VarAddress),
+	 jmp(OtherAddress)].
+#  if FLOAT
+switch(Tag, Source, VarAddress, TagAddress, OtherAddress) -->>
+	float_tag(Tag), !,
+	b_aea_to_i1_register(Source, SourceRegister),
+	get_float_tag(SourceRegister, Temporary1),
+	[allocate_data_temporary(Temporary1),
+	 cmpb(Tag, Temporary1),
+	 free_data_temporary(Temporary1),
+	 jeq(TagAddress)],
+	get_pointer_tag(SourceRegister, Temporary2),
+	[maybe_free_temporary(SourceRegister),
+	 allocate_data_temporary(Temporary2),
+#   if TVAR != 0
+	 cmpb(tvar, Temporary2),
+#   endif
+	 free_data_temporary(Temporary2),
+	 jeq(VarAddress),
+	 jmp(OtherAddress)].
+#  endif
+switch(Tag, Source, VarAddress, TagAddress, OtherAddress) -->>
+	b_aea_to_i1_register(Source, SourceRegister),
+	get_pointer_tag(SourceRegister, Temporary),
+	[maybe_free_temporary(SourceRegister),
+	 allocate_data_temporary(Temporary),
+	 cmpb(Tag, Temporary),
+	 jeq(TagAddress),
+	 cmpb(tvar, Temporary),
+	 free_data_temporary(Temporary),
+	 jeq(VarAddress),
+	 jmp(OtherAddress)].
+# endif
+#endif
+
+#if SPARC
+# if BAM_MODS
+switch(Source, TagList, OtherAddress, Insts) -->>
+	optimize_switch(Insts, TagList, TagList1, OtherAddress, Last, Branch),
+	b_ea_to_i1_register(Source, SourceRegister),
+	switch_on_tags(TagList1, Last, SourceRegister),
+	( nonvar(Branch), !,
+	  [ba(OtherAddress),
+	   nop]
+	; true
+	),
+	[maybe_free_temporary(SourceRegister)].
+
+switch_on_tags([], _, _) -->>
+	[nop].
+switch_on_tags([Tag-_Address], Last, SourceRegister) -->> nonvar(Last), !,
+	( denumerable_tag(Tag),
+	  get_denumerable_tag(SourceRegister, Temporary)
+#  if FLOAT
+	; float_tag(Tag),
+	  get_float_tag(SourceRegister, Temporary)
+#  endif
+	; get_pointer_tag(SourceRegister, Temporary)
+	), !,
+	[allocate_temporary(Temporary),
+	 cmp(Temporary, Tag),
+	 free_temporary(Temporary),
+	 bne(Last),
+	 nop].
+switch_on_tags([Tag-Address|TagList], Last, SourceRegister) -->>
+	( denumerable_tag(Tag),
+	  get_denumerable_tag(SourceRegister, Temporary)
+#  if FLOAT
+	; float_tag(Tag),
+	  get_float_tag(SourceRegister, Temporary)
+#  endif
+	; get_pointer_tag(SourceRegister, Temporary)
+	), !,
+	[allocate_temporary(Temporary),
+	 cmp(Temporary, Tag),
+	 free_temporary(Temporary),
+	 beq(Address)],
+	switch_on_tags(TagList, Last, SourceRegister).
+# else
+switch(Tag, Source, VarAddress, TagAddress, OtherAddress) -->>
+	denumerable_tag(Tag), !,
+	b_aea_to_i1_register(Source, SourceRegister),
+	get_denumerable_tag(SourceRegister, Temporary1),
+	[allocate_temporary(Temporary1),
+	 cmp(Temporary1, Tag),
+	 free_temporary(Temporary1),
+	 beq(TagAddress),
+	 nop],
+#  if TVAR != 0
+	get_pointer_tag(SourceRegister, Temporary2),
+	[maybe_free_temporary(SourceRegister),
+	 allocate_temporary(Temporary2),
+	 cmp(Temporary2, tvar),
+	 free_temporary(Temporary2)],
+#  else
+	get_pointer_tag(SourceRegister, zero),
+#  endif
+	[beq(VarAddress),
+	 nop,
+	 ba(OtherAddress),nop].
+#  if FLOAT
+switch(Tag, Source, VarAddress, TagAddress, OtherAddress) -->>
+	float_tag(Tag), !,
+	b_aea_to_i1_register(Source, SourceRegister),
+	get_float_tag(SourceRegister, Temporary1),
+	[allocate_temporary(Temporary1),
+	 cmp(Temporary1, Tag),
+	 free_temporary(Temporary1),
+	 beq(TagAddress),
+	 nop],
+#   if TVAR != 0
+	get_pointer_tag(SourceRegister, Temporary2),
+	[maybe_free_temporary(SourceRegister),
+	 allocate_temporary(Temporary2),
+	 cmp(Temporary2, tvar),
+	 free_temporary(Temporary2),
+#   else
+	get_pointer_tag(SourceRegister, zero),
+#   endif
+	[beq(VarAddress),
+	 nop,
+	 ba(OtherAddress),nop].
+#  endif
+switch(Tag, Source, VarAddress, TagAddress, OtherAddress) -->>
+	b_aea_to_i1_register(Source, SourceRegister),
+	get_pointer_tag(SourceRegister, Temporary1),
+	[maybe_free_temporary(SourceRegister),
+	 allocate_temporary(Temporary1),
+	 % If we test for 'var' first, we can eliminate the compare
+	 cmp(Temporary1, Tag),
+	 beq(TagAddress),
+	 cmp(Temporary1, tvar),
+	 free_temporary(Temporary1),
+	 beq(VarAddress),
+	 nop,
+	 ba(OtherAddress),nop].
+# endif
+#endif
+
+#if MIPS
+# if BAM_MODS
+switch(Source, TagList, OtherAddress, Insts) -->>
+	optimize_switch(Insts, TagList, TagList1, OtherAddress, Last, Branch),
+	b_ea_to_i1_register(Source, SourceRegister),
+	switch_on_tags(TagList1, Last, SourceRegister),
+	( nonvar(Branch), !,
+	  [j(OtherAddress),
+	   nop]
+	; true
+	),
+	[maybe_free_temporary(SourceRegister)].
+
+switch_on_tags([], _, _) -->>
+	[].
+switch_on_tags([Tag-Address], Last, SourceRegister) -->> nonvar(Last), !,
+	( denumerable_tag(Tag),
+	  get_denumerable_tag(SourceRegister, Temporary)
+#  if FLOAT
+	; float_tag(Tag),
+	  get_float_tag(SourceRegister, Temporary)
+#  endif
+	; get_pointer_tag(SourceRegister, Temporary)
+	), !,
+	[allocate_temporary(Temporary),
+	 bne(Temporary, tag(Tag), Address),
+	 free_temporary(Temporary)].
+switch_on_tags([Tag-Address|TagList], Last, SourceRegister) -->>
+	( denumerable_tag(Tag),
+	  get_denumerable_tag(SourceRegister, Temporary)
+#  if FLOAT
+	; float_tag(Tag),
+	  get_float_tag(SourceRegister, Temporary)
+#  endif
+	; get_pointer_tag(SourceRegister, Temporary)
+	), !,
+	[allocate_temporary(Temporary),
+	 beq(Temporary, tag(Tag), Address),
+	 free_temporary(Temporary)],
+	switch_on_tags(TagList, Last, SourceRegister).
+# else
+switch(Tag, Source, VarAddress, TagAddress, OtherAddress) -->>
+	denumerable_tag(Tag), !,
+	b_aea_to_i1_register(Source, SourceRegister),
+	get_denumerable_tag(SourceRegister, Temporary1),
+	[allocate_temporary(Temporary1),
+	 noreorder,
+	 beq(Temporary1, tag(Tag), TagAddress),
+	 free_temporary(Temporary1)],
+	get_pointer_tag(SourceRegister, Temporary2),
+	[maybe_free_temporary(SourceRegister),
+	 allocate_temporary(Temporary2),
+	 reorder,
+	 beq(Temporary2, tag(tvar), VarAddress),
+	 free_temporary(Temporary2),
+	 j(OtherAddress)].
+#  if FLOAT
+switch(Tag, Source, VarAddress, TagAddress, OtherAddress) -->>
+	float_tag(Tag), !,
+	b_aea_to_i1_register(Source, SourceRegister),
+	get_float_tag(SourceRegister, Temporary1),
+	[allocate_temporary(Temporary1),
+	 noreorder,
+	 beq(Temporary1, tag(Tag), TagAddress),
+	 free_temporary(Temporary1)],
+	get_pointer_tag(SourceRegister, Temporary2),
+	[maybe_free_temporary(SourceRegister),
+	 allocate_temporary(Temporary2),
+	 reorder,
+	 beq(Temporary2, tag(tvar), VarAddress),
+	 free_temporary(Temporary2),
+	 j(OtherAddress)].
+#  endif
+switch(Tag, Source, VarAddress, TagAddress, OtherAddress) -->>
+	b_aea_to_i1_register(Source, SourceRegister),
+	get_pointer_tag(SourceRegister, Temporary),
+	[maybe_free_temporary(SourceRegister),
+	 allocate_temporary(Temporary),
+	 beq(Temporary, tag(Tag), TagAddress),
+	 beq(Temporary, tag(tvar), VarAddress),
+	 free_temporary(Temporary),
+	 j(OtherAddress)].
+# endif
+#endif
+
+#if PARISC
+# if BAM_MODS
+switch(Source, TagList, OtherAddress, Insts) -->>
+	optimize_switch(Insts, TagList, TagList1, OtherAddress, Last, Branch),
+	b_ea_to_i1_register(Source, SourceRegister),
+	switch_on_tags(TagList1, SourceRegister),
+	( nonvar(Branch), !,
+	  [b(OtherAddress),
+	   nop]
+	; true
+	),
+	[maybe_free_temporary(SourceRegister)].
+
+switch_on_tags([], _, _) -->>
+	[nop].
+switch_on_tags([Tag-Address], Last, SourceRegister) -->> nonvar(Last), !,
+	( denumerable_tag(Tag),
+	  get_denumerable_tag(SourceRegister, Temporary)
+#  if FLOAT
+	; float_tag(Tag),
+	  get_float_tag(SourceRegister, Temporary)
+#  endif
+	; get_pointer_tag(SourceRegister, Temporary)
+	), !,
+	[allocate_temporary(Temporary),
+	 'comib,<>'(Tag, Temporary, Address),
+	 free_temporary(Temporary)].
+switch_on_tags([Tag-Address|TagList], Last, SourceRegister) -->>
+	( denumerable_tag(Tag),
+	  get_denumerable_tag(SourceRegister, Temporary)
+#  if FLOAT
+	; float_tag(Tag),
+	  get_float_tag(SourceRegister, Temporary)
+#  endif
+	; get_pointer_tag(SourceRegister, Temporary)
+	), !,
+	[allocate_temporary(Temporary),
+	 'comib,='(Tag, Temporary, Address),
+	 free_temporary(Temporary)],
+	switch_on_tags(TagList, Last, SourceRegister).
+# else
+switch(Tag, Source, VarAddress, TagAddress, OtherAddress) -->>
+	denumerable_tag(Tag), !,
+	b_aea_to_i1_register(Source, SourceRegister),
+	get_denumerable_tag(SourceRegister, Temporary1),
+	[allocate_temporary(Temporary1),
+	 'comib,='(Tag, Temporary1, TagAddress),
+	 free_temporary(Temporary1)],
+	get_pointer_tag(SourceRegister, Temporary2),
+	[maybe_free_temporary(SourceRegister),
+	 allocate_temporary(Temporary2),
+	 'comib,='(tvar, Temporary2, VarAddress),
+	 free_temporary(Temporary2),
+	 nop,
+	 b(OtherAddress),
+	 nop].
+#  if FLOAT
+switch(Tag, Source, VarAddress, TagAddress, OtherAddress) -->>
+	float_tag(Tag), !,
+	b_aea_to_i1_register(Source, SourceRegister),
+	get_float_tag(SourceRegister, Temporary1),
+	[allocate_temporary(Temporary1),
+	 'comib,='(Tag, Temporary1, TagAddress),
+	 free_temporary(Temporary1)],
+	get_pointer_tag(SourceRegister, Temporary2),
+	[maybe_free_temporary(SourceRegister),
+	 allocate_temporary(Temporary2),
+	 'comib,='(tvar, Temporary2, VarAddress),
+	 free_temporary(Temporary2),
+	 nop,
+	 b(OtherAddress),
+	 nop].
+#  endif
+switch(Tag, Source, VarAddress, TagAddress, OtherAddress) -->>
+	b_aea_to_i1_register(Source, SourceRegister),
+	get_pointer_tag(SourceRegister, Temporary),
+	[maybe_free_temporary(SourceRegister),
+	 allocate_temporary(Temporary),
+	 'comib,='(Tag, Temporary, TagAddress),
+	 nop,
+	 'comib,='(tvar, Temporary, VarAddress),
+	 free_temporary(Temporary),
+	 nop,
+	 b(OtherAddress),
+	 nop].
+# endif
+#endif
+
+#if VLSI_BAM
+# if BAM_MODS
+switch(Source, TagList, OtherAddress, Insts) -->>
+	optimize_switch(Insts, TagList, TagList1, OtherAddress, Last, Branch),
+	b_ea_to_i1_register(Source, SourceRegister),
+	switch_on_tags(TagList1, Last, SourceRegister),
+	( nonvar(Branch), !,
+	  [jmp(OtherAddress)]
+	; true
+	),
+	[maybe_free_temporary(SourceRegister)].
+
+switch_on_tags([], _, _) -->>
+	[].
+switch_on_tags([Tag-_Address], Last, SourceRegister) -->> nonvar(Last), !,
+	[btgne(Tag, SourceRegister, Last)].
+switch_on_tags([Tag-Address|TagList], Last, SourceRegister) -->>
+	[btgeq(Tag, SourceRegister, Address)],
+	switch_on_tags(TagList, Last, SourceRegister).
+# else
+switch(Tag, Source, VarAddress, TagAddress, OtherAddress) -->>
+	b_aea_to_i1_register(Source, SourceRegister),
+	[swt(SourceRegister, Tag=TagAddress, tvar=VarAddress),
+	 jmp(OtherAddress)].
+# endif
+#endif
+
+#if BAM_MODS
+optimize_switch([label(Next)|_], TL, TL, Next, _, DontBranch) :- !.
+optimize_switch([label(Next)|_], TL1, TL2, OL, OL, DontBranch) :-
+	find_label_in_switch(TL1, Next, TL2), !.
+optimize_switch(_, TL, TL, _, _, branch).
+
+find_label_in_switch([T-Next|TL1], Next, TL3) :-
+	( find_label_in_switch(TL1, Next, TL2), !,
+	  TL3 = [T-Next|TL2]
+	; append( TL1, [T-Next], TL3 )
+	), !.
+find_label_in_switch([T-L|TL1], Next, [T-L|TL2]) :-
+	find_label_in_switch(TL1, Next, TL2).
+#endif
+
+
+#if !BAM_MODS
+# if MC68020
+test(Condition, Tag, Source, Address) -->>
+	denumerable_tag(Tag), !,
+	b_aea_to_i1_register(Source, SourceRegister),
+	get_denumerable_tag(SourceRegister, Temporary),
+	[maybe_free_temporary(SourceRegister),
+	 allocate_data_temporary(Temporary),
+	 cmpb(Tag, Temporary),
+	 free_data_temporary(Temporary)],
+	( Condition == eq, !,
+	  [jeq(Address)]
+	; % Condition == ne,
+	  [jne(Address)]
+	).
+#  if FLOAT
+test(Condition, Tag, Source, Address) -->>
+	float_tag(Tag), !,
+	b_aea_to_i1_register(Source, SourceRegister),
+	get_float_tag(SourceRegister, Temporary),
+	[maybe_free_temporary(SourceRegister),
+	 allocate_data_temporary(Temporary),
+	 cmpb(Tag, Temporary),
+	 free_data_temporary(Temporary)],
+	( Condition == eq, !,
+	  [jeq(Address)]
+	; % Condition == ne,
+	  [jne(Address)]
+	).
+#  endif
+#  if TVAR == 0
+test(Condition, tvar, Source, Address) -->> !,
+	b_aea_to_i1_register(Source, SourceRegister),
+	get_pointer_tag(SourceRegister, Temporary),
+	[maybe_free_temporary(SourceRegister),
+	 allocate_data_temporary(Temporary),
+	 free_data_temporary(Temporary)],
+	( Condition == eq, !,
+	  [jeq(Address)]
+	; % Condition == ne,
+	  [jne(Address)]
+	).
+#  endif
+test(Condition, Tag, Source, Address) -->>
+	b_aea_to_i1_register(Source, SourceRegister),
+	get_pointer_tag(SourceRegister, Temporary),
+	[maybe_free_temporary(SourceRegister),
+	 allocate_data_temporary(Temporary),
+	 cmpb(Tag, Temporary),
+	 free_data_temporary(Temporary)],
+	( Condition == eq, !,
+	  [jeq(Address)]
+	; % Condition == ne,
+	  [jne(Address)]
+	).
+# endif
+
+# if SPARC
+test(Condition, Tag, Source, Address) -->>
+	denumerable_tag(Tag), !,
+	b_aea_to_i1_register(Source, SourceRegister),
+	get_denumerable_tag(SourceRegister, Temporary),
+	[maybe_free_temporary(SourceRegister),
+	 allocate_temporary(Temporary),
+	 cmp(Temporary, Tag),
+	 free_temporary(Temporary)],
+	( Condition == eq, !,
+	  [beq(Address)]
+	; % Condition == ne,
+	  [bne(Address)]
+	),
+	[nop].
+#  if FLOAT
+test(Condition, Tag, Source, Address) -->>
+	float_tag(Tag), !,
+	b_aea_to_i1_register(Source, SourceRegister),
+	get_float_tag(SourceRegister, Temporary),
+	[maybe_free_temporary(SourceRegister),
+	 allocate_temporary(Temporary),
+	 cmp(Temporary, Tag),
+	 free_temporary(Temporary)],
+	( Condition == eq, !,
+	  [beq(Address)]
+	; % Condition == ne,
+	  [bne(Address)]
+	),
+	[nop].
+#  endif
+#  if TVAR == 0
+test(Condition, tvar, Source, Address) -->> !,
+	b_aea_to_i1_register(Source, SourceRegister),
+	get_pointer_tag(SourceRegister, zero),
+	[maybe_free_temporary(SourceRegister)],
+	( Condition == eq, !,
+	  [beq(Address)]
+	; % Condition == ne,
+	  [bne(Address)]
+	),
+	[nop].
+#  endif
+test(Condition, Tag, Source, Address) -->>
+	b_aea_to_i1_register(Source, SourceRegister),
+	get_pointer_tag(SourceRegister, Temporary),
+	[maybe_free_temporary(SourceRegister),
+	 allocate_temporary(Temporary),
+	 cmp(Temporary, Tag),
+	 free_temporary(Temporary)],
+	( Condition == eq, !,
+	  [beq(Address)]
+	; % Condition == ne,
+	  [bne(Address)]
+	),
+	[nop].
+# endif
+
+# if MIPS
+test(Condition, Tag, Source, Address) -->>
+	denumerable_tag(Tag), !,
+	b_aea_to_i1_register(Source, SourceRegister),
+	get_denumerable_tag(SourceRegister, Temporary),
+	[maybe_free_temporary(SourceRegister),
+	 allocate_temporary(Temporary)],
+	( Condition == eq, !,
+	  [beq(Temporary, tag(Tag), Address)]
+	; % Condition == ne,
+	  [bne(Temporary, tag(Tag), Address)]
+	),
+	[free_temporary(Temporary)].
+#  if FLOAT
+test(Condition, Tag, Source, Address) -->>
+	float_tag(Tag), !,
+	b_aea_to_i1_register(Source, SourceRegister),
+	get_float_tag(SourceRegister, Temporary),
+	[maybe_free_temporary(SourceRegister),
+	 allocate_temporary(Temporary)],
+	( Condition == eq, !,
+	  [beq(Temporary, tag(Tag), Address)]
+	; % Condition == ne,
+	  [bne(Temporary, tag(Tag), Address)]
+	),
+	[free_temporary(Temporary)].
+#  endif
+test(Condition, Tag, Source, Address) -->>
+	b_aea_to_i1_register(Source, SourceRegister),
+	get_pointer_tag(SourceRegister, Temporary),
+	[maybe_free_temporary(SourceRegister),
+	 allocate_temporary(Temporary)],
+	( Condition == eq, !,
+	  [beq(Temporary, tag(Tag), Address)]
+	; % Condition == ne,
+	  [bne(Temporary, tag(Tag), Address)]
+	),
+	[free_temporary(Temporary)].
+# endif
+
+# if PARISC
+test(Condition, Tag, Source, Address) -->>
+	denumerable_tag(Tag), !,
+	b_aea_to_i1_register(Source, SourceRegister),
+	get_denumerable_tag(SourceRegister, Temporary),
+	[maybe_free_temporary(SourceRegister),
+	 allocate_temporary(Temporary)],
+	( Condition == eq, !,
+	  ['comib,='(Tag, Temporary, Address)]
+	; % Condition == ne,
+	  ['comib,<>'(Tag, Temporary, Address)]
+	),
+	[free_temporary(Temporary),
+	 nop].
+#  if FLOAT
+test(Condition, Tag, Source, Address) -->>
+	float_tag(Tag), !,
+	b_aea_to_i1_register(Source, SourceRegister),
+	get_float_tag(SourceRegister, Temporary),
+	[maybe_free_temporary(SourceRegister),
+	 allocate_temporary(Temporary)],
+	( Condition == eq, !,
+	  ['comib,='(Tag, Temporary, Address)]
+	; % Condition == ne,
+	  ['comib,<>'(Tag, Temporary, Address)]
+	),
+	[free_temporary(Temporary),
+	 nop].
+#  endif
+test(Condition, Tag, Source, Address) -->>
+	b_aea_to_i1_register(Source, SourceRegister),
+	get_pointer_tag(SourceRegister, Temporary),
+	[maybe_free_temporary(SourceRegister),
+	 allocate_temporary(Temporary)],
+	( Condition == eq, !,
+	  ['comib,='(Tag, Temporary, Address)]
+	; % Condition == ne,
+	  ['comib,<>'(Tag, Temporary, Address)]
+	),
+	[free_temporary(Temporary),
+	 nop].
+# endif
+
+# if VLSI_BAM
+test(Condition, tint, Source, Address) -->> !,
+	b_aea_to_i1_register(Source, SourceRegister),
+	( Condition == eq, !,
+	  [cmp(int, SourceRegister, SourceRegister)]
+	; % Condition == ne,
+	  [cmp(nint, SourceRegister, SourceRegister)]
+	),
+	[maybe_free_temporary(SourceRegister),
+	 bt(Address)].
+test(Condition, Tag, Source, Address) -->> !,
+	b_aea_to_i1_register(Source, SourceRegister),
+	( Condition == eq, !,
+	  [btgeq(Tag, SourceRegister, Address)]
+	; % Condition == ne,
+	  [btgne(Tag, SourceRegister, Address)]
+	),
+	[maybe_free_temporary(SourceRegister)].
+# endif
+#endif
+
+
+#if MC68020
+jump(Type, Condition, Source1, Source2, Address) -->>
+	equality_condition(Condition), !,
+	b_ea_to_i1_operand(Source1, Source1Operand),
+	b_ea_to_i1_operand(Source2, Source2Operand),
+	( i1_immediate(Source1Operand) ->
+	    ( i1_immediate(Source2Operand) ->
+		[movl(Source2Operand, Source2Register),
+		 allocate_temporary(Source2Register),
+		 cmpl(Source1Operand, Source2Register),
+		 free_temporary(Source2Register)]
+	    ;
+		[cmpl(Source1Operand,Source2Operand)]
+	    )
+	;
+	    [cmpl(Source2Operand,Source1Operand)]
+	),
+	[maybe_free_temporary(Source1Operand),
+	 maybe_free_temporary(Source2Operand)],
+	( Condition == eq, [jeq(Address)]
+	; Condition == ne, [jne(Address)]
+	), !.
+# if FLOAT
+jump(tf, Condition, Source1, Source2, Address) -->>
+	Source1 = tflt^Float1, !,
+	b_aea_to_i1_register(Source2, Source2Register),
+	[movl(Source2Register, Temporary),
+	 maybe_free_temporary(Source2Register),
+	 allocate_data_temporary(Temporary),
+	 subl(tflt, Temporary),
+	 fmoves(Temporary, f(0)),
+	 free_data_temporary(Temporary),
+	 fcmps(Float1, f(0))],
+	( Condition == lts, !,
+	  [fjgt(Address)]
+	; Condition == ges, !,
+	  [fjle(Address)]
+	; Condition == gts, !,
+	  [fjlt(Address)]
+	; Condition == les, !,
+	  [fjge(Address)]
+	).
+jump(tf, Condition, Source1, Source2, Address) -->>
+	Source2 = tflt^Float2, !,
+	b_aea_to_i1_register(Source1, Source1Register),
+	[movl(Source1Register, Temporary),
+	 maybe_free_temporary(Source1Register),
+	 allocate_data_temporary(Temporary),
+	 subl(tflt, Temporary),
+	 fmoves(Temporary, f(0)),
+	 free_data_temporary(Temporary),
+	 fcmps(Float2, f(0))],
+	( Condition == lts, !,
+	  [fjlt(Address)]
+	; Condition == ges, !,
+	  [fjge(Address)]
+	; Condition == gts, !,
+	  [fjgt(Address)]
+	; Condition == les, !,
+	  [fjle(Address)]
+	).
+jump(tf, Condition, Source1, Source2, Address) -->>
+	b_aea_to_i1_register(Source1, Source1Register),
+	[movl(Source1Register, Temporary1),
+	 maybe_free_temporary(Source1Register),
+	 allocate_data_temporary(Temporary1),
+	 subl(tflt, Temporary1),
+	 fmoves(Temporary1, f(0)),
+	 free_data_temporary(Temporary1)],
+	b_aea_to_i1_register(Source2, Source2Register),
+	[movl(Source2Register, Temporary2),
+	 maybe_free_temporary(Source2Register),
+	 allocate_data_temporary(Temporary2),
+	 subl(tflt, Temporary2),
+	 fcmps(Temporary2, f(0)),
+	 free_data_temporary(Temporary2)],
+	( Condition == lts, !,
+	  [fjlt(Address)]
+	; Condition == ges, !,
+	  [fjge(Address)]
+	; Condition == gts, !,
+	  [fjgt(Address)]
+	; Condition == les, !,
+	  [fjle(Address)]
+	).
+# endif
+jump(Type, Condition, Source1, Source2, Address) -->> !,
+	b_ea_to_i1_operand(Source1, Source1Operand),
+	b_ea_to_i1_operand(Source2, Source2Operand),
+	( i1_immediate(Source1Operand) ->
+	    ( i1_immediate(Source2Operand) ->
+		[movl(Source1Operand, Source1Register),
+		 allocate_temporary(Source1Register),
+		 cmpl(Source2Operand, Source1Register),
+		 free_temporary(Source1Register)],
+		CmpCondition = Condition
+	    ; % \+ i1_immediate(Source2Operand) ->
+		[cmpl(Source1Operand,Source2Operand)],
+		flip_condition(Condition, CmpCondition)
+	    )
+	; % \+ i1_immediate(Source1Operand) ->
+	    [cmpl(Source2Operand,Source1Operand)],
+	    CmpCondition = Condition
+	),
+	[maybe_free_temporary(Source1Operand),
+	 maybe_free_temporary(Source2Operand)],
+	( CmpCondition == eq , [jeq(Address)]
+	; CmpCondition == ne , [jne(Address)]
+	; CmpCondition == lts, [jlt(Address)]
+	; CmpCondition == ges, [jge(Address)]
+	; CmpCondition == gts, [jgt(Address)]
+	; CmpCondition == les, [jle(Address)]
+	; CmpCondition == ltu, [jmi(Address)]
+	; CmpCondition == geu, [jpl(Address)]
+	; CmpCondition == gtu, [jhi(Address)]
+	; CmpCondition == leu, [jls(Address)]
+	), !.
+#endif
+
+#if SPARC
+jump(tf, Condition, Source1, Source2, Address) -->>
+	equality_condition(Condition), !,
+	b_ea_to_i1_register(Source1, Source1Register),
+	b_ea_to_i1_register(Source2, Source2Register),
+	[cmp(Source1Register, Source2Register),
+	 maybe_free_temporary(Source2Register),
+	 maybe_free_temporary(Source1Register)],
+	( Condition == eq, [beq(Address)]
+	; Condition == ne, [bne(Address)]
+	),
+	[nop].
+jump(tf, Condition, Source1, Source2, Address) -->>
+	b_ea_to_i1_register(Source1, Source1Register),
+	[sub(Source1Register, tflt, Temporary1),
+	 maybe_free_temporary(Source1Register),
+	 allocate_temporary(Temporary1),
+	 st(Temporary1, [h]),
+	 free_temporary(Temporary1),
+	 ld([h], f(0))],
+	b_ea_to_i1_register(Source2, Source2Register),
+	[sub(Source2Register, tflt, Temporary2),
+	 maybe_free_temporary(Source2Register),
+	 allocate_temporary(Temporary2),
+	 st(Temporary2, [h+word(1)]),
+	 free_temporary(Temporary2),
+	 ld([h+word(1)], f(1)),
+	 fcmps(f(0), f(1)),
+	 nop],
+	( Condition == lts, [ fbl(Address)]
+	; Condition == ges, [fbge(Address)]
+	; Condition == gts, [ fbg(Address)]
+	; Condition == les, [fble(Address)]
+	), !,
+	[nop].
+jump(Type, Condition, Source1, Source2, Address) -->> !,
+	b_ea_to_i1_operand(Source1, Source1Operand),
+	b_ea_to_i1_operand(Source2, Source2Operand),
+	( i1_immediate(Source1Operand) ->
+	    ( i1_immediate(Source2Operand) ->
+		[set(Source1Operand, Source1Register),
+		 allocate_temporary(Source1Register),
+		 cmp(Source1Register, Source2Operand),
+		 free_temporary(Source1Register)],
+		CmpCondition = Condition
+	    ;
+		[cmp(Source2Operand,Source1Operand)],
+		flip_condition(Condition, CmpCondition)
+	    )
+	;
+	    [cmp(Source1Operand,Source2Operand)],
+	    CmpCondition = Condition
+	),
+	[maybe_free_temporary(Source1Operand),
+	 maybe_free_temporary(Source2Operand)],
+	( CmpCondition == eq , [ beq(Address)]
+	; CmpCondition == ne , [ bne(Address)]
+	; CmpCondition == lts, [  bl(Address)]
+	; CmpCondition == ges, [ bge(Address)]
+	; CmpCondition == gts, [  bg(Address)]
+	; CmpCondition == les, [ ble(Address)]
+	; CmpCondition == ltu, [ blu(Address)]
+	; CmpCondition == geu, [bgeu(Address)]
+	; CmpCondition == gtu, [ bgu(Address)]
+	; CmpCondition == leu, [bleu(Address)]
+	), !,
+	[nop].
+#endif
+
+#if MIPS
+jump(Type, Condition, Source1, Source2, Address) -->>
+	equality_condition(Condition), !,
+	b_ea_to_i1_operand(Source1, Source1Operand),
+	b_ea_to_i1_operand(Source2, Source2Operand),
+	( i1_immediate(Source1Operand) ->
+	    ( i1_immediate(Source2Operand) ->
+		[li(Source1Register, Source1Operand),
+		 allocate_temporary(Source1Register)],
+		( Condition == eq,
+		  [beq(Source1Register, Source2Operand, Address)]
+		; Condition == ne,
+		  [bne(Source1Register, Source2Operand, Address)]
+		),
+		[free_temporary(Source1Register)]
+	    ;
+		( Condition == eq,
+		  [beq(Source2Operand, Source1Operand, Address)]
+		; Condition == ne,
+		  [bne(Source2Operand, Source1Operand, Address)]
+		)
+	    )
+	;
+	    ( Condition == eq,
+	      [beq(Source1Operand, Source2Operand, Address)]
+	    ; Condition == ne,
+	      [bne(Source1Operand, Source2Operand, Address)]
+	    )
+	), !,
+	[maybe_free_temporary(Source1Operand),
+	 maybe_free_temporary(Source2Operand)].
+# if FLOAT
+jump(tf, Condition, Source1, Source2, Address) -->>
+	Source1 = tflt^Float1, !,
+	b_aea_to_i1_register(Source2, Source2Register),
+	[subu(Temporary, Source2Register, tflt),
+	 maybe_free_temporary(Source2Register),
+	 allocate_temporary(Temporary),
+	 mtc1(Temporary, f(0)),
+	 free_temporary(Temporary),
+	 'cvt.d.s'(f(0), f(0)),
+	 'li.d'(f(1), Float1)],
+	( Condition == lts, !,
+	  ['c.lt.d'(f(1), f(0))]
+	; Condition == ges, !,
+	  ['c.le.d'(f(0), f(1))]
+	; Condition == gts, !,
+	  ['c.lt.d'(f(0), f(1))]
+	; Condition == les, !,
+	  ['c.le.d'(f(1), f(0))]
+	),
+	[bc1t(Address)].
+jump(tf, Condition, Source1, Source2, Address) -->>
+	Source2 = tflt^Float2, !,
+	b_aea_to_i1_register(Source1, Source1Register),
+	[subu(Temporary, Source1Register, tflt),
+	 maybe_free_temporary(Source1Register),
+	 allocate_temporary(Temporary),
+	 mtc1(Temporary, f(0)),
+	 free_temporary(Temporary),
+	 'cvt.d.s'(f(0), f(0)),
+	 'li.d'(f(1), Float2)],
+	( Condition == lts, !,
+	  ['c.lt.d'(f(0), f(1))]
+	; Condition == ges, !,
+	  ['c.le.d'(f(1), f(0))]
+	; Condition == gts, !,
+	  ['c.lt.d'(f(1), f(0))]
+	; Condition == les, !,
+	  ['c.le.d'(f(0), f(1))]
+	),
+	[bc1t(Address)].
+jump(tf, Condition, Source1, Source2, Address) -->>
+	b_aea_to_i1_register(Source1, Source1Register),
+	[subu(Temporary1, Source1Register, tflt),
+	 maybe_free_temporary(Source1Register),
+	 allocate_temporary(Temporary1),
+	 mtc1(Temporary1, f(0)),
+	 free_temporary(Temporary1),
+	 'cvt.d.s'(f(0), f(0))],
+	b_aea_to_i1_register(Source2, Source2Register),
+	[subu(Temporary2, Source2Register, tflt),
+	 maybe_free_temporary(Source2Register),
+	 allocate_temporary(Temporary2),
+	 mtc1(Temporary2, f(1)),
+	 free_temporary(Temporary2),
+	 'cvt.d.s'(f(1), f(1))],
+	( Condition == lts, !,
+	  ['c.lt.d'(f(0), f(1))]
+	; Condition == ges, !,
+	  ['c.le.d'(f(1), f(0))]
+	; Condition == gts, !,
+	  ['c.lt.d'(f(1), f(0))]
+	; Condition == les, !,
+	  ['c.le.d'(f(0), f(1))]
+	),
+	[bc1t(Address)].
+# endif
+jump(Type, Condition, Source1, Source2, Address) -->> !,
+	b_ea_to_i1_operand(Source1, Source1Operand),
+	b_ea_to_i1_operand(Source2, Source2Operand),
+	( i1_immediate(Source1Operand) ->
+	    ( i1_immediate(Source2Operand) ->
+		[li(Source1Register, Source1Operand),
+		 allocate_temporary(Source1Register),
+		 Compare,
+		 free_temporary(Source1Register)],
+		CmpCondition = Condition,
+		Op1 = Source1Register,
+		Op2 = Source2Operand
+	    ;
+		[Compare],
+		flip_condition(Condition, CmpCondition),
+		Op1 = Source2Operand,
+		Op2 = Source1Operand
+	    )
+	;
+	    [Compare],
+	    CmpCondition = Condition,
+	    Op1 = Source1Operand,
+	    Op2 = Source2Operand
+	),
+	[maybe_free_temporary(Source1Operand),
+	 maybe_free_temporary(Source2Operand)],
+	( CmpCondition == eq , Compare =  beq(Op1, Op2, Address)
+	; CmpCondition == ne , Compare =  bne(Op1, Op2, Address)
+	; CmpCondition == lts, Compare =  blt(Op1, Op2, Address)
+	; CmpCondition == ges, Compare =  bge(Op1, Op2, Address)
+	; CmpCondition == gts, Compare =  bgt(Op1, Op2, Address)
+	; CmpCondition == les, Compare =  ble(Op1, Op2, Address)
+	; CmpCondition == ltu, Compare = bltu(Op1, Op2, Address)
+	; CmpCondition == geu, Compare = bgeu(Op1, Op2, Address)
+	; CmpCondition == gtu, Compare = bgtu(Op1, Op2, Address)
+	; CmpCondition == leu, Compare = bleu(Op1, Op2, Address)
+	), !.
+#endif
+
+#if PARISC
+This is Old BAM format.  It needs to be updated to follow the format of SPARC
+or MIPS.
+jump(Condition, Source1, Source2, Address) -->>
+	integer(Source1), !,
+	b_aea_to_i1_register(Source2, Source2Register),
+	( Condition == eq, !,
+	  ['comib,='(tint^Source1, Source2Register, Address)]
+	; Condition == ne, !,
+	  ['comib,<>'(tint^Source1, Source2Register, Address)]
+	; Condition == lts, !,
+	  ['comib,<'(tint^Source1, Source2Register, Address)]
+	; Condition == ges, !,
+	  ['comib,>='(tint^Source1, Source2Register, Address)]
+	; Condition == gts, !,
+	  ['comib,>'(tint^Source1, Source2Register, Address)]
+	; Condition == les, !,
+	  ['comib,<='(tint^Source1, Source2Register, Address)]
+	),
+	[maybe_free_temporary(Source2Register),
+	 nop].
+jump(Condition, Source1, Source2, Address) -->>
+	integer(Source2), !,
+	b_aea_to_i1_register(Source1, Source1Register),
+	( Condition == eq, !,
+	  ['comib,='(tint^Source2, Source1Register, Address)]
+	; Condition == ne, !,
+	  ['comib,<>'(tint^Source2, Source1Register, Address)]
+	; Condition == lts, !,
+	  ['comib,>'(tint^Source2, Source1Register, Address)]
+	; Condition == ges, !,
+	  ['comib,<='(tint^Source2, Source1Register, Address)]
+	; Condition == gts, !,
+	  ['comib,<'(tint^Source2, Source1Register, Address)]
+	; Condition == les, !,
+	  ['comib,>='(tint^Source2, Source1Register, Address)]
+	),
+	[maybe_free_temporary(Source1Register),
+	 nop].
+# if FLOAT
+jump(Condition, Source1, Source2, Address) -->>
+	float(Source1),
+	 float_equality_condition(Condition), !,
+	b_aea_to_i1_register(Source2, Source2Register),
+	( Condition == feq, !,
+	  ['comib,='(tflt^Source1, Source2Register, Address)]
+	; Condition == fne, !,
+	  ['comib,<>'(tflt^Source1, Source2Register, Address)]
+	),
+	[maybe_free_temporary(Source2Register),
+	 nop].
+jump(Condition, Source1, Source2, Address) -->>
+	float(Source2),
+	 float_equality_condition(Condition), !,
+	b_aea_to_i1_register(Source1, Source1Register),
+	( Condition == feq, !,
+	  ['comib,='(tflt^Source2, Source1Register, Address)]
+	; Condition == fne, !,
+	  ['comib,<>'(tflt^Source2, Source1Register, Address)]
+	),
+	[maybe_free_temporary(Source1Register),
+	 nop].
+jump(Condition, Source1, Source2, Address) -->>
+	float(Source1), !,
+	b_aea_to_i1_register(Source2, Source2Register),
+	[set(Source1, Temporary1),
+	 allocate_temporary(Temporary1),
+	 stw(Temporary1, [h]),
+	 free_temporary(Temporary1),
+	 copy(Source2Register, Temporary2),
+	 maybe_free_temporary(Source2Register),
+	 allocate_temporary(Temporary2),
+	 addi(-tflt, Temporary2, Temporary2),
+	 stw(Temporary2, [h+word(1)]),
+	 free_temporary(Temporary2),
+	 fldws([h], f(0)),
+	 fldws([h+word(1)], f(1))],
+	( Condition == lts, !,
+	  ['fcmp,<'(f(0), f(1))]
+	; Condition == ges, !,
+	  ['fcmp,>='(f(0), f(1))]
+	; Condition == gts, !,
+	  ['fcmp,>'(f(0), f(1))]
+	; Condition == les, !,
+	  ['fcmp,<='(f(0), f(1))]
+	),
+	[ftest,
+	 b(Address),
+	 nop].
+jump(Condition, Source1, Source2, Address) -->>
+	float(Source2), !,
+	b_aea_to_i1_register(Source1, Source1Register),
+	[copy(Source1Register, Temporary1),
+	 maybe_free_temporary(Source1Register),
+	 allocate_temporary(Temporary1),
+	 addi(-tflt, Temporary1, Temporary1),
+	 stw(Temporary1, [h]),
+	 free_temporary(Temporary1),
+	 set(Source2, Temporary2),
+	 allocate_temporary(Temporary2),
+	 stw(Temporary2, [h+word(1)]),
+	 free_temporary(Temporary2),
+	 fldws([h], f(0)),
+	 fldws([h+word(1)], f(1))],
+	( Condition == lts, !,
+	  ['fcmp,<'(f(0), f(1))]
+	; Condition == ges, !,
+	  ['fcmp,>='(f(0), f(1))]
+	; Condition == gts, !,
+	  ['fcmp,>'(f(0), f(1))]
+	; Condition == les, !,
+	  ['fcmp,<='(f(0), f(1))]
+	),
+	[ftest,
+	 b(Address),
+	 nop].
+# endif
+jump(Condition, Source1, Source2, Address) -->>
+	arithmetic_condition(Condition), !,
+	b_aea_to_i1_register(Source1, Source1Register),
+	b_aea_to_i1_register(Source2, Source2Register),
+	( Condition == eq, !,
+	  ['comb,='(Source1Register, Source2Register, Address)]
+	; Condition == ne, !,
+	  ['comb,<>'(Source1Register, Source2Register, Address)]
+	; Condition == lts, !,
+	  ['comb,<'(Source1Register, Source2Register, Address)]
+	; Condition == ges, !,
+	  ['comb,>='(Source1Register, Source2Register, Address)]
+	; Condition == gts, !,
+	  ['comb,>'(Source1Register, Source2Register, Address)]
+	; Condition == les, !,
+	  ['comb,<='(Source1Register, Source2Register, Address)]
+	),
+	[maybe_free_temporary(Source2Register),
+	 maybe_free_temporary(Source1Register),
+	 nop].
+# if FLOAT
+jump(Condition, Source1, Source2, Address) -->>
+	float_equality_condition(Condition), !,
+	b_aea_to_i1_register(Source1, Source1Register),
+	b_aea_to_i1_register(Source2, Source2Register),
+	( Condition == feq, !,
+	  ['comb,='(Source1Register, Source2Register, Address)]
+	; Condition == fne, !,
+	  ['comb,<>'(Source1Register, Source2Register, Address)]
+	),
+	[maybe_free_temporary(Source2Register),
+	 maybe_free_temporary(Source1Register),
+	 nop].
+jump(Condition, Source1, Source2, Address) -->>
+	b_aea_to_i1_register(Source1, Source1Register),
+	[copy(Source1Register, Temporary1),
+	 maybe_free_temporary(Source1Register),
+	 allocate_temporary(Temporary1),
+	 addi(-tflt, Temporary1, Temporary1),
+	 stw(Temporary1, [h]),
+	 free_temporary(Temporary1)],
+	b_aea_to_i1_register(Source2, Source2Register),
+	[copy(Source2Register, Temporary2),
+	 maybe_free_temporary(Source2Register),
+	 allocate_temporary(Temporary2),
+	 addi(-tflt, Temporary2, Temporary2),
+	 stw(Temporary2, [h+word(1)]),
+	 free_temporary(Temporary2),
+	 fldws([h], f(0)),
+	 fldws([h+word(1)], f(1))],
+	( Condition == lts, !,
+	  ['fcmp,<'(f(0), f(1))]
+	; Condition == ges, !,
+	  ['fcmp,>='(f(0), f(1))]
+	; Condition == gts, !,
+	  ['fcmp,>'(f(0), f(1))]
+	; Condition == les, !,
+	  ['fcmp,<='(f(0), f(1))]
+	),
+	[ftest,
+	 b(Address),
+	 nop].
+# endif
+#endif
+
+flip_condition( eq , eq  ).
+flip_condition( ne , ne  ).
+flip_condition( lts, gts ).
+flip_condition( ges, les ).
+flip_condition( gts, lts ).
+flip_condition( les, ges ).
+flip_condition( ltu, gtu ).
+flip_condition( geu, leu ).
+flip_condition( gtu, ltu ).
+flip_condition( leu, geu ).
+
+
+#if MC68020
+cut(Source) -->>
+	b_aea_to_i1_register(Source, SourceRegister),
+	i1_operand_to_b_register(SourceRegister, r(b)),
+	[maybe_free_temporary(SourceRegister),
+	 movl([b-word(CHOICE_POINT_H_OFFSET)], hb)].
+#endif
+
+#if SPARC
+cut(Source) -->>
+	b_aea_to_i1_register(Source, SourceRegister),
+	i1_operand_to_b_register(SourceRegister, r(b)),
+	[maybe_free_temporary(SourceRegister),
+	 ld([b-word(CHOICE_POINT_H_OFFSET)], hb)].
+#endif
+
+#if MIPS
+cut(Source) -->>
+	b_aea_to_i1_register(Source, SourceRegister),
+	i1_operand_to_b_register(SourceRegister, r(b)),
+	[maybe_free_temporary(SourceRegister),
+	 lw(hb, b-word(CHOICE_POINT_H_OFFSET))].
+#endif
+
+#if PARISC
+cut(Source) -->>
+	b_aea_to_i1_register(Source, SourceRegister),
+	i1_operand_to_b_register(SourceRegister, r(b)),
+	[maybe_free_temporary(SourceRegister),
+	 ldw([b-word(CHOICE_POINT_H_OFFSET)], hb)].
+#endif
+
+
+% Choice point creation and access.  A choice point is added to the stack
+% at the maximum of r(e) and r(b).  It has the following format:
+%
+%      Arg(0)
+%      Arg(1)
+%      ...
+%      Arg(n-1)
+%      h
+%      sda_queue_next
+%      tr
+%      original e
+%      cp
+%      original b
+%      address of next choice
+
+#if MC68020
+choice(1/_, Arguments, Address) -->> !,
+	[movl(b, Temporary1),
+	 allocate_temporary(Temporary1),
+	 cmpl(b, e),
+	 jls(Label),
+	 movl(e, b),
+	 label(Label)],
+	save_arguments(Arguments),
+	[
+# if SDA
+	 movl([&(sda_queue_next)], [post_increment(b)]),
+# endif
+	 movl(h, [post_increment(b)]),
+	 movl(tr, [post_increment(b)]),
+	 movl(e, [post_increment(b)]),
+	 movl(cp, [post_increment(b)]),
+	 movl(Temporary1, [post_increment(b)]),
+	 free_temporary(Temporary1),
+	 lea(Address, Temporary2),
+	 allocate_address_temporary(Temporary2),
+	 movl(Temporary2, [post_increment(b)]),
+	 free_address_temporary(Temporary2),
+	 movl(h, hb)].
+choice(I/N, Arguments, Address) -->>
+	I < N, !,
+	restore_arguments(Arguments),
+	[lea(Address, Temporary),
+	 allocate_address_temporary(Temporary),
+	 movl(Temporary, [b-word(CHOICE_POINT_RETRY_ADDRESS_OFFSET)]),
+	 free_address_temporary(Temporary)].
+choice(N/N, Arguments, fail) -->>
+	restore_arguments(Arguments),
+	[movl([b-word(CHOICE_POINT_B_OFFSET)], b),
+	 movl([b-word(CHOICE_POINT_H_OFFSET)], hb)].
+#endif
+
+#if SPARC
+choice(1/_, Arguments, Address) -->> !,
+	[cmp(e, b),
+	 bleu(Label),
+	 mov(b, Temporary1),
+	 allocate_temporary(Temporary1),
+	 mov(e, b),
+	 label(Label)],
+	save_arguments(Arguments, NumberOfArguments),
+	 ChoicePointSize is ( NumberOfArguments +
+	                       CHOICE_POINT_LAST_ARGUMENT_OFFSET ) /\ -2 ,
+	[add(b,word(ChoicePointSize),b),
+# if SDA
+	 ld([&(sda_queue_next)], Temporary2),
+	 allocate_temporary(Temporary2),
+	 st(Temporary2, [b-word(CHOICE_POINT_SDA_QUEUE_NEXT_OFFSET)]),
+	 free_temporary(Temporary2),
+# endif
+	 % Following code has been reordered by hand.  If auto-reorder	
+	 % is fast enough or efficiency gain small enough don't do it,
+	 % since it makes the code harder to follow.
+	 std(h, [b-word(CHOICE_POINT_H_OFFSET)]), % Stores h and tr
+%	 st(tr, [b-word(CHOICE_POINT_TR_OFFSET)]),
+	 sethi(hi(Address), Temporary3),
+	 allocate_temporary(Temporary3),
+	 st(e, [b-word(CHOICE_POINT_E_OFFSET)]),
+	 or(Temporary3, lo(Address), Temporary3),
+	 st(cp, [b-word(CHOICE_POINT_CP_OFFSET)]),
+	 mov(h, hb),
+	 st(Temporary1, [b-word(CHOICE_POINT_B_OFFSET)]),
+	 free_temporary(Temporary1),
+	 st(Temporary3, [b-word(CHOICE_POINT_RETRY_ADDRESS_OFFSET)]),
+	 free_temporary(Temporary3)].
+choice(I/N, Arguments, Address) -->>
+	I < N, !,
+	restore_arguments(Arguments),
+	[set(Address, Temporary),
+	 allocate_temporary(Temporary),
+	 st(Temporary, [b-word(CHOICE_POINT_RETRY_ADDRESS_OFFSET)]),
+	 free_temporary(Temporary)].
+choice(N/N, Arguments, fail) -->>
+	restore_arguments(Arguments),
+	[ld([b-word(CHOICE_POINT_B_OFFSET)], b),
+	 ld([b-word(CHOICE_POINT_H_OFFSET)], hb)].
+#endif
+
+#if MIPS
+choice(1/_, Arguments, Address) -->> !,
+	[noreorder,
+	 bltu(e, b, Label),
+	 move(Temporary1, b),
+	 allocate_temporary(Temporary1),
+	 reorder,
+	 move(b, e),
+	 label(Label)],
+	save_arguments(Arguments, NumberOfArguments),
+	 ChoicePointSize is ( NumberOfArguments +
+	                       CHOICE_POINT_LAST_ARGUMENT_OFFSET ) - 1 ,
+	[
+# if SDA
+	 sw(sda_queue_next, b+(word(ChoicePointSize)-
+	                       word(CHOICE_POINT_SDA_QUEUE_NEXT_OFFSET))),
+# endif
+	 sw(h, b+(word(ChoicePointSize)-word(CHOICE_POINT_H_OFFSET))),
+	 sw(tr, b+(word(ChoicePointSize)-word(CHOICE_POINT_TR_OFFSET))),
+	 sw(e, b+(word(ChoicePointSize)-word(CHOICE_POINT_E_OFFSET))),
+	 sw(cp, b+(word(ChoicePointSize)-word(CHOICE_POINT_CP_OFFSET))),
+	 sw(Temporary1, b+(word(ChoicePointSize)-word(CHOICE_POINT_B_OFFSET))),
+	 free_temporary(Temporary1),
+	 la(Temporary2, Address),
+	 allocate_temporary(Temporary2),
+	 sw(Temporary2, b+(word(ChoicePointSize)-
+	                   word(CHOICE_POINT_RETRY_ADDRESS_OFFSET))),
+	 free_temporary(Temporary2),
+	 addu(b, word(ChoicePointSize)),
+	 move(hb, h)].
+choice(I/N, Arguments, Address) -->>
+	I < N, !,
+	restore_arguments(Arguments),
+	[la(Temporary, Address),
+	 allocate_temporary(Temporary),
+	 sw(Temporary, b-word(CHOICE_POINT_RETRY_ADDRESS_OFFSET)),
+	 free_temporary(Temporary)].
+choice(N/N, Arguments, fail) -->>
+	restore_arguments(Arguments),
+	[lw(b, b-word(CHOICE_POINT_B_OFFSET)),
+	 lw(hb, b-word(CHOICE_POINT_H_OFFSET))].
+#endif
+
+#if PARISC
+choice(1/_, Arguments, Address) -->> !,
+	[copy(b, Temporary1),
+	 allocate_temporary(Temporary1),
+	 'comclr,>>='(e, b, zero),
+	 copy(b, e)],
+	save_arguments(Arguments),
+	[
+# if SDA
+	 ldw([&(sda_queue_next)], Temporary3),
+	 allocate_temporary(Temporary3),
+	 stwm(Temporary3, [b+word(1)]),
+	 free_temporary(Temporary3),
+# endif
+	 stwm(h, [b+word(1)]),
+	 stwm(tr, [b+word(1)]),
+	 stwm(e, [b+word(1)]),
+	 stwm(cp, [b+word(1)]),
+	 stwm(Temporary1, [b+word(1)]),
+	 free_temporary(Temporary1),
+	 ldil(left(Address), Temporary2),
+	 ldo(Temporary2+right(Address), Temporary2),
+	 allocate_temporary(Temporary2),
+	 stwm(Temporary2, [b+word(1)]),
+	 free_temporary(Temporary2),
+	 copy(h, hb)].
+choice(I/N, Arguments, Address) -->>
+	I < N, !,
+	restore_arguments(Arguments),
+	[ldil(left(Address), Temporary),
+	 ldo(Temporary+right(Address), Temporary),
+	 allocate_temporary(Temporary),
+	 stw(Temporary, [b-word(CHOICE_POINT_RETRY_ADDRESS_OFFSET)]),
+	 free_temporary(Temporary)].
+choice(N/N, Arguments, fail) -->>
+	restore_arguments(Arguments),
+	[ldw([b-word(CHOICE_POINT_B_OFFSET)], b),
+	 ldw([b-word(CHOICE_POINT_H_OFFSET)], hb)].
+#endif
+
+#if MC68020
+save_arguments([]) -->>
+	true.
+save_arguments([I|Arguments]) -->>
+	b_register_to_i1_register(r(I), Register),
+	[movl(Register, [post_increment(b)]),
+	 maybe_free_temporary(Register)],
+	save_arguments(Arguments).
+#endif
+
+#if SPARC
+save_arguments(Arguments, NumberOfArguments) -->>
+	save_arguments(Arguments, 0, NumberOfArguments).
+
+save_arguments([], NumberOfArguments, NumberOfArguments) -->>
+	true.
+save_arguments([I|Arguments], Number0, NumberOfArguments) -->>
+	b_register_to_i1_register(r(I), Register),
+	[st(Register, [b+word(Number0)]),
+	 maybe_free_temporary(Register)],
+	Number1 is Number0+1,
+	save_arguments(Arguments, Number1, NumberOfArguments).
+#endif
+
+#if MIPS
+save_arguments(Arguments, NumberOfArguments) -->>
+	save_arguments(Arguments, 0, NumberOfArguments).
+
+save_arguments([], NumberOfArguments, NumberOfArguments) -->>
+	true.
+save_arguments([I|Arguments], Number0, NumberOfArguments) -->>
+	b_register_to_i1_register(r(I), Register),
+	[sw(Register, b+word(Number0)),
+	 maybe_free_temporary(Register)],
+	Number1 is Number0+1,
+	save_arguments(Arguments, Number1, NumberOfArguments).
+#endif
+
+#if PARISC
+save_arguments([]) -->>
+	true.
+save_arguments([I|Arguments]) -->>
+	b_register_to_i1_register(r(I), Register),
+	[stwm(Register, [b+word(1)]),
+	 maybe_free_temporary(Register)],
+	save_arguments(Arguments).
+#endif
+
+restore_arguments(Arguments) -->>
+	length(Arguments, NumberOfArguments),
+#if SPARC
+	FirstArgOffset is (CHOICE_POINT_LAST_ARGUMENT_OFFSET +
+	                    NumberOfArguments ) /\ -2 ,
+#else
+	FirstArgOffset is CHOICE_POINT_LAST_ARGUMENT_OFFSET +
+	                   NumberOfArguments - 1 ,
+#endif
+	restore_arguments(Arguments, FirstArgOffset, 0).
+
+#if MC68020
+restore_arguments([], _, _) -->>
+	true.
+restore_arguments([no|Arguments], FirstArgOffset, Number) -->> !,
+	Number1 is Number+1,
+	restore_arguments(Arguments, FirstArgOffset, Number1).
+restore_arguments([I|Arguments], FirstArgOffset, Number) -->>
+	[movl([b-(word(FirstArgOffset)-word(Number))], Register),
+	 maybe_allocate_temporary(Register)],
+	i1_operand_to_b_register(Register, r(I)),
+	[maybe_free_temporary(Register)],
+	Number1 is Number+1,
+	restore_arguments(Arguments, FirstArgOffset, Number1).
+#endif
+
+#if SPARC
+restore_arguments([], _, _) -->>
+	true.
+restore_arguments([no|Arguments], FirstArgOffset, Number) -->> !,
+	Number1 is Number+1,
+	restore_arguments(Arguments, FirstArgOffset, Number1).
+restore_arguments([I|Arguments], FirstArgOffset, Number) -->>
+	[ld([b-(word(FirstArgOffset)-word(Number))], Register),
+	 maybe_allocate_temporary(Register)],
+	i1_operand_to_b_register(Register, r(I)),
+	[maybe_free_temporary(Register)],
+	Number1 is Number+1,
+	restore_arguments(Arguments, FirstArgOffset, Number1).
+#endif
+
+#if MIPS
+restore_arguments([], _, _) -->>
+	true.
+restore_arguments([no|Arguments], FirstArgOffset, Number) -->> !,
+	Number1 is Number+1,
+	restore_arguments(Arguments, FirstArgOffset, Number1).
+restore_arguments([I|Arguments], FirstArgOffset, Number) -->>
+	[lw(Register, b-(word(FirstArgOffset)-word(Number))),
+	 maybe_allocate_temporary(Register)],
+	i1_operand_to_b_register(Register, r(I)),
+	[maybe_free_temporary(Register)],
+	Number1 is Number+1,
+	restore_arguments(Arguments, FirstArgOffset, Number1).
+#endif
+
+#if PARISC
+restore_arguments([], _, _) -->>
+	true.
+restore_arguments([no|Arguments], FirstArgOffset, Number) -->> !,
+	Number1 is Number+1,
+	restore_arguments(Arguments, FirstArgOffset, Number1).
+restore_arguments([I|Arguments], FirstArgOffset, Number) -->>
+	[ldw([b-(word(FirstArgOffset)-word(Number))], Register),
+	 maybe_allocate_temporary(Register)],
+	i1_operand_to_b_register(Register, r(I)),
+	[maybe_free_temporary(Register)],
+	Number1 is Number+1,
+	restore_arguments(Arguments, FirstArgOffset, Number1).
+#endif
+
+
+#if MC68020
+fail -->>
+	[jmp(fail)].
+#endif
+
+#if SPARC
+fail -->>
+	[ba(fail),nop].
+#endif
+
+#if MIPS
+fail -->>
+	[j(fail)].
+#endif
+
+#if PARISC
+fail -->>
+	[b(fail),
+	 nop].
+#endif
+
+
+arithmetic_condition(eq).
+arithmetic_condition(ne).
+arithmetic_condition(lts).
+arithmetic_condition(ges).
+arithmetic_condition(gts).
+arithmetic_condition(les).
+
+equality_condition(eq).
+equality_condition(ne).
+@
+
+
+1.13
+log
+@Fixed use of at(0) in hash instruction, where a data temporary was needed
+@
+text
+@d1391 4
+a1394 4
+		[movl(Source2Operand, Source2Register),
+		 allocate_temporary(Source2Register),
+		 cmpl(Source1Operand, Source2Register),
+		 free_temporary(Source2Register)],
+d1396 1
+a1396 1
+	    ;
+d1398 1
+a1398 1
+		CmpCondition = Condition
+d1400 1
+a1400 1
+	;
+d1402 1
+a1402 1
+	    flip_condition(Condition, CmpCondition)
+@
+
+
+1.12
+log
+@conditional jump was generating bad 68K compare (immediate as 2nd operand).
+@
+text
+@d120 1
+a120 1
+	[allocate_temporary(Temporary2),
+d131 2
+a132 2
+	[free_temporary(Temporary2),
+	 maybe_free_temporary(SourceRegister),
+d144 1
+a144 1
+	 allocate_temporary(Temporary2),
+d149 1
+a149 1
+	[free_temporary(Temporary2),
+d163 1
+a163 1
+	 allocate_temporary(Temporary1)],
+d165 1
+a165 1
+	[allocate_temporary(Temporary3),
+d169 2
+a170 2
+	[free_temporary(Temporary3),
+	 free_temporary(Temporary1),
+d525 1
+a525 1
+probe_hash_table(dt(0), at(0)) --> !,
+d530 2
+a531 2
+	[movl(BucketRegister, at(0)),
+	 allocate_address_temporary(at(0)),
+d534 1
+a534 1
+	 free_address_temporary(at(0)),
+d536 1
+a536 1
+probe_hash_table(KeyRegister, at(0)) --> !,
+d546 2
+a547 2
+	 movl(BucketRegister, at(0)),
+	 allocate_address_temporary(at(0)),
+d550 1
+a550 1
+	 free_address_temporary(at(0)),
+@
+
+
+1.11
+log
+@ Fixed bugs in MIPS code for BAM mods
+@
+text
+@d1312 1
+a1312 1
+		[cmpl(Source2Operand,Source1Operand)]
+@
+
+
+1.10
+log
+@Removed module system stuff
+Fixed problems with new 68K stuff
+@
+text
+@d70 2
+a71 2
+# if MC68020
+#  if BAM_MODS
+d113 1
+a113 1
+#  else
+d137 1
+a137 1
+#   if FLOAT
+d155 1
+a155 1
+#   endif
+a174 1
+#  endif
+d176 1
+d178 2
+a179 2
+# if SPARC
+#  if BAM_MODS
+d226 1
+a226 1
+#  else
+d250 1
+a250 1
+#   if FLOAT
+d267 1
+a267 1
+#   endif
+a286 1
+#  endif
+d288 1
+d290 2
+a291 2
+# if MIPS
+#  if BAM_MODS
+d326 1
+a326 1
+#  else
+d351 1
+a351 1
+#if FLOAT
+d364 1
+a364 1
+	 word(EndLabel),
+d368 1
+a368 1
+#endif
+d376 1
+a376 1
+	 allocate_temporary(Temporary1),
+a387 1
+#  endif
+d389 1
+d391 3
+a393 3
+# if PARISC
+#  if BAM_MODS
+#  else
+d416 1
+a416 1
+#if FLOAT
+d433 1
+a433 1
+#endif
+a451 1
+#  endif
+d453 1
+d455 2
+a456 2
+# if VLSI_BAM
+#  if BAM_MODS
+d486 1
+a486 1
+#  else
+a519 1
+#  endif
+d521 1
+d523 2
+a524 2
+# if !BAM_MODS
+#  if MC68020
+d553 1
+a553 1
+#  endif
+d555 1
+a555 1
+#  if SPARC
+d581 1
+a581 1
+#  endif
+d583 1
+a583 1
+#  if MIPS
+d612 1
+a612 1
+#  endif
+d614 1
+a614 1
+#  if PARISC
+d636 1
+a636 1
+#  endif
+d638 1
+a638 1
+#  if VLSI_BAM
+a662 1
+#  endif
+d664 1
+d667 2
+a668 2
+# if MC68020
+#  if BAM_MODS
+d685 1
+a685 1
+#if FLOAT
+d688 1
+a688 1
+#endif
+d698 1
+a698 1
+#if FLOAT
+d701 1
+a701 1
+#endif
+d709 1
+a709 1
+#  else
+d721 1
+a721 1
+#   if TVAR != 0
+d723 1
+a723 1
+#   endif
+d727 1
+a727 1
+#if FLOAT
+d745 1
+a745 1
+#endif
+a756 1
+#  endif
+d758 1
+d760 2
+a761 2
+# if SPARC
+#  if BAM_MODS
+d778 1
+a778 1
+#if FLOAT
+d781 1
+a781 1
+#endif
+d792 1
+a792 1
+#if FLOAT
+d795 1
+a795 1
+#endif
+d803 1
+a803 1
+#  else
+d813 1
+a813 1
+#   if TVAR != 0
+d819 1
+a819 2
+#   endif
+#   if TVAR == 0
+d821 1
+a821 1
+#   endif
+d825 1
+a825 1
+#if FLOAT
+d841 1
+a841 2
+#   endif
+#   if TVAR == 0
+d847 1
+a847 1
+#endif
+a860 1
+#  endif
+d862 1
+d864 2
+a865 2
+# if MIPS
+#  if BAM_MODS
+d882 1
+a882 1
+#if FLOAT
+d885 1
+a885 1
+#endif
+d894 1
+a894 1
+#if FLOAT
+d897 1
+a897 1
+#endif
+d904 1
+a904 1
+#  else
+d920 1
+a920 1
+#if FLOAT
+d936 1
+a936 1
+#endif
+a945 1
+#  endif
+d947 1
+d949 2
+a950 2
+# if PARISC
+#  if BAM_MODS
+d967 1
+a967 1
+#if FLOAT
+d970 1
+a970 1
+#endif
+d979 1
+a979 1
+#if FLOAT
+d982 1
+a982 1
+#endif
+d989 1
+a989 1
+#  else
+d1005 1
+a1005 1
+#if FLOAT
+d1021 1
+a1021 1
+#endif
+a1033 1
+#  endif
+d1035 1
+d1037 2
+a1038 2
+# if VLSI_BAM
+#  if BAM_MODS
+d1056 1
+a1056 1
+#  else
+a1060 1
+#  endif
+d1062 1
+d1064 1
+a1064 1
+# if BAM_MODS
+d1077 1
+a1077 1
+# endif
+d1081 1
+a1081 1
+#  if MC68020
+d1095 1
+a1095 1
+#if FLOAT
+d1109 2
+a1110 2
+#endif
+#   if TVAR == 0
+d1122 1
+a1122 1
+#   endif
+d1135 1
+a1135 1
+#  endif
+d1137 1
+a1137 1
+#  if SPARC
+d1152 1
+a1152 1
+#if FLOAT
+d1167 2
+a1168 2
+#endif
+#   if TVAR == 0
+d1179 1
+a1179 1
+#   endif
+d1193 1
+a1193 1
+#  endif
+d1195 1
+a1195 1
+#  if MIPS
+d1208 1
+a1208 1
+#if FLOAT
+d1221 1
+a1221 1
+#endif
+d1233 1
+a1233 1
+#  endif
+d1235 1
+a1235 1
+#  if PARISC
+d1249 1
+a1249 1
+#if FLOAT
+d1263 1
+a1263 1
+#endif
+d1276 1
+a1276 1
+#  endif
+d1278 1
+a1278 1
+#  if VLSI_BAM
+d1296 1
+a1296 1
+#  endif
+d1300 1
+a1300 1
+# if MC68020
+d1322 1
+a1322 1
+#  if FLOAT
+d1385 1
+a1385 1
+#  endif
+d1417 1
+a1417 1
+# endif
+d1419 1
+a1419 1
+# if SPARC
+d1486 1
+a1486 1
+# endif
+d1488 1
+a1488 1
+# if MIPS
+d1519 1
+a1519 1
+#  if FLOAT
+d1585 1
+a1585 1
+#  endif
+d1595 1
+a1595 1
+		CmpCondition = Condition
+d1623 1
+a1623 1
+# endif
+d1625 1
+a1625 1
+# if PARISC
+d1664 1
+a1664 1
+#if FLOAT
+d1741 1
+a1741 1
+#endif
+d1762 1
+a1762 1
+#if FLOAT
+d1804 1
+a1805 1
+# endif
+d1819 1
+a1819 1
+# if MC68020
+d1825 1
+a1825 1
+# endif
+d1827 1
+a1827 1
+# if SPARC
+d1833 1
+a1833 1
+# endif
+d1835 1
+a1835 1
+# if MIPS
+d1841 1
+a1841 1
+# endif
+d1843 1
+a1843 1
+# if PARISC
+d1849 1
+a1849 1
+# endif
+d1867 1
+a1867 1
+# if MC68020
+d1877 1
+a1877 1
+#  if SDA
+d1879 1
+a1879 1
+#  endif
+d1902 1
+a1902 1
+# endif
+d1904 1
+a1904 1
+# if SPARC
+d1916 1
+a1916 1
+#  if SDA
+d1921 1
+a1921 1
+#  endif
+d1948 1
+a1948 1
+# endif
+d1950 1
+a1950 1
+# if MIPS
+d1963 1
+a1963 1
+#  if SDA
+d1966 1
+a1966 1
+#  endif
+d1991 1
+a1991 1
+# endif
+d1993 1
+a1993 1
+# if PARISC
+d2001 1
+a2001 1
+#  if SDA
+d2006 1
+a2006 1
+#  endif
+d2031 1
+a2031 1
+# endif
+d2033 1
+a2033 1
+# if MC68020
+d2041 1
+a2041 1
+# endif
+d2043 1
+a2043 1
+# if SPARC
+d2055 1
+a2055 1
+# endif
+d2057 1
+a2057 1
+# if MIPS
+d2069 1
+a2069 1
+# endif
+d2071 1
+a2071 1
+# if PARISC
+d2079 1
+a2079 1
+# endif
+d2083 1
+a2083 1
+# if SPARC
+d2086 1
+a2086 1
+# else
+d2089 1
+a2089 1
+# endif
+d2092 1
+a2092 1
+# if MC68020
+d2105 1
+a2105 1
+# endif
+d2107 1
+a2107 1
+# if SPARC
+d2120 1
+a2120 1
+# endif
+d2122 1
+a2122 1
+# if MIPS
+d2135 1
+a2135 1
+# endif
+d2137 1
+a2137 1
+# if PARISC
+d2150 1
+a2150 1
+# endif
+d2153 1
+a2153 1
+# if MC68020
+d2156 1
+a2156 1
+# endif
+d2158 1
+a2158 1
+# if SPARC
+d2161 1
+a2161 1
+# endif
+d2163 1
+a2163 1
+# if MIPS
+d2166 1
+a2166 1
+# endif
+d2168 1
+a2168 1
+# if PARISC
+d2172 1
+a2172 1
+# endif
+@
+
+
+1.9
+log
+@*** empty log message ***
+@
+text
+@d76 1
+a76 1
+	b_ea_to_i1_prefer_address_register(Source, SourceRegister),
+d118 1
+a118 1
+	b_ea_to_i1_prefer_address_register(Source, SourceRegister),
+d120 1
+a120 1
+	[allocate_data_temporary(Temporary2),
+d131 1
+a131 1
+	[free_data_temporary(Temporary2),
+d144 1
+a144 1
+	 allocate_data_temporary(Temporary2),
+d149 1
+a149 1
+	[free_data_temporary(Temporary2),
+d160 1
+a160 1
+	b_ea_to_i1_prefer_address_register(Source, SourceRegister),
+d163 1
+a163 1
+	 allocate_data_temporary(Temporary1)],
+d165 1
+a165 1
+	[allocate_data_temporary(Temporary3),
+d169 2
+a170 2
+	[free_data_temporary(Temporary3),
+	 free_data_temporary(Temporary1),
+d1314 1
+a1314 1
+		[cmp(Source2Operand,Source1Operand)]
+d1395 1
+a1395 1
+		 cmp(Source1Operand, Source2Register),
+d1399 1
+a1399 1
+		[cmp(Source1Operand,Source2Operand)],
+d1403 1
+a1403 1
+	    [cmp(Source2Operand,Source1Operand)],
+@
+
+
+1.8
+log
+@Removed module system stuff
+Fixed b/i1 operand translation
+@
+text
+@d1335 1
+a1335 1
+	( Condition == flts, !,
+d1337 1
+a1337 1
+	; Condition == fges, !,
+d1339 1
+a1339 1
+	; Condition == fgts, !,
+d1341 1
+a1341 1
+	; Condition == fles, !,
+d1354 1
+a1354 1
+	( Condition == flts, !,
+d1356 1
+a1356 1
+	; Condition == fges, !,
+d1358 1
+a1358 1
+	; Condition == fgts, !,
+d1360 1
+a1360 1
+	; Condition == fles, !,
+d1378 1
+a1378 1
+	( Condition == flts, !,
+d1380 1
+a1380 1
+	; Condition == fges, !,
+d1382 1
+a1382 1
+	; Condition == fgts, !,
+d1384 1
+a1384 1
+	; Condition == fles, !,
+d1532 1
+a1532 1
+	( Condition == flts, !,
+d1534 1
+a1534 1
+	; Condition == fges, !,
+d1536 1
+a1536 1
+	; Condition == fgts, !,
+d1538 1
+a1538 1
+	; Condition == fles, !,
+d1552 1
+a1552 1
+	( Condition == flts, !,
+d1554 1
+a1554 1
+	; Condition == fges, !,
+d1556 1
+a1556 1
+	; Condition == fgts, !,
+d1558 1
+a1558 1
+	; Condition == fles, !,
+d1577 1
+a1577 1
+	( Condition == flts, !,
+d1579 1
+a1579 1
+	; Condition == fges, !,
+d1581 1
+a1581 1
+	; Condition == fgts, !,
+d1583 1
+a1583 1
+	; Condition == fles, !,
+d1704 1
+a1704 1
+	( Condition == flts, !,
+d1706 1
+a1706 1
+	; Condition == fges, !,
+d1708 1
+a1708 1
+	; Condition == fgts, !,
+d1710 1
+a1710 1
+	; Condition == fles, !,
+d1731 1
+a1731 1
+	( Condition == flts, !,
+d1733 1
+a1733 1
+	; Condition == fges, !,
+d1735 1
+a1735 1
+	; Condition == fgts, !,
+d1737 1
+a1737 1
+	; Condition == fles, !,
+d1794 1
+a1794 1
+	( Condition == flts, !,
+d1796 1
+a1796 1
+	; Condition == fges, !,
+d1798 1
+a1798 1
+	; Condition == fgts, !,
+d1800 1
+a1800 1
+	; Condition == fles, !,
+@
+
+
+1.7
+log
+@flip_condition was coded incorrectly.  It reversed the sense of the
+condition.  It should have reversed the direction (i.e., give the smae
+same test for swapped operands).
+@
+text
+@d4 1
+a4 1
+ * Copyright (C) 1992 Ralph Clarke Haygood, Thomas W. Getzinger.
+a12 48
+#if MODULAR
+module	conditional.
+import	b_aea_imm_to_i1_operand/7,
+	b_aea_to_i1_register/6,
+	b_immediate_to_i1_operand/5,
+	b_register_to_i1_register/6,
+	denumerable_tag/1,
+#if FLOAT
+	float_tag/1,
+#endif
+	get_denumerable_tag/4,
+#if FLOAT
+	get_float_tag/4,
+#endif
+	get_pointer_tag/4,
+	hash_table_size/2,
+	i1_operand_to_b_register/6,
+	ord_register/5.
+export
+# if BAM_MODS
+	hash/6,
+# else
+	hash/7,
+# endif
+	switch/9,
+	test/8,
+	jump/8,
+	choice/7,
+	cut/5,
+	fail/4.
+#endif
+
+#if MODULAR && SOURCE
+# if AQUARIUS
+#  include "b_to_i1.modes"
+#  include "arithmetic.modes"
+:- option(analyze).
+#if FLOAT
+:- option(float).
+#endif
+:- notoption(comment).
+# endif
+
+:- prolog_flag(character_escapes, _, on).
+
+:- dynamic verbose/0, intermediate_input/0, profile/0.
+#endif
+
+a28 1
+#if SPARC
+a31 1
+#endif
+a67 8
+#if MODULAR && (MODES | SOURCE)
+# if BAM_MODS
+:- ENTRY(hash(A,B,C,D,E,F),(uninit(D),uninit_reg(F)),nonvar(C),nonvar(B),n).
+# else
+:- ENTRY(hash(A,B,C,D,E,F,G,H),(uninit(F),uninit_reg(H)),nonvar(E),true,n).
+# endif
+#endif
+
+a69 1
+#if SOURCE
+d163 1
+a163 1
+	 allocate_data_temporary(Temporary1),
+a664 1
+#endif
+a666 11
+#if MODULAR && (MODES | SOURCE)
+# if BAM_MODS
+:- ENTRY(switch(B,C,D,E,F,G,H,I),(uninit(G),uninit_reg(I)),
+	(nonvar(E),nonvar(F)),(nonvar(B),nonvar(F)),n).
+# else
+:- ENTRY(switch(A,B,C,D,E,F,G,H,I),(uninit(G),uninit_reg(I)),nonvar(F),
+	(nonvar(B),nonvar(F)),n).
+# endif
+#endif
+
+#if SOURCE
+a1079 1
+#endif
+a1082 6
+# if MODULAR && (MODES | SOURCE)
+:- ENTRY(test(A,B,C,D,E,F,G,H),(uninit(F),uninit_reg(H)),nonvar(E),
+	(nonvar(C),nonvar(E)),n).
+# endif
+
+# if SOURCE
+a1298 1
+# endif
+a1300 4
+#if MODULAR && (MODES | SOURCE)
+:- ENTRY(jump(Z,A,B,C,D,E,F,G,H),(uninit(F),uninit_reg(H)),nonvar(E),
+	(ground(Z),ground(A),nonvar(B),nonvar(C),nonvar(E)),n).
+#endif
+a1301 1
+#if SOURCE
+a1818 1
+#endif
+a1820 6
+#if MODULAR && (MODES | SOURCE)
+:- ENTRY(cut(A,B,C,D,E),(uninit_reg(C),uninit_reg(E)),nonvar(B),
+	(nonvar(A),nonvar(B)),n).
+#endif
+
+#if SOURCE
+a1851 1
+#endif
+a1868 6
+#if MODULAR && (MODES | SOURCE)
+:- ENTRY(choice(A,B,C,D,E,F,G),(uninit_reg(E),uninit_reg(G)),nonvar(D),
+	(nonvar(A),nonvar(B),nonvar(D)),n).
+#endif
+
+#if SOURCE
+a2152 1
+#endif
+a2154 6
+#if MODULAR && (MODES | SOURCE)
+:- ENTRY(fail(A,B,C,D),(uninit_reg(B),uninit_reg(D)),nonvar(A),
+	(nonvar(A),nonvar(B),nonvar(C)),n).
+#endif
+
+#if SOURCE
+a2174 1
+#endif
+a2176 6
+#if MODULAR && (MODES | SOURCE)
+:- ENTRY(arithmetic_condition(A),true,true,ground(A),n).
+:- ENTRY(equality_condition(A),true,true,ground(A),n).
+#endif
+
+#if SOURCE
+a2185 6
+#endif
+
+
+#if MODULAR
+end conditional.
+#endif
+@
+
+
+1.6
+log
+@Added missing predicate flip_condition/2.
+@
+text
+@d1893 10
+a1902 10
+flip_condition( eq , ne  ).
+flip_condition( ne , eq  ).
+flip_condition( lts, ges ).
+flip_condition( ges, lts ).
+flip_condition( gts, les ).
+flip_condition( les, gts ).
+flip_condition( ltu, geu ).
+flip_condition( geu, ltu ).
+flip_condition( gtu, leu ).
+flip_condition( leu, gtu ).
+@
+
+
+1.5
+log
+@Fixed reference to probe_hash_table.
+@
+text
+@d1408 1
+a1408 1
+#if FLOAT
+d1471 1
+a1471 1
+#endif
+d1605 1
+a1605 1
+#if FLOAT
+d1671 1
+a1671 1
+#endif
+d1892 11
+@
+
+
+1.4
+log
+@Changed reference to i1_register_to_b_register to i1_operand_to_b_register
+@
+text
+@d98 2
+d195 2
+a196 2
+	 label(EndLabel)].
+#if FLOAT
+d214 1
+a214 1
+#endif
+d309 1
+a309 1
+#if FLOAT
+d326 1
+a326 1
+#endif
+@
+
+
+1.3
+log
+@rm *~
+Added missing "]" from has.
+@
+text
+@d29 1
+a29 1
+	i1_register_to_b_register/6,
+a82 1
+#if SPARC && BAM_MODS
+a83 3
+#else
+pred_info( i1_register_to_b_register, 2, [state,dcg]).
+#endif
+@
+
+
+1.2
+log
+@ Committed to some BAM changes.
+@
+text
+@d336 1
+a336 1
+	 allocate_temporary(Temporary1),
+@
+
+
+1.1
+log
+@Initial revision
+@
+text
+@d35 1
+a35 1
+	hash/8,
+d42 1
+a42 2
+	fail/4,
+	jump_nt/8.
+a77 1
+# if BAM_MODS
+a80 4
+# else
+pred_info( b_immediate_to_i1_operand, 3, [state,dcg]).
+pred_info( b_aea_imm_to_i1_operand,   3, [state,dcg]).
+# endif
+a91 1
+pred_info( jump,              5, [state,dcg]).
+d93 1
+a93 1
+pred_info( hash,              4, [state,dcg]).
+a95 2
+pred_info( jump,              4, [state,dcg]).
+pred_info( jump_nt,           4, [state,dcg]).
+d97 1
+a112 2
+# else
+pred_info( probe_hash_table,  2, [dcg]).
+d124 1
+a124 2
+:- ENTRY(hash(A,B,C,D,E,F,G,H),(uninit(F),uninit_reg(H)),nonvar(E),
+	(ground(A),nonvar(B),ground(C),nonvar(E)),n).
+d175 2
+a176 2
+hash(denumerable, Source, NumberOfPairs, Address) -->>
+	hash_table_size(NumberOfPairs, Log2Size),
+d179 1
+a179 3
+	b_aea_to_i1_register(Source, SourceRegister),
+	[lea(Address, Temporary1),
+	 allocate_address_temporary(Temporary1)],
+d190 8
+a197 6
+	 lsll(Specifier, Temporary2),
+	 addl(Temporary2, Temporary1),
+	 free_data_temporary(Temporary2)],
+	probe_hash_table(SourceRegister, Temporary1),
+	[free_address_temporary(Temporary1),
+	 maybe_free_temporary(SourceRegister)].
+d199 2
+a200 2
+hash(float, Source, NumberOfPairs, Address) -->>
+	hash_table_size(NumberOfPairs, Log2Size),
+d203 2
+a204 4
+	b_aea_to_i1_register(Source, SourceRegister),
+	[lea(Address, Temporary1),
+	 allocate_address_temporary(Temporary1),
+	 movl(SourceRegister, Temporary2),
+d208 8
+a215 6
+	 lsll(Specifier, Temporary2),
+	 addl(Temporary2, Temporary1),
+	 free_data_temporary(Temporary2)],
+	probe_hash_table(SourceRegister, Temporary1),
+	[free_address_temporary(Temporary1),
+	 maybe_free_temporary(SourceRegister)].
+d217 2
+a218 2
+hash(structure, Source, NumberOfPairs, Address) -->>
+	hash_table_size(NumberOfPairs, Log2Size),
+d221 1
+a221 1
+	b_aea_to_i1_prefer_address_register(Source, SourceRegister),
+d224 1
+a224 3
+	 allocate_temporary(Temporary1),
+	 lea(Address, Temporary2),
+	 allocate_address_temporary(Temporary2)],
+d228 8
+a235 6
+	 lsll(Specifier, Temporary3),
+	 addl(Temporary3, Temporary2),
+	 free_data_temporary(Temporary3)],
+	probe_hash_table(Temporary1, Temporary2),
+	[free_address_temporary(Temporary2),
+	 free_temporary(Temporary1)].
+d288 2
+a289 2
+hash(denumerable, Source, NumberOfPairs, Address) -->>
+	hash_table_size(NumberOfPairs, Log2Size),
+d292 1
+a292 3
+	b_aea_to_i1_register(Source, SourceRegister),
+	[set(Address, Temporary1),
+	 allocate_temporary(Temporary1)],
+d303 8
+a310 6
+	 sll(Temporary2, Specifier, Temporary2),
+	 add(Temporary1, Temporary2, Temporary1),
+	 free_temporary(Temporary2)],
+	probe_hash_table(SourceRegister, Temporary1),
+	[free_temporary(Temporary1),
+	 maybe_free_temporary(SourceRegister)].
+d312 2
+a313 2
+hash(float, Source, NumberOfPairs, Address) -->>
+	hash_table_size(NumberOfPairs, Log2Size),
+d316 2
+a317 4
+	b_aea_to_i1_register(Source, SourceRegister),
+	[set(Address, Temporary1),
+	 allocate_temporary(Temporary1),
+	 mov(SourceRegister, Temporary2),
+a318 1
+	 srl(BITS_PER_FLOAT_TAG, Temporary2),
+d320 8
+a327 6
+	 sll(Temporary2, Specifier, Temporary2),
+	 add(Temporary1, Temporary2, Temporary1),
+	 free_temporary(Temporary2)],
+	probe_hash_table(SourceRegister, Temporary1),
+	[free_temporary(Temporary1),
+	 maybe_free_temporary(SourceRegister)].
+d329 2
+a330 2
+hash(structure, Source, NumberOfPairs, Address) -->>
+	hash_table_size(NumberOfPairs, Log2Size),
+d333 1
+a333 1
+	b_aea_to_i1_register(Source, SourceRegister),
+a336 2
+	 set(Address, Temporary2),
+	 allocate_temporary(Temporary2)],
+d340 8
+a347 6
+	 sll(Temporary3, Specifier, Temporary3),
+	 add(Temporary2, Temporary3, Temporary2),
+	 free_temporary(Temporary3)],
+	probe_hash_table(Temporary1, Temporary2),
+	[free_temporary(Temporary2),
+	 free_temporary(Temporary1)].
+d388 2
+a389 2
+hash(denumerable, Source, NumberOfPairs, Address) -->>
+	hash_table_size(NumberOfPairs, Log2Size),
+d392 1
+a392 3
+	b_aea_to_i1_register(Source, SourceRegister),
+	[la(Temporary1, Address),
+	 allocate_temporary(Temporary1)],
+d404 8
+a411 6
+	 sll(Temporary2, Specifier),
+	 addu(Temporary1, Temporary2),
+	 free_temporary(Temporary2)],
+	probe_hash_table(SourceRegister, Temporary1),
+	[free_temporary(Temporary1),
+	 maybe_free_temporary(SourceRegister)].
+d413 1
+a413 1
+hash(float, Source, NumberOfPairs, Address) -->>
+d417 2
+a418 4
+	b_aea_to_i1_register(Source, SourceRegister),
+	[la(Temporary1, Address),
+	 allocate_temporary(Temporary1),
+	 sra(Temporary2, SourceRegister, BITS_PER_FLOAT_TAG),
+d421 8
+a428 6
+	 sll(Temporary2, Specifier),
+	 addu(Temporary1, Temporary2),
+	 free_temporary(Temporary2)],
+	probe_hash_table(SourceRegister, Temporary1),
+	[free_temporary(Temporary1),
+	 maybe_free_temporary(SourceRegister)].
+d430 2
+a431 2
+hash(structure, Source, NumberOfPairs, Address) -->>
+	hash_table_size(NumberOfPairs, Log2Size),
+d434 1
+a434 1
+	b_aea_to_i1_register(Source, SourceRegister),
+a437 2
+	 la(Temporary2, Address),
+	 allocate_temporary(Temporary2)],
+d441 8
+a448 6
+	 sll(Temporary3, Specifier),
+	 addu(Temporary2, Temporary3),
+	 free_temporary(Temporary3)],
+	probe_hash_table(Temporary1, Temporary2),
+	[free_temporary(Temporary2),
+	 free_temporary(Temporary1)].
+d455 2
+a456 2
+hash(denumerable, Source, NumberOfPairs, Address) -->>
+	hash_table_size(NumberOfPairs, Log2Size),
+d459 1
+a459 4
+	b_aea_to_i1_register(Source, SourceRegister),
+	[ldil(left(Address), Temporary1),
+	 allocate_temporary(Temporary1),
+	 ldo(Temporary1+right(Address), Temporary1)],
+d469 8
+a476 6
+	 zdep(Temporary2, Specifier, Log2Size2, Temporary2),
+	 add(Temporary1, Temporary2, Temporary1),
+	 free_temporary(Temporary2)],
+	probe_hash_table(SourceRegister, Temporary1),
+	[free_temporary(Temporary1),
+	 maybe_free_temporary(SourceRegister)].
+d478 2
+a479 2
+hash(float, Source, NumberOfPairs, Address) -->>
+	hash_table_size(NumberOfPairs, Log2Size),
+d482 3
+a484 6
+	b_aea_to_i1_register(Source, SourceRegister),
+	[ldil(left(Address), Temporary1),
+	 allocate_temporary(Temporary1),
+	 ldo(Temporary1+right(Address), Temporary1),
+	 Position is 31 - BITS_PER_FLOAT_TAG,
+	 extru(SourceRegister, Position, Log2Size2, Temporary2),
+d486 8
+a493 6
+	 zdep(Temporary2, Specifier, Log2Size2, Temporary2),
+	 add(Temporary1, Temporary2, Temporary1),
+	 free_temporary(Temporary2)],
+	probe_hash_table(SourceRegister, Temporary1),
+	[free_temporary(Temporary1),
+	 maybe_free_temporary(SourceRegister)].
+d495 2
+a496 2
+hash(structure, Source, NumberOfPairs, Address) -->>
+	hash_table_size(NumberOfPairs, Log2Size),
+d499 1
+a499 1
+	b_aea_to_i1_register(Source, SourceRegister),
+d502 1
+a502 4
+	 allocate_temporary(Temporary1),
+	 ldil(left(Address), Temporary2),
+	 allocate_temporary(Temporary2),
+	 ldo(Temporary2+right(Address), Temporary2)],
+d505 8
+a512 6
+	 zdep(Temporary3, Specifier, Log2Size2, Temporary3),
+	 add(Temporary2, Temporary3, Temporary2),
+	 free_temporary(Temporary3)],
+	probe_hash_table(Temporary1, Temporary2),
+	[free_temporary(Temporary2),
+	 free_temporary(Temporary1)].
+d548 2
+a549 2
+hash(denumerable, Source, NumberOfPairs, Address) -->>
+	hash_table_size(NumberOfPairs, Log2Size),
+d552 2
+a553 6
+	b_aea_to_i1_register(Source, SourceRegister),
+	[label(HashLabel),
+	 rd(pc, Temporary1),
+	 allocate_temporary(Temporary1),
+	 addi(Temporary1, Address-HashLabel, Temporary1),
+	 andi(SourceRegister, Mask, Temporary2),
+d555 10
+a564 8
+	 slli(Temporary2, Specifier, Temporary2),
+	 add(Temporary1, Temporary2, Temporary1),
+	 free_temporary(Temporary2)],
+	probe_hash_table(SourceRegister, Temporary1),
+	[free_temporary(Temporary1),
+	 maybe_free_temporary(SourceRegister)].
+hash(structure, Source, NumberOfPairs, Address) -->>
+	hash_table_size(NumberOfPairs, Log2Size),
+d567 1
+a567 1
+	b_aea_to_i1_register(Source, SourceRegister),
+a570 5
+	 label(HashLabel),
+	 rd(pc, Temporary2),
+	 allocate_temporary(Temporary2),
+	 addi(Temporary2, Address-HashLabel, Temporary2),
+	 allocate_temporary(Temporary2)],
+d573 8
+a580 6
+	 slli(Temporary3, Specifier, Temporary3),
+	 add(Temporary2, Temporary3, Temporary2),
+	 free_temporary(Temporary3)],
+	probe_hash_table(Temporary1, Temporary2),
+	[free_temporary(Temporary2),
+	 free_temporary(Temporary1)].
+a1382 1
+# if BAM_MODS
+a1384 4
+# else
+:- ENTRY(jump(A,B,C,D,E,F,G,H),(uninit(F),uninit_reg(H)),nonvar(E),
+	(ground(A),nonvar(B),nonvar(C),nonvar(E)),n).
+# endif
+a1388 1
+#  if BAM_MODS
+a1504 158
+#  else
+jump(Condition, Source1, Source2, Address) -->>
+	integer(Source1), !,
+	b_aea_to_i1_register(Source2, Source2Register),
+	[cmpl(tint^Source1, Source2Register),
+	 maybe_free_temporary(Source2Register)],
+	( Condition == eq, !,
+	  [jeq(Address)]
+	; Condition == ne, !,
+	  [jne(Address)]
+	; Condition == lts, !,
+	  [jgt(Address)]
+	; Condition == ges, !,
+	  [jle(Address)]
+	; Condition == gts, !,
+	  [jlt(Address)]
+	; Condition == les, !,
+	  [jge(Address)]
+	).
+jump(Condition, Source1, Source2, Address) -->>
+	integer(Source2), !,
+	b_aea_to_i1_register(Source1, Source1Register),
+	[cmpl(tint^Source2, Source1Register),
+	 maybe_free_temporary(Source1Register)],
+	( Condition == eq, !,
+	  [jeq(Address)]
+	; Condition == ne, !,
+	  [jne(Address)]
+	; Condition == lts, !,
+	  [jlt(Address)]
+	; Condition == ges, !,
+	  [jge(Address)]
+	; Condition == gts, !,
+	  [jgt(Address)]
+	; Condition == les, !,
+	  [jle(Address)]
+	).
+#if FLOAT
+jump(Condition, Source1, Source2, Address) -->>
+	float(Source1),
+	 float_equality_condition(Condition), !,
+	b_aea_to_i1_register(Source2, Source2Register),
+	[cmpl(tflt^Source1, Source2Register),
+	 maybe_free_temporary(Source2Register)],
+	( Condition == feq, !,
+	  [jeq(Address)]
+	; Condition == fne, !,
+	  [jne(Address)]
+	).
+jump(Condition, Source1, Source2, Address) -->>
+	float(Source2),
+	 float_equality_condition(Condition), !,
+	b_aea_to_i1_register(Source1, Source1Register),
+	[cmpl(tflt^Source2, Source1Register),
+	 maybe_free_temporary(Source1Register)],
+	( Condition == feq, !,
+	  [jeq(Address)]
+	; Condition == fne, !,
+	  [jne(Address)]
+	).
+jump(Condition, Source1, Source2, Address) -->>
+	float(Source1), !,
+	b_aea_to_i1_register(Source2, Source2Register),
+	[movl(Source2Register, Temporary),
+	 maybe_free_temporary(Source2Register),
+	 allocate_data_temporary(Temporary),
+	 subl(tflt, Temporary),
+	 fmoves(Temporary, f(0)),
+	 free_data_temporary(Temporary),
+	 fcmps(Source1, f(0))],
+	( Condition == flts, !,
+	  [fjgt(Address)]
+	; Condition == fges, !,
+	  [fjle(Address)]
+	; Condition == fgts, !,
+	  [fjlt(Address)]
+	; Condition == fles, !,
+	  [fjge(Address)]
+	).
+jump(Condition, Source1, Source2, Address) -->>
+	float(Source2), !,
+	b_aea_to_i1_register(Source1, Source1Register),
+	[movl(Source1Register, Temporary),
+	 maybe_free_temporary(Source1Register),
+	 allocate_data_temporary(Temporary),
+	 subl(tflt, Temporary),
+	 fmoves(Temporary, f(0)),
+	 free_data_temporary(Temporary),
+	 fcmps(Source2, f(0))],
+	( Condition == flts, !,
+	  [fjlt(Address)]
+	; Condition == fges, !,
+	  [fjge(Address)]
+	; Condition == fgts, !,
+	  [fjgt(Address)]
+	; Condition == fles, !,
+	  [fjle(Address)]
+	).
+#endif
+jump(Condition, Source1, Source2, Address) -->>
+	arithmetic_condition(Condition), !,
+	b_aea_to_i1_register(Source1, Source1Register),
+	b_aea_to_i1_register(Source2, Source2Register),
+	[cmpl(Source2Register, Source1Register),
+	 maybe_free_temporary(Source2Register),
+	 maybe_free_temporary(Source1Register)],
+	( Condition == eq, !,
+	  [jeq(Address)]
+	; Condition == ne, !,
+	  [jne(Address)]
+	; Condition == lts, !,
+	  [jlt(Address)]
+	; Condition == ges, !,
+	  [jge(Address)]
+	; Condition == gts, !,
+	  [jgt(Address)]
+	; Condition == les, !,
+	  [jle(Address)]
+	).
+#if FLOAT
+jump(Condition, Source1, Source2, Address) -->>
+	float_equality_condition(Condition), !,
+	b_aea_to_i1_register(Source1, Source1Register),
+	b_aea_to_i1_register(Source2, Source2Register),
+	[cmpl(Source2Register, Source1Register),
+	 maybe_free_temporary(Source2Register),
+	 maybe_free_temporary(Source1Register)],
+	( Condition == feq, !,
+	  [jeq(Address)]
+	; Condition == fne, !,
+	  [jne(Address)]
+	).
+#endif
+jump(Condition, Source1, Source2, Address) -->>
+	b_aea_to_i1_register(Source1, Source1Register),
+	[movl(Source1Register, Temporary1),
+	 maybe_free_temporary(Source1Register),
+	 allocate_data_temporary(Temporary1),
+	 subl(tflt, Temporary1),
+	 fmoves(Temporary1, f(0)),
+	 free_data_temporary(Temporary1)],
+	b_aea_to_i1_register(Source2, Source2Register),
+	[movl(Source2Register, Temporary2),
+	 maybe_free_temporary(Source2Register),
+	 allocate_data_temporary(Temporary2),
+	 subl(tflt, Temporary2),
+	 fcmps(Temporary2, f(0)),
+	 free_data_temporary(Temporary2)],
+	( Condition == flts, !,
+	  [fjlt(Address)]
+	; Condition == fges, !,
+	  [fjge(Address)]
+	; Condition == fgts, !,
+	  [fjgt(Address)]
+	; Condition == fles, !,
+	  [fjle(Address)]
+	).
+#  endif
+a1507 1
+#  if BAM_MODS
+a1573 172
+#  else
+jump(Condition, Source1, Source2, Address) -->>
+	integer(Source1), !,
+	b_immediate_to_i1_operand(tagged, Source1, Source1Operand),
+	b_aea_to_i1_register(Source2, Source2Register),
+	[cmp(Source2Register, Source1Operand),
+	 maybe_free_temporary(Source1Operand),
+	 maybe_free_temporary(Source2Register)],
+	( Condition == eq, !,
+	  [beq(Address)]
+	; Condition == ne, !,
+	  [bne(Address)]
+	; Condition == lts, !,
+	  [bg(Address)]
+	; Condition == ges, !,
+	  [ble(Address)]
+	; Condition == gts, !,
+	  [bl(Address)]
+	; Condition == les, !,
+	  [bge(Address)]
+	),
+	[nop].
+jump(Condition, Source1, Source2, Address) -->>
+	arithmetic_condition(Condition), !,
+	b_aea_to_i1_register(Source1, Source1Register),
+	b_aea_imm_to_i1_operand(Source2, Source2Operand, tagged),
+	[cmp(Source1Register, Source2Operand),
+	 maybe_free_temporary(Source1Register),
+	 maybe_free_temporary(Source2Operand)],
+	( Condition == eq, !,
+	  [beq(Address)]
+	; Condition == ne, !,
+	  [bne(Address)]
+	; Condition == lts, !,
+	  [bl(Address)]
+	; Condition == ges, !,
+	  [bge(Address)]
+	; Condition == gts, !,
+	  [bg(Address)]
+	; Condition == les, !,
+	  [ble(Address)]
+	),
+	[nop].
+#if FLOAT
+jump(Condition, Source1, Source2, Address) -->>
+	float(Source1),
+	 float_equality_condition(Condition), !,
+	b_aea_to_i1_register(Source2, Source2Register),
+	[set(tflt^Source1,Temporary),
+	 allocate_temporary(Temporary),
+	 cmp(Temporary, Source2Register),
+	 free_temporary(Temporary),
+	 maybe_free_temporary(Source2Register)],
+	( Condition == feq, !,
+	  [beq(Address)]
+	; Condition == fne, !,
+	  [bne(Address)]
+	),
+	[nop].
+jump(Condition, Source1, Source2, Address) -->>
+	float(Source2),
+	 float_equality_condition(Condition), !,
+	b_aea_to_i1_register(Source1, Source1Register),
+	[set(tflt^Source2,Temporary),
+	 allocate_temporary(Temporary),
+	 cmp(Source1Register, Temporary),
+	 free_temporary(Temporary),
+	 maybe_free_temporary(Source1Register)],
+	( Condition == feq, !,
+	  [beq(Address)]
+	; Condition == fne, !,
+	  [bne(Address)]
+	),
+	[nop].
+jump(Condition, Source1, Source2, Address) -->>
+	float(Source1), !,
+	b_aea_to_i1_register(Source2, Source2Register),
+	[set(Source1, Temporary1),
+	 allocate_temporary(Temporary1),
+	 st(Temporary1, [h]),
+	 free_temporary(Temporary1),
+	 mov(Source2Register, Temporary2),
+	 maybe_free_temporary(Source2Register),
+	 allocate_temporary(Temporary2),
+	 sub(Temporary2, tflt, Temporary2),
+	 st(Temporary2, [h+word(1)]),
+	 free_temporary(Temporary2),
+	 ld([h], f(0)),
+	 ld([h+word(1)], f(1)),
+	 fcmps(f(0), f(1)),
+	 nop],
+	( Condition == flts, !,
+	  [fbl(Address)]
+	; Condition == fges, !,
+	  [fbge(Address)]
+	; Condition == fgts, !,
+	  [fbg(Address)]
+	; Condition == fles, !,
+	  [fble(Address)]
+	),
+	[nop].
+jump(Condition, Source1, Source2, Address) -->>
+	float(Source2), !,
+	b_aea_to_i1_register(Source1, Source1Register),
+	[mov(Source1Register, Temporary1),
+	 maybe_free_temporary(Source1Register),
+	 allocate_temporary(Temporary1),
+	 sub(Temporary1, tflt, Temporary1),
+	 st(Temporary1, [h]),
+	 free_temporary(Temporary1),
+	 set(Source2, Temporary2),
+	 allocate_temporary(Temporary2),
+	 st(Temporary2, [h+word(1)]),
+	 free_temporary(Temporary1),
+	 ld([h], f(0)),
+	 ld([h+word(1)], f(1)),
+	 fcmps(f(0), f(1)),
+         nop],
+	( Condition == flts, !,
+	  [fbl(Address)]
+	; Condition == fges, !,
+	  [fbge(Address)]
+	; Condition == fgts, !,
+	  [fbg(Address)]
+	; Condition == fles, !,
+	  [fble(Address)]
+	),
+	[nop].
+jump(Condition, Source1, Source2, Address) -->>
+	float_equality_condition(Condition), !,
+	b_aea_to_i1_register(Source1, Source1Register),
+	b_aea_to_i1_register(Source2, Source2Register),
+	[cmp(Source1Register, Source2Register),
+	 maybe_free_temporary(Source2Register),
+	 maybe_free_temporary(Source1Register)],
+	( Condition == feq, !,
+	  [beq(Address)]
+	; Condition == fne, !,
+	  [bne(Address)]
+	),
+	[nop].
+#endif
+jump(Condition, Source1, Source2, Address) -->>
+	b_aea_to_i1_register(Source1, Source1Register),
+	[mov(Source1Register, Temporary1),
+	 maybe_free_temporary(Source1Register),
+	 allocate_temporary(Temporary1),
+	 sub(Temporary1, tflt, Temporary1),
+	 st(Temporary1, [h]),
+	 free_temporary(Temporary1),
+	 ld([h], f(0))],
+	b_aea_to_i1_register(Source2, Source2Register),
+	[mov(Source2Register, Temporary2),
+	 maybe_free_temporary(Source2Register),
+	 allocate_temporary(Temporary2),
+	 sub(Temporary2, tflt, Temporary2),
+	 st(Temporary2, [h]),
+	 free_temporary(Temporary2),
+	 ld([h], f(1)),
+	 fcmps(f(0), f(1)),
+	 nop],
+	( Condition == flts, !,
+	  [fbl(Address)]
+	; Condition == fges, !,
+	  [fbge(Address)]
+	; Condition == fgts, !,
+	  [fbg(Address)]
+	; Condition == fles, !,
+	  [fble(Address)]
+	),
+	[nop].
+#  endif
+a1576 1
+#  if BAM_MODS
+a1710 155
+#  else
+jump(Condition, Source1, Source2, Address) -->>
+	integer(Source1), !,
+	b_aea_to_i1_register(Source2, Source2Register),
+	( Condition == eq, !,
+	  [beq(Source2Register, tint^Source1, Address)]
+	; Condition == ne, !,
+	  [bne(Source2Register, tint^Source1, Address)]
+	; Condition == lts, !,
+	  [bgt(Source2Register, tint^Source1, Address)]
+	; Condition == ges, !,
+	  [ble(Source2Register, tint^Source1, Address)]
+	; Condition == gts, !,
+	  [blt(Source2Register, tint^Source1, Address)]
+	; Condition == les, !,
+	  [bge(Source2Register, tint^Source1, Address)]
+	),
+	[maybe_free_temporary(Source2Register)].
+jump(Condition, Source1, Source2, Address) -->>
+	integer(Source2), !,
+	b_aea_to_i1_register(Source1, Source1Register),
+	( Condition == eq, !,
+	  [beq(Source1Register, tint^Source2, Address)]
+	; Condition == ne, !,
+	  [bne(Source1Register, tint^Source2, Address)]
+	; Condition == lts, !,
+	  [blt(Source1Register, tint^Source2, Address)]
+	; Condition == ges, !,
+	  [bge(Source1Register, tint^Source2, Address)]
+	; Condition == gts, !,
+	  [bgt(Source1Register, tint^Source2, Address)]
+	; Condition == les, !,
+	  [ble(Source1Register, tint^Source2, Address)]
+	),
+	[maybe_free_temporary(Source1Register)].
+#if FLOAT
+jump(Condition, Source1, Source2, Address) -->>
+	float(Source1),
+	 float_equality_condition(Condition), !,
+	b_aea_to_i1_register(Source2, Source2Register),
+	( Condition == feq, !,
+	  [beq(Source2Register, tflt^Source1, Address)]
+	; Condition == fne, !,
+	  [bne(Source2Register, tflt^Source1, Address)]
+	),
+	[maybe_free_temporary(Source2Register)].
+jump(Condition, Source1, Source2, Address) -->>
+	float(Source2),
+	 float_equality_condition(Condition), !,
+	b_aea_to_i1_register(Source1, Source1Register),
+	( Condition == feq, !,
+	  [beq(Source1Register, tflt^Source2, Address)]
+	; Condition == fne, !,
+	  [bne(Source1Register, tflt^Source2, Address)]
+	),
+	[maybe_free_temporary(Source1Register)].
+jump(Condition, Source1, Source2, Address) -->>
+	float(Source1), !,
+	b_aea_to_i1_register(Source2, Source2Register),
+	[subu(Temporary, Source2Register, tflt),
+	 maybe_free_temporary(Source2Register),
+	 allocate_temporary(Temporary),
+	 mtc1(Temporary, f(0)),
+	 free_temporary(Temporary),
+	 'cvt.d.s'(f(0), f(0)),
+	 'li.d'(f(1), Source1)],
+	( Condition == flts, !,
+	  ['c.lt.d'(f(1), f(0))]
+	; Condition == fges, !,
+	  ['c.le.d'(f(0), f(1))]
+	; Condition == fgts, !,
+	  ['c.lt.d'(f(0), f(1))]
+	; Condition == fles, !,
+	  ['c.le.d'(f(1), f(0))]
+	),
+	[bc1t(Address)].
+jump(Condition, Source1, Source2, Address) -->>
+	float(Source2), !,
+	b_aea_to_i1_register(Source1, Source1Register),
+	[subu(Temporary, Source1Register, tflt),
+	 maybe_free_temporary(Source1Register),
+	 allocate_temporary(Temporary),
+	 mtc1(Temporary, f(0)),
+	 free_temporary(Temporary),
+	 'cvt.d.s'(f(0), f(0)),
+	 'li.d'(f(1), Source2)],
+	( Condition == flts, !,
+	  ['c.lt.d'(f(0), f(1))]
+	; Condition == fges, !,
+	  ['c.le.d'(f(1), f(0))]
+	; Condition == fgts, !,
+	  ['c.lt.d'(f(1), f(0))]
+	; Condition == fles, !,
+	  ['c.le.d'(f(0), f(1))]
+	),
+	[bc1t(Address)].
+#endif
+jump(Condition, Source1, Source2, Address) -->>
+	arithmetic_condition(Condition), !,
+	b_aea_to_i1_register(Source1, Source1Register),
+	b_aea_to_i1_register(Source2, Source2Register),
+	( Condition == eq, !,
+	  [beq(Source1Register, Source2Register, Address)]
+	; Condition == ne, !,
+	  [bne(Source1Register, Source2Register, Address)]
+	; Condition == lts, !,
+	  [blt(Source1Register, Source2Register, Address)]
+	; Condition == ges, !,
+	  [bge(Source1Register, Source2Register, Address)]
+	; Condition == gts, !,
+	  [bgt(Source1Register, Source2Register, Address)]
+	; Condition == les, !,
+	  [ble(Source1Register, Source2Register, Address)]
+	),
+	[maybe_free_temporary(Source2Register),
+	 maybe_free_temporary(Source1Register)].
+#if FLOAT
+jump(Condition, Source1, Source2, Address) -->>
+	float_equality_condition(Condition), !,
+	b_aea_to_i1_register(Source1, Source1Register),
+	b_aea_to_i1_register(Source2, Source2Register),
+	( Condition == feq, !,
+	  [beq(Source1Register, Source2Register, Address)]
+	; Condition == fne, !,
+	  [bne(Source1Register, Source2Register, Address)]
+	),
+	[maybe_free_temporary(Source2Register),
+	 maybe_free_temporary(Source1Register)].
+jump(Condition, Source1, Source2, Address) -->>
+	b_aea_to_i1_register(Source1, Source1Register),
+	[subu(Temporary1, Source1Register, tflt),
+	 maybe_free_temporary(Source1Register),
+	 allocate_temporary(Temporary1),
+	 mtc1(Temporary1, f(0)),
+	 free_temporary(Temporary1),
+	 'cvt.d.s'(f(0), f(0))],
+	b_aea_to_i1_register(Source2, Source2Register),
+	[subu(Temporary2, Source2Register, tflt),
+	 maybe_free_temporary(Source2Register),
+	 allocate_temporary(Temporary2),
+	 mtc1(Temporary2, f(1)),
+	 free_temporary(Temporary2),
+	 'cvt.d.s'(f(1), f(1))],
+	( Condition == flts, !,
+	  ['c.lt.d'(f(0), f(1))]
+	; Condition == fges, !,
+	  ['c.le.d'(f(1), f(0))]
+	; Condition == fgts, !,
+	  ['c.lt.d'(f(1), f(0))]
+	; Condition == fles, !,
+	  ['c.le.d'(f(0), f(1))]
+	),
+	[bc1t(Address)].
+#endif
+#  endif
+d1714 2
+a1715 3
+#  if BAM_MODS
+This needs to be filled in
+#  else
+a1892 1
+#  endif
+a1896 151
+#if !BAM_MODS
+# if MODULAR && (MODES | SOURCE)
+:- ENTRY(jump_nt(A,B,C,D,E,F,G,H),(uninit(F),uninit_reg(H)),nonvar(E),
+	(ground(A),nonvar(B),nonvar(C),nonvar(E)),n).
+# endif
+
+# if SOURCE
+#  if MC68020
+jump_nt(Condition, Source1, Source2, Address) -->>
+	integer(Source2), !,
+	b_aea_to_i1_register(Source1, Source1Register),
+	[cmpl(Source2, Source1Register),
+	 maybe_free_temporary(Source1Register)],
+	( Condition == eq, !,
+	  [jeq(Address)]
+	; Condition == ne, !,
+	  [jne(Address)]
+	; Condition == ltu, !,
+	  [jmi(Address)]
+	; Condition == geu, !,
+	  [jpl(Address)]
+	; Condition == gtu, !,
+	  [jhi(Address)]
+	; Condition == leu, !,
+	  [jls(Address)]
+	).
+jump_nt(Condition, Source1, Source2, Address) -->>
+	b_aea_to_i1_register(Source1, Source1Register),
+	b_aea_to_i1_register(Source2, Source2Register),
+	[cmpl(Source2Register, Source1Register),
+	 maybe_free_temporary(Source2Register),
+	 maybe_free_temporary(Source1Register)],
+	( Condition == eq, !,
+	  [jeq(Address)]
+	; Condition == ne, !,
+	  [jne(Address)]
+	; Condition == ltu, !,
+	  [jmi(Address)]
+	; Condition == geu, !,
+	  [jpl(Address)]
+	; Condition == gtu, !,
+	  [jhi(Address)]
+	; Condition == leu, !,
+	  [jls(Address)]
+	).
+#  endif
+
+#  if SPARC
+jump_nt(Condition, Source1, Source2, Address) -->>
+	b_aea_to_i1_register(Source1, Source1Register),
+	b_aea_imm_to_i1_operand(Source2, Source2Operand, untagged),
+	[cmp(Source1Register, Source2Operand),
+	 maybe_free_temporary(Source1Register),
+	 maybe_free_temporary(Source2Operand)],
+	( Condition == eq, !,
+	  [beq(Address)]
+	; Condition == ne, !,
+	  [bne(Address)]
+	; Condition == ltu, !,
+	  [blu(Address)]
+	; Condition == geu, !,
+	  [bgeu(Address)]
+	; Condition == gtu, !,
+	  [bgu(Address)]
+	; Condition == leu, !,
+	  [bleu(Address)]
+	),
+	[nop].
+#  endif
+
+#  if MIPS
+jump_nt(Condition, Source1, Source2, Address) -->>
+	integer(Source2), !,
+	b_aea_to_i1_register(Source1, Source1Register),
+	( Condition == eq, !,
+	  [beq(Source1Register, Source2, Address)]
+	; Condition == ne, !,
+	  [bne(Source1Register, Source2, Address)]
+	; Condition == ltu, !,
+	  [bltu(Source1Register, Source2, Address)]
+	; Condition == geu, !,
+	  [bgeu(Source1Register, Source2, Address)]
+	; Condition == gtu, !,
+	  [bgtu(Source1Register, Source2, Address)]
+	; Condition == leu, !,
+	  [bleu(Source1Register, Source2, Address)]
+	),
+	[maybe_free_temporary(Source1Register)].
+jump_nt(Condition, Source1, Source2, Address) -->>
+	b_aea_to_i1_register(Source1, Source1Register),
+	b_aea_to_i1_register(Source2, Source2Register),
+	( Condition == eq, !,
+	  [beq(Source1Register, Source2Register, Address)]
+	; Condition == ne, !,
+	  [bne(Source1Register, Source2Register, Address)]
+	; Condition == ltu, !,
+	  [bltu(Source1Register, Source2Register, Address)]
+	; Condition == geu, !,
+	  [bgeu(Source1Register, Source2Register, Address)]
+	; Condition == gtu, !,
+	  [bgtu(Source1Register, Source2Register, Address)]
+	; Condition == leu, !,
+	  [bleu(Source1Register, Source2Register, Address)]
+	),
+	[maybe_free_temporary(Source2Register),
+	 maybe_free_temporary(Source1Register)].
+#  endif
+
+#  if PARISC
+jump_nt(Condition, Source1, Source2, Address) -->>
+	integer(Source2), !,
+	b_aea_to_i1_register(Source1, Source1Register),
+	( Condition == eq, !,
+	  ['comib,='(Source2, Source1Register, Address)]
+	; Condition == ne, !,
+	  ['comib,<>'(Source2, Source1Register, Address)]
+	; Condition == ltu, !,
+	  ['comib,>>'(Source2, Source1Register, Address)]
+	; Condition == geu, !,
+	  ['comib,<<='(Source2, Source1Register, Address)]
+	; Condition == gtu, !,
+	  ['comib,<<'(Source2, Source1Register, Address)]
+	; Condition == leu, !,
+	  ['comib,>>='(Source2, Source1Register, Address)]
+	),
+	[maybe_free_temporary(Source1Register),
+	 nop].
+jump_nt(Condition, Source1, Source2, Address) -->>
+	b_aea_to_i1_register(Source1, Source1Register),
+	b_aea_to_i1_register(Source2, Source2Register),
+	( Condition == eq, !,
+	  ['comib,='(Source1Register, Source2Register, Address)]
+	; Condition == ne, !,
+	  ['comib,<>'(Source1Register, Source2Register, Address)]
+	; Condition == ltu, !,
+	  ['comib,<<'(Source1Register, Source2Register, Address)]
+	; Condition == geu, !,
+	  ['comib,>>='(Source1Register, Source2Register, Address)]
+	; Condition == gtu, !,
+	  ['comib,>>'(Source1Register, Source2Register, Address)]
+	; Condition == leu, !,
+	  ['comib,<<='(Source1Register, Source2Register, Address)]
+	),
+	[maybe_free_temporary(Source2Register),
+	 maybe_free_temporary(Source1Register),
+	 nop].
+#  endif
+# endif
+#endif
+
+
+a1905 1
+#  if BAM_MODS
+a1906 3
+#  else
+	i1_register_to_b_register(SourceRegister, r(b)),
+#  endif
+a1913 1
+#  if BAM_MODS
+a1914 3
+#  else
+	i1_register_to_b_register(SourceRegister, r(b)),
+#  endif
+a1921 1
+#  if BAM_MODS
+a1922 3
+#  else
+	i1_register_to_b_register(SourceRegister, r(b)),
+#  endif
+a1929 1
+#  if BAM_MODS
+a1930 3
+#  else
+	i1_register_to_b_register(SourceRegister, r(b)),
+#  endif
+a2191 1
+#  if BAM_MODS
+a2192 3
+#  else
+	i1_register_to_b_register(Register, r(I)),
+#  endif
+a2206 1
+#  if BAM_MODS
+a2207 3
+#  else
+	i1_register_to_b_register(Register, r(I)),
+#  endif
+a2221 1
+#  if BAM_MODS
+a2222 3
+#  else
+	i1_register_to_b_register(Register, r(I)),
+#  endif
+a2236 1
+#  if BAM_MODS
+a2237 3
+#  else
+	i1_register_to_b_register(Register, r(I)),
+#  endif
+a2275 1
+# if BAM_MODS
+a2276 5
+# else
+#  if FLOAT
+:- ENTRY(float_equality_condition(A),true,true,ground(A),n).
+#  endif
+# endif
+a2286 1
+# if BAM_MODS
+a2288 6
+# else
+#  if FLOAT
+float_equality_condition(feq).
+float_equality_condition(fne).
+#  endif
+# endif
+@

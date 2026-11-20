@@ -1,0 +1,36 @@
+head     1.1;
+branch   ;
+access   rhaygood;
+symbols  ;
+locks    ; strict;
+comment  @% @;
+
+
+1.1
+date     93.02.12.14.03.03;  author tgetzing;  state Exp;
+branches ;
+next     ;
+
+
+desc
+@@
+
+
+
+1.1
+log
+@Initial revision
+@
+text
+@/*
+ * library/sources/Prolog/control_modes.pl is part of Aquarius Prolog.
+ *
+ * Copyright (C) 1992 Ralph Clarke Haygood.
+ */
+
+:- mode('# call_compiled'(A,B),deref(B),(ground(A),rderef(A),compound(B)),true,
+	n).
+
+:- mode('@@ abort',true,true,true,n).
+:- mode('@@ halt',true,true,true,n).
+@

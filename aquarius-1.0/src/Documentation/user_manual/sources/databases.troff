@@ -1,0 +1,218 @@
+.so initialize.troff
+.bp
+.h1 "12." "Databases"
+.lP
+Aquarius Prolog provides two databases, a clause database of dynamic
+predicate
+.tm index('dynamic predicates',\n%).
+clauses and an internal or ``recorded'' database of general
+terms.  The clause database is manipulated by \fHassert/[1,2]\f(NR,
+\fHretract/1\f(NR etc.; chapter 13 describes this in detail.  The
+internal database is manipulated by \fHrecorda/3\f(NR,
+\fHrecorded/3\f(NR etc.; chapter 14 describes this in detail.  This
+chapter describes important features common to both databases and a
+pair of predicates, \fHerase/1\f(NR and \fHinstance/2\f(NR, that
+operate on either database.
+.br      \" by-hand format fix
+.sv -1.5 \" "
+.h2 "12-1." "Virtual Copy Semantics"
+.tm index('virtual copy semantics',\n%).
+.br     \" by-hand format fix
+.sv -.1 \" "
+.lP
+Consider a dynamic predicate
+.tm index('dynamic predicates',\n%).
+\fHfoo/0\f(NR:
+.br     \" by-hand format fix
+.sv -.1 \" "
+.lP
+.nf
+\fC| ?- consult(user).
+| foo :- assertz(foo), fail.
+|
+
+yes
+| ?-\f(NR
+.fi
+.br     \" by-hand format fix
+.sv -.1 \" "
+.lP
+A call to \fHfoo/0\f(NR adds a new last clause to \fHfoo/0\f(NR; does
+the call then 
+succeed?
+.br     \" by-hand format fix
+.sv -.1 \" "
+.lP
+If the clause database operates according to so-called immediate
+update semantics, the call succeeds.  In this convention, a change to
+the database becomes globally visible on the success of the built-in
+predicate that makes the change.  Several Prolog implementations, including
+Quintus Prolog prior to Release 2.0, have used this scheme.  Besides
+occasionally leading to obscure code, immediate update semantics
+affects memory usage and execution speed significantly for the
+worse.  (See Timothy G. Lindholm and Richard A. O'Keefe, ``Efficient
+Implementation of a Defensible Semantics for Dynamic Prolog Code,''
+Proceedings of the Fourth International Conference on Logic
+Programming, MIT Press, 1987, pp. 21-39 for a discussion of these
+issues.)
+.br     \" by-hand format fix
+.sv -.1 \" "
+.lP
+A coherent alternative to immediate update semantics is so-called
+virtual copy or logical semantics.  If the clause database
+operates according to this scheme, the definition of a dynamic
+predicate
+.tm index('dynamic predicates',\n%).
+visible to a call is frozen when the call occurs; for the
+duration of the call, the predicate has exactly the clauses it has at
+the outset of the call.  The call to \fHfoo/0\f(NR above fails because the new
+last clause is invisible to it.  Aquarius Prolog, like Quintus Prolog
+since Release 2.0, adopts this convention.  Conceptually, it is as
+though a dynamic predicate call makes a copy of the predicate
+definition and then runs the copy instead of the original.  Changes to
+the predicate definition are made in the database at once but not in
+the copy.  Practically, the system does not actually make a copy,
+which would be quite expensive in general, but it keeps track of calls
+and database modifications to produce the same effect.  The memory
+usage and execution speed of this scheme are superior to
+immediate update.
+.lP
+As a further example of how virtual copy semantics works, consider a
+dynamic predicate
+.tm index('dynamic predicates',\n%).
+\fHbar/1\f(NR:
+.lP
+.nf
+\fC| ?- consult(user).
+| bar(1).
+| bar(2).
+|
+
+yes
+| ?- bar(N), write(N), nl, retract(bar(2)), fail.
+1
+2
+
+no
+| ?- bar(N), write(N), nl, fail.
+1
+
+no
+| ?-\f(NR
+.fi
+.lP
+At the first call to \fHbar/1\f(NR, there are two clauses.  The second clause
+is retracted from the database, but the call continues to see it, and
+therefore \f(HON\f(NR becomes bound to 2.  At the second call to
+\fHbar/1\f(NR, the 
+second clause is no longer in the database, so the call sees only the
+first clause.
+.lP
+So far we have discussed virtual copy semantics only with respect to
+assertion and retraction on the clause database, but Aquarius Prolog,
+like Quintus Prolog since Release 2.0, adopts it for all operations on
+either the clause database or the internal database.  Consider an
+internal database analogue of the \fHbar/1\f(NR example above:
+.lP
+.nf
+\fC| ?- recordz(bar, 1, Ref0),
+     recordz(bar, 2, Ref1).
+
+Ref0 = '$ ref'(1),
+Ref1 = '$ ref'(3)
+
+| ?- recorded(bar, N, _), write(N), nl, erase('$ ref'(3)), fail.
+1
+2
+
+no
+| ?- recorded(bar, N, _), write(N), nl, fail.
+1
+
+no
+| ?-\f(NR
+.fi
+.lP
+Virtual copy semantics is a uniform principle of database operations
+in Aquarius Prolog.
+.h2 "12-2." "Database References"
+.lP
+A database reference is a term that identifies a clause in the
+clause database or a record in the internal database.  Each database
+item is associated with a unique database reference, assigned at item
+insertion into the database, retained throughout item presence in the
+database and not reassigned at item removal from the database (if
+this occurs), that is, unique not only at any given time but over the
+whole duration of execution.  Any attempt to use a reference to an
+item that has been removed simply fails.  Note that a reference is
+unique with respect to both databases; clauses and records never have
+identical references.
+.lP
+In Aquarius Prolog, a database reference is an ordinary Prolog
+structure of the form \fH'$ ref'(\|\f(HO\h'-.3'N\fH\|)\f(NR, where
+\f(HON\f(NR is a nonnegative integer 
+that is even for a record and odd for a clause.  It is unwise to
+write programs that rely on this, however, since it is by no means
+standard; at present, there is no standard, formal or de facto, for
+the form of Prolog database references.  In practice this constitutes
+no real difficulty, since references are ordinarily generated by
+built-in predicates that add new items to the databases, and
+therefore programs can treat references as ``black boxes.''
+.lP
+Use of database references with the clause database is optional, as
+each of the predicates that inserts, inspects or removes a clause is
+provided in two versions, one that includes a reference among its
+arguments and one that does not, for example, \fHassert/2\f(NR and
+\fHassert/1\f(NR.  With the internal database, use of database references is
+less optional, as all the predicates that insert, inspect or remove a
+record include a reference among their arguments, and though
+references are not essential for inserting or inspecting, they are
+essential for removing, since the predicate \fHerase/1\f(NR that
+removes a record
+requires a reference.  This arrangement is customary for the
+standard built-in predicates that manipulate the databases.  However,
+the user can easily construct an interface to the internal database
+that hides references, if desired.  Such an interface might include,
+for example,
+.lP
+.nf
+\fHretract_record(\f(HOKey\fH, \f(HOTerm\fH) :\(mi
+	recorded(\f(HOKey\fH, \f(HOTerm\fH, \f(HORef\fH\|),
+	erase(\f(HORef\fH\|).\f(NR
+.fi
+.lP
+In this way, internal database operations can be made isomorphic to
+reference-free clause database operations.  On the other hand, a
+program that manipulates the databases frequently using operations
+with references instead of reference-free versions may run
+significantly faster by avoiding repeated searches through the clauses
+under a head principal functor or the records under a key.  The user must
+choose appropriately for each program.
+.bp \" by-hand format fix
+.h2 "12-3." "\f(HBerase(\|\f[HBI]\h'-.3'+Ref\f(HB\|)\f(NR"
+.lP
+\fHerase(\|\f(HO\h'-.3'Ref\fH\|)\f(NR erases from the clause or record
+database the clause or 
+record whose database reference is \f(HORef\f(NR.  Any further attempt to use
+the reference fails.  However, an erased item continues to be seen
+by goals that search the database (nondeterminate \fHclause/[2,3]\f(NR or
+\fHrecorded/3\f(NR goals, for example) that were called before the
+\fHerase/1\f(NR 
+goal and whose scope of potential backtracking includes the erased item.
+.lP
+If \f(HORef\f(NR is not instantiated, an instantiation fault occurs.
+If \f(HORef\f(NR is 
+instantiated to something other than a legal database reference, a
+type failure occurs.
+.h2 "12-4." "\f(HBinstance(\|\f[HBI]\h'-.3'+Ref\f(HB, \f[HBI]-Instance\f(HB)\f(NR"
+.lP
+\fHinstance(\|\f(HO\h'-.3'Ref\fH, \f(HOInstance\fH)\f(NR unifies
+\f(HOInstance\f(NR with the clause or recorded 
+term associated with database reference \f(HORef\f(NR.  If the reference is to
+a unit clause, \f(HOInstance\f(NR is unified with \f(HOUnitClause\fH
+:\(mi true\f(NR.
+.lP
+If \f(HORef\f(NR is not instantiated, an instantiation fault occurs.
+If \f(HORef\f(NR is 
+instantiated to something other than a legal database reference, a
+type failure occurs.

@@ -1,0 +1,2029 @@
+head     1.28;
+branch   ;
+access   tgetzing tgetzinge csu crago obenland parer bao rhaygood;
+symbols  ;
+locks    ; strict;
+comment  @@;
+
+
+1.28
+date     93.04.17.16.24.24;  author tgetzing;  state Exp;
+branches ;
+next     1.27;
+
+1.27
+date     93.04.17.16.03.28;  author tgetzing;  state Exp;
+branches ;
+next     1.26;
+
+1.26
+date     93.03.09.17.09.40;  author tgetzing;  state Exp;
+branches ;
+next     1.25;
+
+1.25
+date     93.03.06.20.52.15;  author tgetzing;  state Exp;
+branches ;
+next     1.24;
+
+1.24
+date     93.03.01.14.58.37;  author tgetzing;  state Exp;
+branches ;
+next     1.23;
+
+1.23
+date     93.03.01.14.54.14;  author tgetzing;  state Exp;
+branches ;
+next     1.22;
+
+1.22
+date     93.02.19.19.26.11;  author tgetzing;  state Exp;
+branches ;
+next     1.21;
+
+1.21
+date     93.02.19.18.57.13;  author tgetzing;  state Exp;
+branches ;
+next     1.20;
+
+1.20
+date     93.02.19.18.53.29;  author tgetzing;  state Exp;
+branches ;
+next     1.19;
+
+1.19
+date     93.02.19.18.44.14;  author tgetzing;  state Exp;
+branches ;
+next     1.18;
+
+1.18
+date     93.02.19.18.35.29;  author tgetzing;  state Exp;
+branches 1.18.1.1;
+next     1.17;
+
+1.17
+date     93.02.19.18.12.53;  author tgetzing;  state Exp;
+branches ;
+next     1.16;
+
+1.16
+date     93.02.19.18.04.57;  author tgetzing;  state Exp;
+branches ;
+next     1.15;
+
+1.15
+date     93.02.19.17.32.53;  author tgetzing;  state Exp;
+branches ;
+next     1.14;
+
+1.14
+date     93.02.19.16.22.29;  author tgetzing;  state Exp;
+branches ;
+next     1.13;
+
+1.13
+date     93.02.15.11.05.18;  author tgetzing;  state Exp;
+branches ;
+next     1.12;
+
+1.12
+date     93.02.15.10.32.24;  author tgetzing;  state Exp;
+branches ;
+next     1.11;
+
+1.11
+date     93.02.15.10.26.42;  author tgetzing;  state Exp;
+branches ;
+next     1.10;
+
+1.10
+date     93.02.13.13.28.54;  author tgetzing;  state Exp;
+branches ;
+next     1.9;
+
+1.9
+date     93.02.12.16.26.04;  author tgetzing;  state Exp;
+branches ;
+next     1.8;
+
+1.8
+date     93.02.12.16.03.34;  author tgetzing;  state Exp;
+branches ;
+next     1.7;
+
+1.7
+date     93.02.12.14.45.39;  author tgetzing;  state Exp;
+branches ;
+next     1.6;
+
+1.6
+date     93.02.12.13.21.28;  author tgetzing;  state Exp;
+branches ;
+next     1.5;
+
+1.5
+date     93.02.12.12.57.32;  author tgetzing;  state Exp;
+branches ;
+next     1.4;
+
+1.4
+date     93.02.12.10.25.54;  author tgetzing;  state Exp;
+branches ;
+next     1.3;
+
+1.3
+date     93.02.12.08.42.47;  author tgetzing;  state Exp;
+branches ;
+next     1.2;
+
+1.2
+date     93.02.12.07.38.34;  author tgetzing;  state Exp;
+branches ;
+next     1.1;
+
+1.1
+date     93.02.12.07.25.38;  author tgetzing;  state Exp;
+branches ;
+next     ;
+
+1.18.1.1
+date     93.02.19.18.52.00;  author tgetzing;  state Exp;
+branches ;
+next     ;
+
+
+desc
+@This file defines macros and parameters used by the m4 macro preprocessor
+to expand the Aquarius makefiles.
+@
+
+
+1.28
+log
+@*** empty log message ***
+@
+text
+@divert(99)
+
+# Setup m4 the way we want (need?) it
+
+undefine(`unix')
+undefine(`include')
+define(ifsource,ifdef(`src',$1,$2))
+define(ifcheck,ifdef(`check',$1,$2))
+define(iftarget,ifdef(`targ',$1,$2))
+define(discard,`divert(99)')
+define(back_end_host,iftarget(${TARGET},${ENGINE}))
+
+# Define some symbols for make
+
+divert(0)
+.SUFFIXES:
+
+SHELL = /bin/sh
+
+ENGINE  = ${AQ_ENGINE_PROC},${AQ_ENGINE_OS}
+ENGINEP = ${ENGINE},${AQ_ENGINE_PROLOG}
+TARGET  = ${AQ_TARGET_PROC},${AQ_TARGET_OS}
+TARGETP = ${TARGET},${AQ_TARGET_PROLOG}
+TARGETV = ${AQ_TARGET_VERSION}/${TARGET}
+
+# Note: this is not used for C code.  It is for everything else.
+
+CPP =   if test ${AQ_ENGINE_OS} = HPUX ; then \
+	  CPP_FLAGS="-A" ; \
+	elif test ${AQ_ENGINE_PROC} = MIPS ; then \
+	  CPP_FLAGS="-Uunix -Umips" ; \
+	else \
+	  CPP_FLAGS="-undef" ; \
+	fi ; \
+	/lib/cpp -P $$CPP_FLAGS -DLANGUAGE_PROLOG
+
+APC0 =	${AQ_ROOT_DIR}/apc/${TARGETV}/apc.${ENGINEP}
+
+APC =	if test ${AQ_TARGET_VERSION} = profile ; then \
+	  APC_FLAGS="-pf" ; \
+	else \
+	  APC_FLAGS="" ; \
+	fi ; \
+	${APC0} $$APC_FLAGS
+
+TOP_LEVEL = ${AQ_ROOT_DIR}/top_level/${AQ_ENGINE_VERSION}/top_level.${ENGINEP}
+
+PREPROCESSOR = ${AQ_ROOT_DIR}/preprocessor/${AQ_ENGINE_VERSION}/preprocessor.${ENGINEP}
+
+CC =	if test ${AQ_ENGINE_OS} = HPUX ; then \
+	  CC_FLAGS="-O" ; \
+	elif test ${AQ_ENGINE_PROC} = MIPS ; then \
+	  CC_FLAGS="-G 0 -O" ; \
+	else \
+	  CC_FLAGS="-O3" ; \
+	fi ; \
+	if test ${AQ_TARGET_VERSION} = profile ; then \
+	  CC_FLAGS="$$CC_FLAGS -pf" ; \
+	fi ; \
+	cc $$CC_FLAGS -DLANGUAGE_C
+
+define( simplify,grep "." < $1 | grep -v "^[ 	]*%" > $2 )
+
+UPDATE = ifcheck(${AQ_ROOT_DIR}/apc/report-if-change,${AQ_ROOT_DIR}/apc/move-if-change)
+discard()
+
+# Define macros for making source code files current
+
+define( make_source,`ifsource(`divert(1)source: discard()',`divert(1)source:
+	make -f Makefile.source source
+')')
+
+define( include_source,`ifsource(`divert(1)\
+		sources/$1/$2 divert(2)
+
+sources/$1/$2: \
+		sources/$1/RCS/$2,v
+	cd sources/$1 ; \
+	co -r $2',`discard()')')
+
+define( end_make_source, `divert(3)')
+
+# Now define macros for releasing and installing files
+
+define( make_release_etc,`ifsource(,
+`divert(1)
+release:
+divert(2)
+install:
+divert(3)
+first_install:
+discard')')
+
+define( release_etc,`ifsource(,
+`divert(1)	rm -f released/${TARGET}/$1.Z
+	cp ${TARGETV}/$1 \
+		released/${TARGET}
+	compress released/${TARGET}/$1
+divert(2)	rm -f installed/${TARGET}/$1
+	cp ${TARGETV}/$1 \
+		installed/${TARGET}
+divert(3)	rm -f installed/${TARGET}/$1
+	cp released/${TARGET}/$1.Z \
+		installed/${TARGET}
+	uncompress installed/${TARGET}/$1.Z
+discard')')
+
+define( end_make_release_etc,`ifsource(,
+`divert(4)')')
+
+
+# define macros for making manager targets
+
+define( make_targets,`ifsource(,
+`divert(0)
+iftarget(target:,engine:) divert(1)
+
+iftarget(,target:
+	make -f Makefile.target
+
+)release:
+divert(2)
+install:
+divert(3)
+first_install:
+discard')')
+
+# We need to include .h dependencies also
+
+define( include_c,`ifsource(,
+`divert(0)iftarget(,\
+		${TARGETV}/$1.o )discard()
+divert(1)	rm -f released/${TARGET}/$1.o.Z
+	cp ${TARGETV}/$1.o \
+		released/${TARGET}
+	compress released/${TARGET}/$1.o
+divert(2)	rm -f installed/${TARGET}/$1.o
+	cp ${TARGETV}/$1.o \
+		installed/${TARGET}
+divert(3)	rm -f installed/${TARGET}/$1.o
+	cp released/${TARGET}/$1.o.Z \
+		installed/${TARGET}
+	uncompress installed/${TARGET}/$1.o.Z
+divert(4)
+iftarget(,`${TARGETV}/$1.o: sources/C/$1.c \
+		${AQ_ROOT_DIR}/include/config.h ifelse($2,,,`\
+		${AQ_ROOT_DIR}/include/$2.h')
+	cd ${TARGETV} ; \
+	${CC} -c -DVERSION_${AQ_TARGET_VERSION} \
+		-D${AQ_ENGINE_PROC} -D${AQ_ENGINE_OS} \
+		${SET_TRACE_MODES} -I${AQ_ROOT_DIR}/include \
+		-o $1.o ../../sources/C/$1.c
+')discard()')')
+
+define( include_s,`ifsource(,
+`divert(0)\iftarget(`
+		${TARGETV}/$1.s.Z ',`
+		${TARGETV}/$1.o ')discard()
+divert(1)	rm -f released/${TARGET}/$1.o.Z
+	cp ${TARGETV}/$1.o \
+		released/${TARGET}
+	compress released/${TARGET}/$1.o
+divert(2)	rm -f installed/${TARGET}/$1.o
+	cp ${TARGETV}/$1.o \
+		installed/${TARGET}
+divert(3)	rm -f installed/${TARGET}/$1.o
+	cp released/${TARGET}/$1.o.Z \
+		installed/${TARGET}
+	uncompress installed/${TARGET}/$1.o.Z
+divert(4)
+iftarget(,${TARGETV}/$1.o: \
+		${TARGETV}/$1.s.Z
+	if test -f ${APC0} ; then \
+	  cd ${TARGETV} ; \
+	  zcat $1.s.Z > $1.s ; \
+	  ${APC} -vr ${AQ_ENGINE_VERSION} -to $1.s ; \
+	  rm -f $1.s ; \
+	else \
+	  echo "Please execute make in apc directory first" ; \
+	fi
+)discard')')
+
+define( end_make_targets,
+`divert(4)')
+
+
+# Now define macros for making a .s(.Z) file from a bunch of .b files
+
+define( make_s,`ifsource(,
+`divert(4)${TARGETV}/$1.s.Z: ifelse($2,yes,`\
+		${TARGETV}/$1.b.Z') divert(5)
+	if test -f ${APC0} ; then \
+	  cd ${TARGETV} ; \
+	  (ifelse($2,yes,zcat $1.b.Z ; \
+	   ,)cat /dev/null divert(6)) > tmp.$1.b ; \
+	  ${APC} -vr ${AQ_ENGINE_VERSION} $3 \
+		-ts tmp.$1.b ; \
+	  compress -cf tmp.$1.s > $1.s.Z ; \
+	  rm -f tmp.$1.b tmp.$1.s ; \
+ifelse($4,,,`$4'
+)	else \
+	  echo "Please execute make in apc directory first" ; \
+	fi
+discard()')')
+
+define( include_as,`ifsource(,
+`divert(4)\
+		${TARGETV}/$1.b divert(5)\
+		$1.b divert(7)
+ifcheck(,${TARGETV}/$1.b: \
+		${TARGETV}/$1.b.stamp ;
+)${TARGETV}/$1.b.stamp: \
+		sources/Assembly/$1.cpp
+	-cd ${TARGETV} ; \
+	${CPP} -DVERSION_${AQ_TARGET_VERSION} \
+		-D${AQ_TARGET_PROC} -D${AQ_TARGET_OS} \
+		-I${AQ_ROOT_DIR}/include ../../sources/Assembly/$1.cpp \
+		$1.b.temp ; \
+	simplify($1.b.temp,$1.b.temp2) ; \
+	rm -f $1.b.temp ; \
+	${UPDATE} $1.b.temp2 $1.b
+ifcheck(,`	touch ${TARGETV}/$1.b.stamp
+')discard()')')
+
+define( end_make_s,
+`divert(7)')
+
+
+# Now define macros for making a .pl file from a bunch of
+# .pl and .cpp files
+
+define( make_pl,`ifsource(,
+`divert(7)${TARGETV}/$1.pl: divert(8)
+	( echo ":- option(analyze)." ; \
+	  echo ":- option(float)." ; \
+	  echo ":- notoption(comment)." ; \
+	  echo ":- notoption(protect_builtins)." ; \divert(9)
+	) > ${TARGETV}/$1.pl
+discard()')')
+
+define( include_source_pl,`ifsource(,
+`divert(7)\
+		sources/Prolog/$1.pl divert(8)
+	  cat sources/Prolog/$1.pl ; \discard()')')
+
+define( include_pl,`ifsource(,
+`divert(7)\
+		${TARGETV}/$1.pl divert(8)
+	  cat ${TARGETV}/$1.pl ; \divert(9)
+ifcheck(,${TARGETV}/$1.pl: \
+		${TARGETV}/$1.pl.stamp ;
+)${TARGETV}/$1.pl.stamp: \
+		sources/Prolog/$1.cpp
+	-cd ${TARGETV} ; \
+	${CPP} -DVERSION_${AQ_TARGET_VERSION} \
+		-D${AQ_TARGET_PROC} -D${AQ_TARGET_OS} \
+		-I${AQ_ROOT_DIR}/include \
+		../../sources/Prolog/$1.cpp $1.pl.temp ; \
+	simplify($1.pl.temp,$1.pl.temp2) ; \
+	rm -f $1.pl.temp ; \
+	${UPDATE} $1.pl.temp2 $1.pl
+ifcheck(,`	touch ${TARGETV}/$1.pl.stamp
+')discard()')')
+
+define( compile_c,`ifsource(,
+`${TARGETV}/$1.o: \
+		sources/C/$1.c
+	cd ${TARGETV} ; \
+	${CC} -c -DVERSION_${AQ_TARGET_VERSION} \
+		-D${AQ_TARGET_PROC} -D${AQ_TARGET_OS} \
+		-I${AQ_ROOT_DIR}/include \
+		-o $1.o ../../sources/C/$1.c
+')')
+
+# Define rules for making a .pl from a .cpp for the compiler
+
+define( make_cpl,`ifsource(,
+`ifcheck(,${TARGETV}/$1.pl: \
+		${TARGETV}/$1.pl.stamp ;
+)${TARGETV}/$1.pl.stamp: \
+		sources/Prolog/$1.cpp \
+		${AQ_ROOT_DIR}/include/config.h \
+		sources/Prolog/compile_options.h ifelse($2,,,`\
+		sources/Prolog/$2.cpp') ifelse($3,,,`\
+		sources/Prolog/$3.cpp')
+	-cd ${TARGETV} ; \
+	${CPP} -DVERSION_${AQ_TARGET_VERSION} \
+		-D${AQ_TARGET_PROC} -D${AQ_TARGET_OS} \
+		-I${AQ_ROOT_DIR}/include \
+		../../sources/Prolog/$1.cpp $1.pl.temp ; \
+	simplify($1.pl.temp,$1.pl.temp2) ; \
+	rm -f $1.pl.temp ; \
+	${UPDATE} $1.pl.temp2 $1.pl
+ifcheck(,`	touch ${TARGETV}/$1.pl.stamp
+')')')
+
+# Define rules for making a .pl from a .cpp for the back-end
+
+define( make_bpl,`ifsource(,
+`ifcheck(,${TARGETV}/$1.pl: \
+		${TARGETV}/$1.pl.stamp ;
+)${TARGETV}/$1.pl.stamp: \
+		sources/Prolog/$1.cpp \
+		sources/Prolog/back_end.h
+	-cd ${TARGETV} ; \
+	${CPP} -DSOURCE -DENTRY=entry \
+		-DVERSION_${AQ_TARGET_VERSION} \
+		-D${AQ_TARGET_PROC} -D${AQ_TARGET_OS} \
+		-I${AQ_ROOT_DIR}/include \
+		../../sources/Prolog/$1.cpp $1.pl.temp ; \
+	simplify($1.pl.temp,$1.pl.temp2) ; \
+	rm -f $1.pl.temp ; \
+	${UPDATE} $1.pl.temp2 $1.pl
+ifcheck(,`	touch ${TARGETV}/$1.pl.stamp
+')')')
+
+define( end_make_pl,
+`divert(9)')
+
+
+# Define rules for ending the makefile
+
+define( end_make,
+`divert(0)undivert')
+
+divert(0)
+@
+
+
+1.27
+log
+@Added -pf flag on cc for version profile.
+@
+text
+@d37 2
+d44 1
+a44 1
+	${AQ_ROOT_DIR}/apc/${TARGETV}/apc.${ENGINEP} $$APC_FLAGS
+d173 1
+a173 1
+	if test -f ${APC} ; then \
+d192 1
+a192 1
+	if test -f ${APC} ; then \
+@
+
+
+1.26
+log
+@*** empty log message ***
+@
+text
+@d37 6
+a42 1
+APC = ${AQ_ROOT_DIR}/apc/${TARGETV}/apc.${ENGINEP}
+d54 3
+@
+
+
+1.25
+log
+@Fixed source extraction for MIPS
+@
+text
+@d213 1
+a213 1
+')discard()')
+d216 1
+a216 1
+`divert(7)')')
+@
+
+
+1.24
+log
+@*** empty log message ***
+@
+text
+@d71 1
+a71 1
+define( end_make_source, `ifsource(divert(3),)')
+@
+
+
+1.23
+log
+@Modified to make things relative to $AQ_ROOT_DIR
+@
+text
+@d37 1
+a37 1
+APC = $AQ_ROOT_DIR/apc/${TARGETV}/apc.${ENGINEP}
+d39 1
+a39 1
+TOP_LEVEL = $AQ_ROOT_DIR/top_level/${AQ_ENGINE_VERSION}/top_level.${ENGINEP}
+d41 1
+a41 1
+PREPROCESSOR = $AQ_ROOT_DIR/preprocessor/${AQ_ENGINE_VERSION}/preprocessor.${ENGINEP}
+d54 1
+a54 1
+UPDATE = ifcheck($AQ_ROOT_DIR/apc/report-if-change,$AQ_ROOT_DIR/apc/move-if-change)
+d136 2
+a137 2
+		$AQ_ROOT_DIR/include/config.h ifelse($2,,,`\
+		$AQ_ROOT_DIR/include/$2.h')
+d141 1
+a141 1
+		${SET_TRACE_MODES} -I$AQ_ROOT_DIR/include \
+d207 1
+a207 1
+		-I$AQ_ROOT_DIR/include ../../sources/Assembly/$1.cpp \
+d247 1
+a247 1
+		-I$AQ_ROOT_DIR/include \
+d261 1
+a261 1
+		-I$AQ_ROOT_DIR/include \
+d272 1
+a272 1
+		$AQ_ROOT_DIR/include/config.h \
+d279 1
+a279 1
+		-I$AQ_ROOT_DIR/include \
+d299 1
+a299 1
+		-I$AQ_ROOT_DIR/include \
+@
+
+
+1.22
+log
+@*** empty log message ***
+@
+text
+@d37 1
+a37 1
+APC = ../apc/${TARGETV}/apc.${ENGINEP}
+d39 1
+a39 1
+TOP_LEVEL = ../top_level/${AQ_ENGINE_VERSION}/top_level.${ENGINEP}
+d41 1
+a41 1
+PREPROCESSOR = ../preprocessor/${AQ_ENGINE_VERSION}/preprocessor.${ENGINEP}
+d54 1
+a54 1
+UPDATE = ifcheck(../apc/report-if-change,../apc/move-if-change)
+d136 2
+a137 2
+		../include/config.h ifelse($2,,,`\
+		../include/$2.h')
+d141 1
+a141 1
+		${SET_TRACE_MODES} -I../../../include \
+d166 1
+a166 1
+	  ../../${APC} -vr ${AQ_ENGINE_VERSION} -to $1.s ; \
+d186 1
+a186 1
+	  ../../${APC} -vr ${AQ_ENGINE_VERSION} $3 \
+d207 1
+a207 1
+		-I../../../include ../../sources/Assembly/$1.cpp \
+d211 1
+a211 1
+	../../${UPDATE} $1.b.temp2 $1.b
+d247 2
+a248 1
+		-I../../../include ../../sources/Prolog/$1.cpp $1.pl.temp ; \
+d251 1
+a251 1
+	../../${UPDATE} $1.pl.temp2 $1.pl
+d260 2
+a261 1
+		-D${AQ_TARGET_PROC} -D${AQ_TARGET_OS} -I../../../include \
+d272 1
+a272 1
+		../include/config.h \
+d279 2
+a280 1
+		-I../../../include ../../sources/Prolog/$1.cpp $1.pl.temp ; \
+d283 1
+a283 1
+	../../${UPDATE} $1.pl.temp2 $1.pl
+d299 2
+a300 1
+		-I../../../include ../../sources/Prolog/$1.cpp $1.pl.temp ; \
+d303 1
+a303 1
+	../../${UPDATE} $1.pl.temp2 $1.pl
+@
+
+
+1.21
+log
+@*** empty log message ***
+@
+text
+@d277 1
+a277 2
+		-I../../../include -I../../sources/Prolog \
+		../../sources/Prolog/$1.cpp $1.pl.temp ; \
+d291 1
+a291 1
+		${TARGETV}/back_end.h
+@
+
+
+1.20
+log
+@*** empty log message ***
+@
+text
+@d59 1
+a59 1
+define( make_source,`ifsource(`source: discard()',`divert(1)source:
+@
+
+
+1.19
+log
+@*** empty log message ***
+@
+text
+@d1 1
+a1 3
+# manager/sources/misc/Makefile.m4 is part of Aquarius Prolog.
+#
+# Copyright (C) 1992-3 Ralph Clarke Haygood, Thomas W. Getzinger.
+d3 1
+a3 1
+# Use this description file to make the Aquarius manager.
+d5 7
+d13 1
+a13 24
+###############################################################################
+# Root targets:
+#
+# engine	Make the current version of the Aquarius manager to run on
+#		the current engine.
+#
+# target	Make assembly files for the current version of the Aquarius
+#		manager to run on the current target.  Make it using the
+#		current engine.
+#
+# check		Report what commands will be executed to bring the current
+#		version of the manager for the current target up to date.
+#		This is similar to "make -n", but works better (because
+#		"make -n" doesn't work the way we have the makefile set up).
+#
+# release	Release the files for the current version of the Aquarius
+#		manager for the current target to the released directory.
+#
+# install	Install the files for the current version of the Aquarius
+#		manager for the current target/engine.  The target and
+#		engine must be the same for this to work.
+#
+# clean		???????
+###############################################################################
+d15 2
+a16 23
+###############################################################################
+# Environment variables:
+#
+# AQ_ENGINE_PROC	This identifies the processor type for the engine
+#			(e.g., MC68020 for 68K family processors).
+#
+# AQ_ENGINE_OS		This identifies the engine's operating system
+#			(e.g., HPUX for HP-UX, SUNOS for SunOS)
+#
+# AQ_ENGINE_VERSION	This identifies the version of Aquarius to use on
+#			the engine (e.g., installed, preliminary).
+#
+# AQ_ENGINE_PROLOG	This identifies the Prolog under which the version
+#			of Aquarius on the engine is running (e.g., AQUARIUS,
+#			QUINTUS2).
+#
+# AQ_TARGET_PROC	This identifies the processor type for the target.
+#
+# AQ_TARGET_OS		This identifies the target's operating system.
+#
+# AQ_TARGET_VERSION	This identifies the version of Aquarius that is being
+#			made.
+###############################################################################
+d18 1
+d20 5
+a24 10
+###############################################################################
+# SET_TRACE_MODES may be defined on the command line to set a trace mode or
+# modes in which the manager will execute.  For example,
+#
+# % make SET_TRACE_MODES=-DTRACE_ALL_SECTIONS_N
+#
+# sets the trace mode TRACE_ALL_SECTIONS_N.  All trace modes are defined in
+# manager/sources/C/trace.h
+###############################################################################
+SET_TRACE_MODES =
+d26 1
+d28 8
+a35 4
+###############################################################################
+# Define symbols for the engine and target, and for the various tools used
+# to make the library.
+###############################################################################
+d37 1
+a37 1
+include(`include/Makefile.m4')
+d39 1
+d41 1
+a41 3
+###############################################################################
+# Define the top-level targets for this makefile, as described above.
+###############################################################################
+d43 8
+a50 3
+# The way this handles .h files from the source directory is bad!  It should
+# take a list of dependent include files from the source directory and from
+# the include directory for each .c file.
+d52 1
+a52 15
+make_targets()
+include_c(startUp,memory)
+include_c(overflows,memory)
+include_c(gCFirmHeap,memory)
+include_c(gCHeap,memory)
+include_c(gCTrail,memory)
+include_c(garbageCollect,memory)
+include_c(signal,memory)
+include_c(overflowCheck)
+include_c(allocate)
+include_c(malloc)
+include_c(strings)
+include_c(trace)
+include_s(manager)
+end_make_targets()
+d54 2
+a55 23
+make_source()
+include_source( misc,     Makefile.m4)
+include_source( C,        allocate.c)
+include_source( C,        allocate.h)
+include_source( C,        gCFirmHeap.c)
+include_source( C,        gCHeap.c)
+include_source( C,        gCTrail.c)
+include_source( C,        garbageCollect.c)
+include_source( C,        malloc.c)
+include_source( C,        overflowCheck.c)
+include_source( C,        overflows.c)
+include_source( C,        signal.c)
+include_source( C,        startUp.c)
+include_source( C,        strings.c)
+include_source( C,        strings.h)
+include_source( C,        trace.c)
+include_source( C,        trace.h)
+include_source( Assembly, abort.cpp)
+include_source( Assembly, check_for_overflows.cpp)
+include_source( Assembly, globals.cpp)
+include_source( Assembly, start_up.cpp)
+include_source( Assembly, support.cpp)
+end_make_source()
+d57 1
+a57 2
+check:
+	make -n
+d59 3
+a61 2
+clean:
+	echo "Error: That target is not implemented yet"
+d63 2
+d66 4
+a69 3
+###############################################################################
+# Now for the various rules and dependencies used to make the library.
+###############################################################################
+d71 1
+a71 7
+make_s(manager,no,-l -nx,`	  rm -f tmp.manager.x ; \')
+include_as(abort)
+include_as(check_for_overflows)
+include_as(globals)
+include_as(start_up)
+include_as(support)
+end_make_s()
+d73 241
+a313 1
+end_make()
+@
+
+
+1.18
+log
+@*** empty log message ***
+@
+text
+@d1 3
+a3 1
+divert(99)
+d5 1
+a5 1
+# Setup m4 the way we want (need?) it
+a6 7
+undefine(`unix')
+undefine(`include')
+define(ifsource,ifdef(`src',$1,$2))
+define(ifcheck,ifdef(`check',$1,$2))
+define(iftarget,ifdef(`targ',$1,$2))
+define(discard,`divert(99)')
+define(back_end_host,iftarget(${TARGET},${ENGINE}))
+d8 24
+a31 1
+# Define some symbols for make
+d33 23
+a55 2
+divert(0)
+.SUFFIXES:
+a56 1
+SHELL = /bin/sh
+d58 10
+a67 5
+ENGINE  = ${AQ_ENGINE_PROC},${AQ_ENGINE_OS}
+ENGINEP = ${ENGINE},${AQ_ENGINE_PROLOG}
+TARGET  = ${AQ_TARGET_PROC},${AQ_TARGET_OS}
+TARGETP = ${TARGET},${AQ_TARGET_PROLOG}
+TARGETV = ${AQ_TARGET_VERSION}/${TARGET}
+a68 1
+# Note: this is not used for C code.  It is for everything else.
+d70 4
+a73 8
+CPP =   if test ${AQ_ENGINE_OS} = HPUX ; then \
+	  CPP_FLAGS="-A" ; \
+	elif test ${AQ_ENGINE_PROC} = MIPS ; then \
+	  CPP_FLAGS="-Uunix -Umips" ; \
+	else \
+	  CPP_FLAGS="-undef" ; \
+	fi ; \
+	/lib/cpp -P $$CPP_FLAGS -DLANGUAGE_PROLOG
+d75 1
+a75 1
+APC = ../apc/${TARGETV}/apc.${ENGINEP}
+a76 1
+TOP_LEVEL = ../top_level/${AQ_ENGINE_VERSION}/top_level.${ENGINEP}
+d78 3
+a80 1
+PREPROCESSOR = ../preprocessor/${AQ_ENGINE_VERSION}/preprocessor.${ENGINEP}
+d82 3
+a84 8
+CC =	if test ${AQ_ENGINE_OS} = HPUX ; then \
+	  CC_FLAGS="-O" ; \
+	elif test ${AQ_ENGINE_PROC} = MIPS ; then \
+	  CC_FLAGS="-G 0 -O" ; \
+	else \
+	  CC_FLAGS="-O3" ; \
+	fi ; \
+	cc $$CC_FLAGS -DLANGUAGE_C
+d86 15
+a100 1
+define( simplify,grep "." < $1 | grep -v "^[ 	]*%" > $2 )
+d102 23
+a124 2
+UPDATE = ifcheck(../apc/report-if-change,../apc/move-if-change)
+discard()
+d126 2
+a127 1
+# Define macros for making source code files current
+d129 2
+a130 3
+define( make_source,`ifsource(`source: discard()',`source:
+	make -f Makefile.source source
+')')
+a131 2
+define( include_source,`ifsource(`divert(1)\
+		sources/$1/$2 divert(2)
+d133 3
+a135 4
+sources/$1/$2: \
+		sources/$1/RCS/$2,v
+	cd sources/$1 ; \
+	co -r $2',`discard()')')
+d137 7
+a143 1
+define( end_make_source, `ifsource(divert(3),)')
+d145 1
+a145 241
+# Now define macros for releasing and installing files
+
+define( make_release_etc,`ifsource(,
+`divert(1)
+release:
+divert(2)
+install:
+divert(3)
+first_install:
+discard')')
+
+define( release_etc,`ifsource(,
+`divert(1)	rm -f released/${TARGET}/$1.Z
+	cp ${TARGETV}/$1 \
+		released/${TARGET}
+	compress released/${TARGET}/$1
+divert(2)	rm -f installed/${TARGET}/$1
+	cp ${TARGETV}/$1 \
+		installed/${TARGET}
+divert(3)	rm -f installed/${TARGET}/$1
+	cp released/${TARGET}/$1.Z \
+		installed/${TARGET}
+	uncompress installed/${TARGET}/$1.Z
+discard')')
+
+define( end_make_release_etc,`ifsource(,
+`divert(4)')')
+
+
+# define macros for making manager targets
+
+define( make_targets,`ifsource(,
+`divert(0)
+iftarget(target:,engine:) divert(1)
+
+iftarget(,target:
+	make -f Makefile.target
+
+)release:
+divert(2)
+install:
+divert(3)
+first_install:
+discard')')
+
+# We need to include .h dependencies also
+
+define( include_c,`ifsource(,
+`divert(0)iftarget(,\
+		${TARGETV}/$1.o )discard()
+divert(1)	rm -f released/${TARGET}/$1.o.Z
+	cp ${TARGETV}/$1.o \
+		released/${TARGET}
+	compress released/${TARGET}/$1.o
+divert(2)	rm -f installed/${TARGET}/$1.o
+	cp ${TARGETV}/$1.o \
+		installed/${TARGET}
+divert(3)	rm -f installed/${TARGET}/$1.o
+	cp released/${TARGET}/$1.o.Z \
+		installed/${TARGET}
+	uncompress installed/${TARGET}/$1.o.Z
+divert(4)
+iftarget(,`${TARGETV}/$1.o: sources/C/$1.c \
+		../include/config.h ifelse($2,,,`\
+		../include/$2.h')
+	cd ${TARGETV} ; \
+	${CC} -c -DVERSION_${AQ_TARGET_VERSION} \
+		-D${AQ_ENGINE_PROC} -D${AQ_ENGINE_OS} \
+		${SET_TRACE_MODES} -I../../../include \
+		-o $1.o ../../sources/C/$1.c
+')discard()')')
+
+define( include_s,`ifsource(,
+`divert(0)\iftarget(`
+		${TARGETV}/$1.s.Z ',`
+		${TARGETV}/$1.o ')discard()
+divert(1)	rm -f released/${TARGET}/$1.o.Z
+	cp ${TARGETV}/$1.o \
+		released/${TARGET}
+	compress released/${TARGET}/$1.o
+divert(2)	rm -f installed/${TARGET}/$1.o
+	cp ${TARGETV}/$1.o \
+		installed/${TARGET}
+divert(3)	rm -f installed/${TARGET}/$1.o
+	cp released/${TARGET}/$1.o.Z \
+		installed/${TARGET}
+	uncompress installed/${TARGET}/$1.o.Z
+divert(4)
+iftarget(,${TARGETV}/$1.o: \
+		${TARGETV}/$1.s.Z
+	if test -f ${APC} ; then \
+	  cd ${TARGETV} ; \
+	  zcat $1.s.Z > $1.s ; \
+	  ../../${APC} -vr ${AQ_ENGINE_VERSION} -to $1.s ; \
+	  rm -f $1.s ; \
+	else \
+	  echo "Please execute make in apc directory first" ; \
+	fi
+)discard')')
+
+define( end_make_targets,
+`divert(4)')
+
+
+# Now define macros for making a .s(.Z) file from a bunch of .b files
+
+define( make_s,
+`divert(4)${TARGETV}/$1.s.Z: ifelse($2,yes,`\
+		${TARGETV}/$1.b.Z') divert(5)
+	if test -f ${APC} ; then \
+	  cd ${TARGETV} ; \
+	  (ifelse($2,yes,zcat $1.b.Z ; \
+	   ,)cat /dev/null divert(6)) > tmp.$1.b ; \
+	  ../../${APC} -vr ${AQ_ENGINE_VERSION} $3 \
+		-ts tmp.$1.b ; \
+	  compress -cf tmp.$1.s > $1.s.Z ; \
+	  rm -f tmp.$1.b tmp.$1.s ; \
+ifelse($4,,,`$4'
+)	else \
+	  echo "Please execute make in apc directory first" ; \
+	fi
+discard()')
+
+define( include_as,
+`divert(4)\
+		${TARGETV}/$1.b divert(5)\
+		$1.b divert(7)
+ifcheck(,${TARGETV}/$1.b: \
+		${TARGETV}/$1.b.stamp ;
+)${TARGETV}/$1.b.stamp: \
+		sources/Assembly/$1.cpp
+	-cd ${TARGETV} ; \
+	${CPP} -DVERSION_${AQ_TARGET_VERSION} \
+		-D${AQ_TARGET_PROC} -D${AQ_TARGET_OS} \
+		-I../../../include ../../sources/Assembly/$1.cpp \
+		$1.b.temp ; \
+	simplify($1.b.temp,$1.b.temp2) ; \
+	rm -f $1.b.temp ; \
+	../../${UPDATE} $1.b.temp2 $1.b
+ifcheck(,`	touch ${TARGETV}/$1.b.stamp
+')discard()')
+
+define( end_make_s,
+`divert(7)')
+
+
+# Now define macros for making a .pl file from a bunch of
+# .pl and .cpp files
+
+define( make_pl,
+`divert(7)${TARGETV}/$1.pl: divert(8)
+	( echo ":- option(analyze)." ; \
+	  echo ":- option(float)." ; \
+	  echo ":- notoption(comment)." ; \
+	  echo ":- notoption(protect_builtins)." ; \divert(9)
+	) > ${TARGETV}/$1.pl
+discard()')
+
+define( include_source_pl,
+`divert(7)\
+		sources/Prolog/$1.pl divert(8)
+	  cat sources/Prolog/$1.pl ; \discard()')
+
+define( include_pl,
+`divert(7)\
+		${TARGETV}/$1.pl divert(8)
+	  cat ${TARGETV}/$1.pl ; \divert(9)
+ifcheck(,${TARGETV}/$1.pl: \
+		${TARGETV}/$1.pl.stamp ;
+)${TARGETV}/$1.pl.stamp: \
+		sources/Prolog/$1.cpp
+	-cd ${TARGETV} ; \
+	${CPP} -DVERSION_${AQ_TARGET_VERSION} \
+		-D${AQ_TARGET_PROC} -D${AQ_TARGET_OS} \
+		-I../../../include ../../sources/Prolog/$1.cpp $1.pl.temp ; \
+	simplify($1.pl.temp,$1.pl.temp2) ; \
+	rm -f $1.pl.temp ; \
+	../../${UPDATE} $1.pl.temp2 $1.pl
+ifcheck(,`	touch ${TARGETV}/$1.pl.stamp
+')discard()')
+
+define( compile_c,
+`${TARGETV}/$1.o: \
+		sources/C/$1.c
+	cd ${TARGETV} ; \
+	${CC} -c -DVERSION_${AQ_TARGET_VERSION} \
+		-D${AQ_TARGET_PROC} -D${AQ_TARGET_OS} -I../../../include \
+		-o $1.o ../../sources/C/$1.c
+')
+
+# Define rules for making a .pl from a .cpp for the compiler
+
+define( make_cpl,
+`ifcheck(,${TARGETV}/$1.pl: \
+		${TARGETV}/$1.pl.stamp ;
+)${TARGETV}/$1.pl.stamp: \
+		sources/Prolog/$1.cpp \
+		../include/config.h \
+		sources/Prolog/compile_options.h ifelse($2,,,`\
+		sources/Prolog/$2.cpp') ifelse($3,,,`\
+		sources/Prolog/$3.cpp')
+	-cd ${TARGETV} ; \
+	${CPP} -DVERSION_${AQ_TARGET_VERSION} \
+		-D${AQ_TARGET_PROC} -D${AQ_TARGET_OS} \
+		-I../../../include -I../../sources/Prolog \
+		../../sources/Prolog/$1.cpp $1.pl.temp ; \
+	simplify($1.pl.temp,$1.pl.temp2) ; \
+	rm -f $1.pl.temp ; \
+	../../${UPDATE} $1.pl.temp2 $1.pl
+ifcheck(,`	touch ${TARGETV}/$1.pl.stamp
+')')
+
+# Define rules for making a .pl from a .cpp for the back-end
+
+define( make_bpl,
+`ifcheck(,${TARGETV}/$1.pl: \
+		${TARGETV}/$1.pl.stamp ;
+)${TARGETV}/$1.pl.stamp: \
+		sources/Prolog/$1.cpp \
+		${TARGETV}/back_end.h
+	-cd ${TARGETV} ; \
+	${CPP} -DSOURCE -DENTRY=entry \
+		-DVERSION_${AQ_TARGET_VERSION} \
+		-D${AQ_TARGET_PROC} -D${AQ_TARGET_OS} \
+		-I../../../include ../../sources/Prolog/$1.cpp $1.pl.temp ; \
+	simplify($1.pl.temp,$1.pl.temp2) ; \
+	rm -f $1.pl.temp ; \
+	../../${UPDATE} $1.pl.temp2 $1.pl
+ifcheck(,`	touch ${TARGETV}/$1.pl.stamp
+')')
+
+define( end_make_pl,
+`divert(9)')
+
+
+# Dfine rules for ending the makefile
+
+define( end_make,
+`divert(0)undivert')
+
+divert(0)
+@
+
+
+1.18.1.1
+log
+@*** empty log message ***
+@
+text
+@d59 1
+a59 1
+define( make_source,`ifsource(`source: discard()',`divert(1)source:
+d179 1
+a179 1
+define( make_s,`ifsource(,
+d194 1
+a194 1
+discard()')')
+d196 1
+a196 1
+define( include_as,`ifsource(,
+d216 1
+a216 1
+`divert(7)')')
+d222 1
+a222 1
+define( make_pl,`ifsource(,
+d229 1
+a229 1
+discard()')')
+d231 1
+a231 1
+define( include_source_pl,`ifsource(,
+d234 1
+a234 1
+	  cat sources/Prolog/$1.pl ; \discard()')')
+d236 1
+a236 1
+define( include_pl,`ifsource(,
+d252 1
+a252 1
+')discard()')')
+d254 1
+a254 1
+define( compile_c,`ifsource(,
+d261 1
+a261 1
+')')
+d265 1
+a265 1
+define( make_cpl,`ifsource(,
+d283 1
+a283 1
+')')')
+d287 1
+a287 1
+define( make_bpl,`ifsource(,
+d302 1
+a302 1
+')')')
+d308 1
+a308 1
+# Define rules for ending the makefile
+@
+
+
+1.17
+log
+@*** empty log message ***
+@
+text
+@d104 1
+a104 1
+define( make_targets,
+d116 1
+a116 1
+discard')
+d120 1
+a120 1
+define( include_c,
+d143 1
+a143 1
+')discard()')
+d145 1
+a145 1
+define( include_s,
+d171 1
+a171 1
+)discard')
+@
+
+
+1.16
+log
+@*** empty log message ***
+@
+text
+@d60 2
+a61 1
+	make -f Makefile.source source')')
+@
+
+
+1.15
+log
+@Updated to handle combined BAM and intermediate files.
+@
+text
+@d74 1
+a74 1
+define( make_release_etc,ifsource(,
+d81 1
+a81 1
+discard'))
+d83 1
+a83 1
+define( release_etc,ifsource(,
+d95 1
+a95 1
+discard'))
+d97 2
+a98 2
+define( end_make_release_etc,ifsource(,
+`divert(4)'))
+@
+
+
+1.14
+log
+@*** empty log message ***
+@
+text
+@d176 1
+a176 2
+# Now define macros for making a .s(.Z) file from a bunch of .i and
+# .b(.Z) files
+d184 1
+a184 3
+	   ,)cat /dev/null divert(6); \
+	   echo ":- intermediate_input." ; \
+	   cat divert(7)) > tmp.$1.b ; \
+d195 1
+a195 1
+define( include_b,
+d202 1
+a202 1
+		sources/BAM/$1.cpp
+d206 1
+a206 1
+		-I../../../include ../../sources/BAM/$1.cpp \
+a211 19
+')discard()')
+
+define( include_i,
+`divert(4)\
+		${TARGETV}/$1.i divert(6)\
+		$1.i divert(7)
+ifcheck(,${TARGETV}/$1.i: \
+		${TARGETV}/$1.i.stamp ;
+)${TARGETV}/$1.i.stamp: \
+		sources/${AQ_TARGET_PROC}/$1.cpp
+	-cd ${TARGETV} ; \
+	${CPP} -DVERSION_${AQ_TARGET_VERSION} \
+		-D${AQ_TARGET_PROC} -D${AQ_TARGET_OS} \
+		-I../../../include ../../sources/${AQ_TARGET_PROC}/$1.cpp \
+		$1.i.temp ; \
+	simplify($1.i.temp,$1.i.temp2) ; \
+	rm -f $1.i.temp ; \
+	../../${UPDATE} $1.i.temp2 $1.i
+ifcheck(,`	touch ${TARGETV}/$1.i.stamp
+@
+
+
+1.13
+log
+@rm -f tmp.$1.{b,s} wasn't expanding to two files.
+I expanded it by hand.
+@
+text
+@d7 1
+d57 15
+d74 1
+a74 1
+define( make_release_etc,
+d81 1
+a81 1
+discard')
+d83 1
+a83 1
+define( release_etc,
+d95 1
+a95 1
+discard')
+d97 2
+a98 2
+define( end_make_release_etc,
+`divert(4)')
+a118 9
+define( include_h,
+`divert(0)iftarget(,\
+		${TARGETV}/$1.h )discard()
+divert(4)
+iftarget(,`${TARGETV}/$1.h: sources/C/$1.h,v
+	cd ${TARGETV} ; \
+	co -r ../../sources/C/$1.h,v
+')discard()')
+
+d134 1
+a134 1
+iftarget(,`${TARGETV}/$1.o: sources/C/$1.c,v \
+a137 1
+	co -r ../../sources/C/$1.c,v ; \
+d141 1
+a141 2
+		-o $1.o $1.c ; \
+	rm -f $1.c
+d205 1
+a205 1
+		sources/BAM/$1.cpp,v
+a206 1
+	co -r ../../sources/BAM/$1.cpp,v ; \
+d209 1
+a209 1
+		-I../../../include $1.cpp \
+d212 1
+a212 1
+	rm -f $1.b.temp $1.cpp ; \
+d224 1
+a224 1
+		sources/${AQ_TARGET_PROC}/$1.cpp,v
+a225 1
+	co -r ../../sources/${AQ_TARGET_PROC}/$1.cpp,v ; \
+d228 1
+a228 1
+		-I../../../include $1.cpp \
+d231 1
+a231 1
+	rm -f $1.i.temp $1.cpp ; \
+d254 2
+a255 2
+		sources/Prolog/$1.pl,v divert(8)
+	  co -p sources/Prolog/$1.pl,v ; \discard()')
+d264 1
+a264 1
+		sources/Prolog/$1.cpp,v
+a265 1
+	co -r ../../sources/Prolog/$1.cpp,v ; \
+d268 1
+a268 1
+		-I../../../include $1.cpp $1.pl.temp ; \
+d270 1
+a270 1
+	rm -f $1.pl.temp $1.cpp ; \
+d277 1
+a277 1
+		sources/C/$1.c,v
+a278 1
+	co -r ../../sources/C/$1.c,v ; \
+d281 1
+a281 2
+		-o $1.o $1.c ; \
+	rm -f $1.c
+d290 1
+a290 1
+		sources/Prolog/$1.cpp,v \
+d292 3
+a294 3
+		${TARGETV}/compile_options.h ifelse($2,,,`\
+		sources/Prolog/$2.cpp,v') ifelse($3,,,`\
+		sources/Prolog/$3.cpp,v')
+d296 1
+a296 4
+	co -r ../../sources/Prolog/$1.cpp,v ; \
+ifelse($2,,,`	co -r ../../sources/Prolog/$2.cpp,v ; \
+')ifelse($3,,,`	co -r ../../sources/Prolog/$3.cpp,v ; \
+')	${CPP} -DVERSION_${AQ_TARGET_VERSION} \
+d298 2
+a299 1
+		-I../../../include $1.cpp $1.pl.temp ; \
+d301 1
+a301 1
+	rm -f $1.pl.temp $1.cpp ifelse($2,,,$2.cpp) ifelse($3,,,$3.cpp) ; \
+d312 1
+a312 1
+		sources/Prolog/$1.cpp,v \
+a314 1
+	co -r ../../sources/Prolog/$1.cpp,v ; \
+d318 1
+a318 1
+		-I../../../include $1.cpp $1.pl.temp ; \
+d320 1
+a320 1
+	rm -f $1.pl.temp $1.cpp ; \
+@
+
+
+1.12
+log
+@Added "/de/null" to cat in make_s, to ensure cat has something to chew on.
+@
+text
+@d186 1
+a186 1
+	  rm -f tmp.$1.{b,s} ; \
+@
+
+
+1.11
+log
+@Modified to prevent unnecessary creation of .b file from .b.Z file
+when making a .s.Z file.
+@
+text
+@d180 1
+a180 1
+	   ,)cat divert(6); \
+@
+
+
+1.10
+log
+@Switched back to normal m4 quotes.  Brackets conflicted with grap usage.
+(that was grep)
+@
+text
+@d179 2
+a180 2
+	  ifelse($2,yes,zcat $1.b.Z > $1.b ; \
+	  ,)(cat ifelse($2,yes,$1.b,/dev/null) divert(6); \
+d186 1
+a186 1
+	  rm -f tmp.$1.{b,s} ifelse($2,yes,$1.b,) ; \
+@
+
+
+1.9
+log
+@Fixed include_i.  It was moving the result to *.cpp, instead of *.i
+@
+text
+@d5 5
+a9 6
+changequote([,])
+undefine([unix])
+undefine([include])
+define(ifcheck,ifdef([check],$1,$2))
+define(iftarget,ifdef([targ],$1,$2))
+define(discard,[divert(99)])
+d25 1
+a25 1
+# Note: this is not used for C code.  It's for everything else.
+d51 1
+a51 1
+define( simplify,grep '.' < $1 | grep -v '^[ 	]*%' > $2 )
+d56 1
+a56 1
+# New let's define macros for releasing and installing files
+d59 1
+a59 1
+[divert(1)
+d65 1
+a65 1
+discard])
+d68 1
+a68 1
+[divert(1)	rm -f released/${TARGET}/$1.Z
+d79 1
+a79 1
+discard])
+d82 1
+a82 1
+[divert(4)])
+d88 1
+a88 1
+[divert(0)
+d99 1
+a99 1
+discard])
+d104 1
+a104 1
+[divert(0)iftarget(,\
+d107 1
+a107 1
+iftarget(,[${TARGETV}/$1.h: sources/C/$1.h,v
+d110 1
+a110 1
+])discard()])
+d113 1
+a113 1
+[divert(0)iftarget(,\
+d127 3
+a129 3
+iftarget(,[${TARGETV}/$1.o: sources/C/$1.c,v \
+		../include/config.h ifelse($2,,,[\
+		../include/$2.h])
+d137 1
+a137 1
+])discard()])
+d140 3
+a142 3
+[divert(0)\iftarget([
+		${TARGETV}/$1.s.Z ],[
+		${TARGETV}/$1.o ])discard()
+d165 1
+a165 1
+)discard])
+d168 1
+a168 1
+[divert(4)])
+d171 1
+a171 1
+# Now let's define macros for making a .s(.Z) file from a bunch of .i and
+d175 2
+a176 2
+[divert(4)${TARGETV}/$1.s.Z: ifelse($2,yes,[\
+		${TARGETV}/$1.b.Z]) divert(5)
+d187 1
+a187 1
+ifelse($4,,,[$4]
+d191 1
+a191 1
+discard()])
+d194 1
+a194 1
+[divert(4)\
+d210 2
+a211 2
+ifcheck(,[	touch ${TARGETV}/$1.b.stamp
+])discard()])
+d214 1
+a214 1
+[divert(4)\
+d230 2
+a231 2
+ifcheck(,[	touch ${TARGETV}/$1.i.stamp
+])discard()])
+d234 1
+a234 1
+[divert(7)])
+d237 1
+a237 1
+# Now let's define macros for making a .pl file from a bunch of
+d241 1
+a241 1
+[divert(7)${TARGETV}/$1.pl: divert(8)
+d247 1
+a247 1
+discard()])
+d250 1
+a250 1
+[divert(7)\
+d252 1
+a252 1
+	  co -p sources/Prolog/$1.pl,v ; \discard()])
+d255 1
+a255 1
+[divert(7)\
+d270 2
+a271 2
+ifcheck(,[	touch ${TARGETV}/$1.pl.stamp
+])discard()])
+d274 1
+a274 1
+[${TARGETV}/$1.o: \
+d282 1
+a282 1
+])
+d284 1
+a284 1
+# Let's define rules for making a .pl from a .cpp for the compiler
+d287 1
+a287 1
+[ifcheck(,${TARGETV}/$1.pl: \
+d292 3
+a294 3
+		${TARGETV}/compile_options.h ifelse($2,,,[\
+		sources/Prolog/$2.cpp,v]) ifelse($3,,,[\
+		sources/Prolog/$3.cpp,v])
+d297 3
+a299 3
+ifelse($2,,,[	co -r ../../sources/Prolog/$2.cpp,v ; \
+])ifelse($3,,,[	co -r ../../sources/Prolog/$3.cpp,v ; \
+])	${CPP} -DVERSION_${AQ_TARGET_VERSION} \
+d305 2
+a306 2
+ifcheck(,[	touch ${TARGETV}/$1.pl.stamp
+])])
+d308 1
+a308 1
+# Let's define rules for making a .pl from a .cpp for the back-end
+d311 1
+a311 1
+[ifcheck(,${TARGETV}/$1.pl: \
+d325 2
+a326 2
+ifcheck(,[	touch ${TARGETV}/$1.pl.stamp
+])])
+d329 1
+a329 1
+[divert(9)])
+d332 1
+a332 1
+# Let's define rules for ending the makefile
+d335 1
+a335 1
+[divert(0)undivert])
+@
+
+
+1.8
+log
+@Added back_end.h dependency for make_bpl
+@
+text
+@d230 1
+a230 1
+	../../${UPDATE} $1.i.temp2 $1.cpp
+@
+
+
+1.7
+log
+@Added commands for .h files in the manager.
+Fixed problem with "," inside an m4 ifelse macro
+Fixed multiple "\"s at end of lines
+@
+text
+@d315 2
+a316 1
+		sources/Prolog/$1.cpp,v
+@
+
+
+1.6
+log
+@Modified UPDATE definition to be relative to a component directory
+@
+text
+@d104 9
+d128 1
+a128 1
+iftarget(,${TARGETV}/$1.o: sources/C/$1.c,v \
+d138 1
+a138 1
+)discard])
+d246 1
+a246 1
+	  echo ":- notoption(protect_builtins)." ; \divert(9)) \
+d252 1
+a252 1
+		sources/Prolog/$1.pl,v divert(8)\
+d257 1
+a257 1
+		${TARGETV}/$1.pl divert(8)\
+@
+
+
+1.5
+log
+@Fixed placement of "-" error disabler in makefiles.
+Fixed references to compile_options.h
+@
+text
+@d54 1
+a54 1
+UPDATE = ifcheck(../../../apc/report-if-change,../../../apc/move-if-change)
+d201 1
+a201 1
+	${UPDATE} $1.b.temp2 $1.b
+d221 1
+a221 1
+	${UPDATE} $1.i.temp2 $1.cpp
+d261 1
+a261 1
+	${UPDATE} $1.pl.temp2 $1.pl
+d296 1
+a296 1
+	${UPDATE} $1.pl.temp2 $1.pl
+d315 1
+a315 1
+	${UPDATE} $1.pl.temp2 $1.pl
+@
+
+
+1.4
+log
+@FIxed missing ")"s in make_cpl
+Modified to keep compile_options.h in the version directory, rather
+than re-extracting it all the time.
+@
+text
+@d54 1
+a54 1
+UPDATE = ifcheck(../apc/report-if-change,../apc/move-if-change)
+d193 1
+a193 1
+	cd ${TARGETV} ; \
+d195 1
+a195 1
+	-${CPP} -DVERSION_${AQ_TARGET_VERSION} \
+d199 1
+a199 1
+	-simplify($1.b.temp,$1.b.temp2) ; \
+d213 1
+a213 1
+	cd ${TARGETV} ; \
+d215 1
+a215 1
+	-${CPP} -DVERSION_${AQ_TARGET_VERSION} \
+d219 1
+a219 1
+	-simplify($1.i.temp,$1.i.temp2) ; \
+d254 1
+a254 1
+	cd ${TARGETV} ; \
+d256 1
+a256 1
+	-${CPP} -DVERSION_${AQ_TARGET_VERSION} \
+d259 1
+a259 1
+	-simplify($1.pl.temp,$1.pl.temp2) ; \
+d284 1
+a284 1
+		${TARGETV}/compile_options.h,v ifelse($2,,,[\
+d287 1
+a287 1
+	cd ${TARGETV} ; \
+d291 1
+a291 1
+])	-${CPP} -DVERSION_${AQ_TARGET_VERSION} \
+d294 1
+a294 1
+	-simplify($1.pl.temp,$1.pl.temp2) ; \
+d307 1
+a307 1
+	cd ${TARGETV} ; \
+d309 1
+a309 1
+	-${CPP} -DSOURCE -DENTRY=entry \
+d313 1
+a313 1
+	-simplify($1.pl.temp,$1.pl.temp2) ; \
+@
+
+
+1.3
+log
+@Modified commands to deal with sources in RCS
+@
+text
+@d284 1
+a284 1
+		sources/Prolog/compile_options.h,v ifelse($2,,,[\
+a288 1
+	co -r ../../sources/Prolog/compile_options.h,v ; \
+d290 2
+a291 2
+]ifelse($3,,,[	co -r ../../sources/Prolog/$3.cpp,v ; \
+]	-${CPP} -DVERSION_${AQ_TARGET_VERSION} \
+@
+
+
+1.2
+log
+@Changed to use LANGUAGE_C and LANGUAGE_PROLOG to specify the
+language being processed by cpp.  This is more descriptive, and
+it eliminates an error when generating the APC script.
+@
+text
+@d70 1
+a70 1
+	cp ${AQ_TARGET_VERSION}/${TARGET}/$1 \
+d74 1
+a74 1
+	cp ${AQ_TARGET_VERSION}/${TARGET}/$1 \
+d106 1
+a106 1
+		${AQ_TARGET_VERSION}/${TARGET}/$1.o )discard()
+d108 1
+a108 1
+	cp ${AQ_TARGET_VERSION}/${TARGET}/$1.o \
+d112 1
+a112 1
+	cp ${AQ_TARGET_VERSION}/${TARGET}/$1.o \
+d119 1
+a119 1
+iftarget(,${AQ_TARGET_VERSION}/${TARGET}/$1.o: sources/C/$1.c \
+d122 2
+d126 3
+a128 3
+		${SET_TRACE_MODES} -I../include \
+		-o ${AQ_TARGET_VERSION}/${TARGET}/$1.o \
+		sources/C/$1.c
+d133 2
+a134 2
+		${AQ_TARGET_VERSION}/${TARGET}/$1.s.Z ],[
+		${AQ_TARGET_VERSION}/${TARGET}/$1.o ])discard()
+d136 1
+a136 1
+	cp ${AQ_TARGET_VERSION}/${TARGET}/$1.o \
+d140 1
+a140 1
+	cp ${AQ_TARGET_VERSION}/${TARGET}/$1.o \
+d147 2
+a148 2
+iftarget(,${AQ_TARGET_VERSION}/${TARGET}/$1.o: \
+		${AQ_TARGET_VERSION}/${TARGET}/$1.s.Z
+d150 1
+a150 1
+	  cd ${AQ_TARGET_VERSION}/${TARGET} ; \
+d167 2
+a168 2
+[divert(4)${AQ_TARGET_VERSION}/${TARGET}/$1.s.Z: ifelse($2,yes,[\
+		${AQ_TARGET_VERSION}/${TARGET}/$1.b.Z]) divert(5)
+d170 1
+a170 1
+	  cd ${AQ_TARGET_VERSION}/${TARGET} ; \
+d187 1
+a187 1
+		${AQ_TARGET_VERSION}/${TARGET}/$1.b divert(5)\
+d189 6
+a194 4
+ifcheck(,${AQ_TARGET_VERSION}/${TARGET}/$1.b: \
+		${AQ_TARGET_VERSION}/${TARGET}/$1.b.stamp ;
+)${AQ_TARGET_VERSION}/${TARGET}/$1.b.stamp: \
+		sources/BAM/$1.cpp
+d197 6
+a202 9
+		-I../include sources/BAM/$1.cpp \
+		${AQ_TARGET_VERSION}/${TARGET}/$1.b.temp
+	-simplify(${AQ_TARGET_VERSION}/${TARGET}/$1.b.temp,\
+		${AQ_TARGET_VERSION}/${TARGET}/$1.b.temp2)
+	rm -f ${AQ_TARGET_VERSION}/${TARGET}/$1.b.temp
+	${UPDATE} \
+		${AQ_TARGET_VERSION}/${TARGET}/$1.b.temp2 \
+		${AQ_TARGET_VERSION}/${TARGET}/$1.b
+ifcheck(,[	touch ${AQ_TARGET_VERSION}/${TARGET}/$1.b.stamp
+d207 1
+a207 1
+		${AQ_TARGET_VERSION}/${TARGET}/$1.i divert(6)\
+d209 6
+a214 4
+ifcheck(,${AQ_TARGET_VERSION}/${TARGET}/$1.i: \
+		${AQ_TARGET_VERSION}/${TARGET}/$1.i.stamp ;
+)${AQ_TARGET_VERSION}/${TARGET}/$1.i.stamp: \
+		sources/${AQ_TARGET_PROC}/$1.cpp
+d217 6
+a222 9
+		-I../include sources/${AQ_TARGET_PROC}/$1.cpp \
+		${AQ_TARGET_VERSION}/${TARGET}/$1.i.temp
+	-simplify(${AQ_TARGET_VERSION}/${TARGET}/$1.i.temp,\
+		${AQ_TARGET_VERSION}/${TARGET}/$1.i.temp2)
+	rm -f ${AQ_TARGET_VERSION}/${TARGET}/$1.i.temp
+	${UPDATE} \
+		 ${AQ_TARGET_VERSION}/${TARGET}/$1.i.temp2 \
+		${AQ_TARGET_VERSION}/${TARGET}/$1.i
+ifcheck(,[	touch ${AQ_TARGET_VERSION}/${TARGET}/$1.i.stamp
+d233 1
+a233 1
+[divert(7)${AQ_TARGET_VERSION}/${TARGET}/$1.pl: divert(8)
+d237 2
+a238 3
+	  echo ":- notoption(protect_builtins)." ; \
+	  cat divert(9)) \
+		> ${AQ_TARGET_VERSION}/${TARGET}/$1.pl
+d243 2
+a244 2
+		sources/Prolog/$1.pl divert(8)\
+		sources/Prolog/$1.pl discard()])
+d248 8
+a255 6
+		${AQ_TARGET_VERSION}/${TARGET}/$1.pl divert(8)\
+		${AQ_TARGET_VERSION}/${TARGET}/$1.pl divert(9)
+ifcheck(,${AQ_TARGET_VERSION}/${TARGET}/$1.pl: \
+		${AQ_TARGET_VERSION}/${TARGET}/$1.pl.stamp ;
+)${AQ_TARGET_VERSION}/${TARGET}/$1.pl.stamp: \
+		sources/Prolog/$1.cpp
+d258 5
+a262 9
+		-I../include sources/Prolog/$1.cpp \
+		${AQ_TARGET_VERSION}/${TARGET}/$1.pl.temp
+	-simplify(${AQ_TARGET_VERSION}/${TARGET}/$1.pl.temp,\
+		${AQ_TARGET_VERSION}/${TARGET}/$1.pl.temp2)
+	rm -f ${AQ_TARGET_VERSION}/${TARGET}/$1.pl.temp
+	${UPDATE} \
+		 ${AQ_TARGET_VERSION}/${TARGET}/$1.pl.temp2 \
+		${AQ_TARGET_VERSION}/${TARGET}/$1.pl
+ifcheck(,[	touch ${AQ_TARGET_VERSION}/${TARGET}/$1.pl.stamp
+d266 4
+a269 2
+[${AQ_TARGET_VERSION}/${TARGET}/$1.o: \
+		sources/C/$1.c
+d271 3
+a273 3
+		-D${AQ_TARGET_PROC} -D${AQ_TARGET_OS} -I../include \
+		-o ${AQ_TARGET_VERSION}/${TARGET}/$1.o \
+		sources/C/$1.c
+d282 1
+a282 1
+		sources/Prolog/$1.cpp \
+d284 9
+a292 4
+		sources/Prolog/compile_options.h ifelse($2,,,[\
+		sources/Prolog/$2.cpp]) ifelse($3,,,[\
+		sources/Prolog/$3.cpp])
+	-${CPP} -DVERSION_${AQ_TARGET_VERSION} \
+d294 4
+a297 7
+		-I../include sources/Prolog/$1.cpp \
+		${TARGETV}/$1.pl.temp
+	-simplify(${TARGETV}/$1.pl.temp,${TARGETV}/$1.pl.temp2)
+	rm -f ${TARGETV}/$1.pl.temp
+	${UPDATE} \
+		 ${TARGETV}/$1.pl.temp2 \
+		${TARGETV}/$1.pl
+d307 3
+a309 1
+		sources/Prolog/$1.cpp
+d313 4
+a316 7
+		-I../include sources/Prolog/$1.cpp \
+		${TARGETV}/$1.pl.temp
+	-simplify(${TARGETV}/$1.pl.temp,${TARGETV}/$1.pl.temp2)
+	rm -f ${TARGETV}/$1.pl.temp
+	${UPDATE} \
+		 ${TARGETV}/$1.pl.temp2 \
+		${TARGETV}/$1.pl
+@
+
+
+1.1
+log
+@Initial revision
+@
+text
+@d35 1
+a35 1
+	/lib/cpp -P $$CPP_FLAGS -DPROLOG
+d50 1
+a50 1
+	cc $$CC_FLAGS -DC
+@

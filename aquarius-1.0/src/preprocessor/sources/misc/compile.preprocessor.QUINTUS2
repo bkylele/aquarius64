@@ -1,0 +1,21 @@
+/*
+ * compiler/qplrc.preprocessor.QUINTUS2.pl is part of Aquarius Prolog.
+ *
+ * Copyright (C) 1992 Thomas W. Getzinger.
+ */
+
+[user].
+
+create( FileName ) :-
+	save( FileName, 1 ), !,
+	main,
+	halt.
+create( _ ).
+
+end_of_file.
+
+unix( argv([Accumulator,Preprocessor,Output]) ),
+compile( Accumulator ),
+compile( Preprocessor ),
+create( Output ),
+halt.

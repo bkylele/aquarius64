@@ -1,0 +1,117 @@
+head     1.2;
+branch   ;
+access   rhaygood;
+symbols  ;
+locks    tgetzing:1.2; strict;
+comment  @ * @;
+
+
+1.2
+date     93.03.09.15.18.01;  author tgetzing;  state Exp;
+branches ;
+next     1.1;
+
+1.1
+date     93.02.12.14.19.17;  author tgetzing;  state Exp;
+branches ;
+next     ;
+
+
+desc
+@@
+
+
+1.2
+log
+@Enabled traceProcedure for all platforms.
+@
+text
+@/*
+ * manager/sources/C/trace.c is part of Aquarius Prolog.
+ *
+ * Copyright (C) 1992 Ralph Clarke Haygood, Thomas W. Getzinger.
+ */
+
+#include "config.h"
+#include "memory.h"
+#include "types.h"
+#include "tags.h"
+#include "terms.h"
+#if HPUX
+#include <sys/times.h>
+#include <unistd.h>
+#endif
+#if RISCOS | SUNOS | ULTRIX
+#include <sys/time.h>
+#include <sys/resource.h>
+#endif
+
+/*
+ * Return the total time spent in user mode since program
+ * start-up, in milliseconds.
+ */
+
+nonnegative clock()
+{
+#if HPUX
+  struct tms buffer;
+#endif
+#if RISCOS | SUNOS | ULTRIX
+  struct rusage rUsage;
+#endif
+
+#if HPUX
+  times(&buffer);
+  return ( buffer.tms_utime * 1000 ) / sysconf(_SC_CLK_TCK);
+#endif
+#if RISCOS | SUNOS | ULTRIX
+  getrusage(RUSAGE_SELF, &rUsage);
+  return (rUsage.ru_utime.tv_sec*1000) + (rUsage.ru_utime.tv_usec/1000);
+/*	 (rUsage.ru_stime.tv_sec*1000) + (rUsage.ru_stime.tv_usec/1000); */
+#endif
+}
+
+/* Following is for debugging purposes */
+
+traceProcedure(procedureFunctor)
+word procedureFunctor;
+{
+  extern static_section_descriptor
+    StaticSectionDescriptor[CARD_STATIC_SECTION];
+  extern dynamic_section_descriptor
+    DynamicSectionDescriptor[CARD_DYNAMIC_SECTION];
+  extern word InitialAtomTable;
+
+  location
+    offboardRegisters = StaticSectionDescriptor[OFFBOARD_REGISTERS].first;
+  word procedureAtom, procedureArity;
+  char *procedureName;
+
+  /* Split the functor into atom and arity */
+  procedureAtom = atom(procedureFunctor);
+  procedureArity = arity(procedureFunctor);
+
+  /* Find the atom name */
+  procedureName = (char *) * ( ( (location)
+			         (&InitialAtomTable) [procedureAtom] ) +
+			       ATOM_BLOCK_NAME_OFFSET );
+
+  /* Print the name and arity */
+
+  printf( "Enter: %s/%d\n", procedureName, procedureArity );
+
+}
+@
+
+
+1.1
+log
+@Initial revision
+@
+text
+@a47 1
+#if SPARC
+a75 2
+
+#endif
+@

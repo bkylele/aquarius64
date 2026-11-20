@@ -1,0 +1,105 @@
+head     1.2;
+branch   ;
+access   rhaygood;
+symbols  ;
+locks    ; strict;
+comment  @@;
+
+
+1.2
+date     93.02.13.13.32.14;  author tgetzing;  state Exp;
+branches ;
+next     1.1;
+
+1.1
+date     93.02.12.14.02.04;  author tgetzing;  state Exp;
+branches ;
+next     ;
+
+
+desc
+@@
+
+
+1.2
+log
+@ Committed to some BAM changes.
+@
+text
+@/*
+ * library/sources/Prolog/operators_macros.cpp is part of Aquarius Prolog.
+ *
+ * Copyright (C) 1992 Ralph Clarke Haygood.
+ */
+
+#include "config.h"
+#include "memory.h"
+#include "tags.h"
+
+% '# make_ops_block'(-Ops)
+:- mode('# make_ops_block'(A),uninit_reg(A),true,(ground(A),rderef(A)),y).
+:- macro(('# make_ops_block'(A) :-
+	move(r(system_heap_next),R0),
+	adda(R0,OPS_BLOCK_SIZE,r(system_heap_next)),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+OPS_BLOCK_PREFIX_TYPE_OFFSET]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+OPS_BLOCK_PREFIX_PRECEDENCE_OFFSET]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+OPS_BLOCK_INFIX_TYPE_OFFSET]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+OPS_BLOCK_INFIX_PRECEDENCE_OFFSET]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+OPS_BLOCK_POSTFIX_TYPE_OFFSET]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+OPS_BLOCK_POSTFIX_PRECEDENCE_OFFSET]),
+	move(R0,A))).
+
+% '# get_ops_block_args'(+Offset, +Ops, -Type, -Precedence)
+:- mode('# get_ops_block_args'(A,B,C,D),(deref(A),deref(B),uninit_reg(C),
+	uninit_reg(D)),true,(atomic(C),deref(C),nonnegative(D),deref(D)),y).
+:- macro(('# get_ops_block_args'(A,B,C,D) :-
+	ord(integer,A,R0),
+	adda(B,R0,R0),
+	pragma(tag(R0,0)),
+	move([R0+0],C),
+	pragma(tag(R0,0)),
+	move([R0+1],D))).
+
+% '# set_ops_block_args'(+Offset, +Ops, +Type, +Precedence)
+:- mode('# set_ops_block_args'(A,B,C,D),(deref(A),deref(B),deref(C),deref(D)),
+	true,true,y).
+:- macro(('# set_ops_block_args'(A,B,C,D) :-
+	ord(integer,A,R0),
+	adda(B,R0,R0),
+	pragma(tag(R0,0)),
+	move(C,[R0+0]),
+	pragma(tag(R0,0)),
+	move(D,[R0+1]))).
+@
+
+
+1.1
+log
+@Initial revision
+@
+text
+@d17 1
+a17 1
+	move(TAGGED_ZERO,[R0+OPS_BLOCK_PREFIX_TYPE_OFFSET]),
+d19 1
+a19 1
+	move(TAGGED_ZERO,[R0+OPS_BLOCK_PREFIX_PRECEDENCE_OFFSET]),
+d21 1
+a21 1
+	move(TAGGED_ZERO,[R0+OPS_BLOCK_INFIX_TYPE_OFFSET]),
+d23 1
+a23 1
+	move(TAGGED_ZERO,[R0+OPS_BLOCK_INFIX_PRECEDENCE_OFFSET]),
+d25 1
+a25 1
+	move(TAGGED_ZERO,[R0+OPS_BLOCK_POSTFIX_TYPE_OFFSET]),
+d27 1
+a27 1
+	move(TAGGED_ZERO,[R0+OPS_BLOCK_POSTFIX_PRECEDENCE_OFFSET]),
+@

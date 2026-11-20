@@ -1,0 +1,86 @@
+head     1.1;
+branch   ;
+access   rhaygood;
+symbols  ;
+locks    ; strict;
+comment  @% @;
+
+
+1.1
+date     93.02.12.11.08.20;  author tgetzing;  state Exp;
+branches ;
+next     ;
+
+
+desc
+@This file contains a bunch of examples for the compiler.
+It's not used any more.
+@
+
+
+
+1.1
+log
+@Initial revision
+@
+text
+@%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Copyright (C) 1992 Peter Van Roy.  All rights reserved.
+
+% Examples for the Aquarius compiler (small version).
+
+% This file contains a series of examples illustrating various aspects of
+% compilation.  Some of the examples are derived from bug reports.
+% The directive :-ex(E) compiles the example E.
+
+% List all examples in the database:
+list_ex :-
+	list_ex(E),
+	nl,
+	fail.
+list_ex.
+
+list_ex(E) :-
+	ex(E, S, M),
+	w('% Example '),w(E),wn(':'),
+	inst_writeqs(S),
+	(\+M=true -> wn('% Modes:'), inst_writeqs(M); true).
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% Generic examples:
+
+ex(pa, [p(a)], (p(A):-uninit(A))).
+
+ex(1, [(a(A):-A<1,b(A,A))], true).
+ex(2, [(a(A):-A@@<[_],b(A))], true).
+% Partition from quicksort:
+ex(up, [(p([Y|L],X,[Y|L1],L2):-X>=Y,p(L,X,L1,L2)),
+	(p([Y|L],X,L1,[Y|L2]):-X<Y,p(L,X,L1,L2)),
+	(p([],_,[],[]))],
+        (p(A,B,C,D):-list(A),uninit(C),uninit(D))).
+
+ex(dis, [(a(A):-var(A),(nonvar(A);b(A)))], true).
+
+ex(aba, [a(a),a(b),a(a)], true). % Error
+ex(ab, [a(a),a(b)], true).	   % Ok.
+
+% Hashing:
+
+ex(h1, [a(a),a(b),a(c),a(d),a(1),a(2)], (a(A):-nonvar(A))).
+ex(h2, [(a(s(W)):-s(W)), (a(t(W)):-t(W))], (a(A):-nonvar(A))).
+
+% Naive reverse with modes:
+
+ex(nrev, [(nreverse([X|L0],L) :- nreverse(L0,L1), concatenate(L1,[X],L)),
+	  (nreverse([],[]))],
+	 [(nreverse(A,B):-list(A),uninit(B)),
+	  (concatenate(A,B,C):-list(A),list(B),uninit(C))]).
+
+ex(ncon, [(concatenate([X|L1],L2,[X|L3]) :- concatenate(L1,L2,L3)),
+	  (concatenate([],L,L))],
+	 (concatenate(A,B,C):-list(A),list(B),uninit(C))).
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+@

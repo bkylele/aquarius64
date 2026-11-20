@@ -1,0 +1,1251 @@
+% Aquarius Prolog compiler
+% Copyright (C) 1989-91 P. Van Roy and Regents of the University of California
+% All rights reserved.
+% Creation date Fri Sep 20 10:16:37 PDT 1991
+
+% Modes generated:
+% mode(main,true,true,true,n)
+% mode(derive(F,E,D,C,B,A),uninit(B),(ground(F),rderef(F),ground(E),rderef(E),ground(D),rderef(D),ground(C),rderef(C),ground(A),rderef(A)),(ground(F),rderef(F),ground(E),rderef(E),ground(D),rderef(D),ground(C),rderef(C),nonvar(B),ground(A),rderef(A)),n)
+% mode(derive2(G,F,E,D,C,B,A),uninit(B),(nonvar(G),ground(F),rderef(F),ground(E),rderef(E),ground(D),rderef(D),ground(C),rderef(C),ground(A),rderef(A)),(nonvar(G),ground(F),rderef(F),ground(E),rderef(E),ground(D),rderef(D),ground(C),rderef(C),nonvar(B),ground(A),rderef(A)),n)
+% mode(lower_bound(C,B,A),uninit(A),(ground(C),rderef(C),ground(B),rderef(B)),(ground(C),rderef(C),ground(B),rderef(B),ground(A),rderef(A)),n)
+% mode('$fla_lower_bound/3_2'(C,B,H,A),uninit(C),(rderef(A),ground(A),ground(B),G == A,rderef(G),rderef(1),rderef(B),integer(G),integer(B),F == B,rderef(F),number(F),number(E),number(D),rderef(E),rderef(D),E > D),(ground(C),rderef(C),ground(B),rderef(B),ground(A),rderef(A)),n)
+% mode(my_length(B,A),uninit(A),(ground(B),rderef(B)),(ground(B),rderef(B),ground(A),rderef(A)),n)
+% mode(my_length(C,B,A),uninit_reg(A),(ground(C),rderef(C),ground(B),rderef(B)),(ground(C),rderef(C),ground(B),rderef(B),ground(A),rderef(A)),n)
+% mode(print_results(B,A),true,(ground(A),rderef(A)),(nonvar(B),ground(A),rderef(A)),n)
+% mode(print_rule(A),true,true,ground(A),n)
+% mode(rule(G,F,E,D,C,B,A),(uninit(F),uninit_reg(D),uninit(B),uninit(A)),(nonvar(G),ground(E),rderef(E),ground(C),rderef(C)),(nonvar(G),nonvar(F),ground(E),rderef(E),ground(D),rderef(D),ground(C),rderef(C),ground(B),rderef(B),ground(A),rderef(A)),n)
+% mode(rule(G,H,F,E,D,C,B,K,A,J,I),(uninit(H),uninit_reg(E),uninit_reg(C),uninit_reg(A)),(ground(F),rderef(F),ground(D),rderef(D),ground(B),rderef(B)),(nonvar(G),ground(F),rderef(F),ground(E),rderef(E),ground(D),rderef(D),ground(C),rderef(C),ground(B),rderef(B),ground(A),rderef(A)),n)
+% mode(theorem(A),true,(ground(A),rderef(A)),(ground(A),rderef(A)),n)
+% mode('$ init_main/0',true,true,true,n)
+
+
+procedure(main/0).
+	move(tlst^r(h),r(0)).
+	pragma(push(term(10))).
+	pragma(push(cons)).
+	push(tatm^m,r(h),1).
+	push(tlst^(r(h)+1),r(h),1).
+	pragma(push(cons)).
+	push(tatm^u,r(h),1).
+	push(tlst^(r(h)+1),r(h),1).
+	pragma(push(cons)).
+	push(tatm^i,r(h),1).
+	push(tlst^(r(h)+1),r(h),1).
+	pragma(push(cons)).
+	push(tatm^i,r(h),1).
+	push(tlst^(r(h)+1),r(h),1).
+	pragma(push(cons)).
+	push(tatm^u,r(h),1).
+	push(tatm^[],r(h),1).
+	jump(e(theorem/1)).
+
+
+procedure(derive/6).
+	choice(1/2,[0,1,2,3,4,5],l(derive/6,8)).
+	allocate(7).
+	move(r(0),p(5)).
+	move(r(1),p(4)).
+	move(r(2),p(3)).
+	move(r(3),p(2)).
+	move(r(4),p(1)).
+	move(r(5),p(0)).
+	test(ne,tint,r(5),l(derive/6,9)).
+	add(r(5),1,r(0)).
+	move(r(0),p(6)).
+	move(tatm^'depth ',r(0)).
+	call(e(write/1)).
+	move(p(6),r(0)).
+	call(e(write/1)).
+	call(e(nl/0)).
+	move(p(5),r(0)).
+	move(p(4),r(1)).
+	move(p(3),r(2)).
+	move(p(2),r(3)).
+	move(1,r(4)).
+	move(p(1),r(5)).
+	move(p(0),r(6)).
+	deallocate(7).
+	jump(e(derive2/7)).
+label(l(derive/6,8)).
+	choice(2/2,[0,1,2,3,4,5],fail).
+	test(ne,tint,r(5),l(derive/6,16)).
+	add(r(5),1,r(5)).
+	jump(derive/6).
+label(l(derive/6,9)).
+	test(ne,tflt,p(0),l(derive/6,14)).
+	fadd(p(0),1.0,r(0)).
+	move(r(0),p(6)).
+	move(tatm^'depth ',r(0)).
+	call(e(write/1)).
+	move(p(6),r(0)).
+	call(e(write/1)).
+	call(e(nl/0)).
+	move(p(5),r(0)).
+	move(p(4),r(1)).
+	move(p(3),r(2)).
+	move(p(2),r(3)).
+	move(1,r(4)).
+	move(p(1),r(5)).
+	move(p(0),r(6)).
+	deallocate(7).
+	jump(e(derive2/7)).
+label(l(derive/6,14)).
+	move(p(0),r(0)).
+	move(1.0,r(1)).
+	jump(e('$ fadd_error'/2)).
+label(l(derive/6,16)).
+	test(ne,tflt,r(5),l(derive/6,21)).
+	fadd(r(5),1.0,r(5)).
+	jump(derive/6).
+label(l(derive/6,21)).
+	move(1.0,r(1)).
+	move(r(5),r(0)).
+	jump(e('$ fadd_error'/2)).
+
+
+procedure(derive2/7).
+	deref(r(0),r(0)).
+	choice(1/2,[0,1,2,3,4,5,6],l(derive2/7,5)).
+	unify(r(1),r(0),nonvar,nonvar,fail).
+	unify(r(3),r(2),nonvar,nonvar,fail).
+	pragma(tag(r(5),tvar)).
+	move(tatm^[],[r(5)]).
+	return.
+label(l(derive2/7,5)).
+	choice(2/2,[0,1,2,3,4,5,6],fail).
+	allocate(12).
+	move(r(0),p(9)).
+	move(r(1),p(4)).
+	move(r(2),p(8)).
+	move(r(3),p(3)).
+	move(r(4),p(7)).
+	move(r(6),p(10)).
+	pragma(tag(r(5),tvar)).
+	move(tlst^r(h),[r(5)]).
+	pragma(push(term(5))).
+	pragma(push(cons)).
+	push(tstr^(r(h)+2),r(h),1).
+	move(tvar^r(h),p(1)).
+	adda(r(h),1,r(h)).
+	pragma(push(structure(2))).
+	push(tatm^(rule/2),r(h),1).
+	move(tvar^r(h),p(6)).
+	adda(r(h),1,r(h)).
+	move(tvar^r(h),p(5)).
+	adda(r(h),1,r(h)).
+	move(tvar^r(h),r(2)).
+	move(r(2),p(11)).
+	adda(r(h),1,r(h)).
+	move(p(8),r(0)).
+	move(r(3),r(1)).
+	call(e(lower_bound/3)).
+	test(ne,tint,p(10),l(derive2/7,8)).
+	pragma(tag(p(11),tvar)).
+	test(ne,tint,[p(11)],l(derive2/7,9)).
+	pragma(tag(p(11),tvar)).
+	jump(lts,p(10),[p(11)],fail).
+	sub(p(10),1,r(0)).
+	move(r(0),p(0)).
+	move(tvar^r(h),r(5)).
+	move(r(5),p(2)).
+	adda(r(h),1,r(h)).
+	move(p(9),r(0)).
+	move(p(5),r(1)).
+	move(p(8),r(2)).
+	move(p(7),r(4)).
+	move(p(6),r(6)).
+	call(e(rule/7)).
+	pragma(tag(p(5),tvar)).
+	move([p(5)],r(0)).
+	move(p(4),r(1)).
+	move(r(3),r(2)).
+	move(p(3),r(3)).
+	pragma(tag(p(2),tvar)).
+	move([p(2)],r(4)).
+	move(p(1),r(5)).
+	move(p(0),r(6)).
+	deallocate(12).
+	deref(r(0),r(0)).
+	choice(1/2,[0,1,2,3,4,5,6],l(derive2/7,5)).
+	unify(r(1),r(0),nonvar,nonvar,fail).
+	unify(r(3),r(2),nonvar,nonvar,fail).
+	pragma(tag(r(5),tvar)).
+	move(tatm^[],[r(5)]).
+	return.
+label(l(derive2/7,9)).
+	test(ne,tint,p(10),l(derive2/7,12)).
+	i2f(p(10),p(10)).
+	test(ne,tflt,p(10),l(derive2/7,14)).
+	pragma(tag(p(11),tvar)).
+	test(ne,tflt,[p(11)],l(derive2/7,14)).
+	pragma(tag(p(11),tvar)).
+	jump(fges,p(10),[p(11)],l(derive2/7,16)).
+	fail.
+label(l(derive2/7,8)).
+	pragma(tag(p(11),tvar)).
+	test(ne,tint,[p(11)],l(derive2/7,13)).
+	pragma(tag(p(11),tvar)).
+	i2f([p(11)],[p(11)]).
+label(l(derive2/7,13)).
+label(l(derive2/7,12)).
+	test(ne,tflt,p(10),l(derive2/7,14)).
+	pragma(tag(p(11),tvar)).
+	test(ne,tflt,[p(11)],l(derive2/7,14)).
+	pragma(tag(p(11),tvar)).
+	jump(fges,p(10),[p(11)],l(derive2/7,16)).
+	fail.
+label(l(derive2/7,14)).
+	pragma(tag(p(11),tvar)).
+	move(p(10),r(0)).
+	move([p(11)],r(1)).
+	jump(e('$ flt_error'/2)).
+label(l(derive2/7,16)).
+	fsub(p(10),1.0,r(0)).
+	move(r(0),p(0)).
+	move(tvar^r(h),r(5)).
+	move(r(5),p(2)).
+	adda(r(h),1,r(h)).
+	move(p(9),r(0)).
+	move(p(5),r(1)).
+	move(p(8),r(2)).
+	move(p(7),r(4)).
+	move(p(6),r(6)).
+	call(e(rule/7)).
+	pragma(tag(p(5),tvar)).
+	move([p(5)],r(0)).
+	move(p(4),r(1)).
+	move(r(3),r(2)).
+	move(p(3),r(3)).
+	pragma(tag(p(2),tvar)).
+	move([p(2)],r(4)).
+	move(p(1),r(5)).
+	move(p(0),r(6)).
+	deallocate(12).
+	deref(r(0),r(0)).
+	choice(1/2,[0,1,2,3,4,5,6],l(derive2/7,5)).
+	unify(r(1),r(0),nonvar,nonvar,fail).
+	unify(r(3),r(2),nonvar,nonvar,fail).
+	pragma(tag(r(5),tvar)).
+	move(tatm^[],[r(5)]).
+	return.
+
+
+procedure(lower_bound/3).
+	test(ne,tint,r(1),l(lower_bound/3,12)).
+	test(ne,tint,r(0),l(lower_bound/3,13)).
+	jump(gts,r(1),r(0),l(lower_bound/3,11)).
+	jump(lts,r(1),r(0),'$b_lower_bound/3_2'/3).
+	equal(r(1),r(0),fail).
+	pragma(tag(r(2),tvar)).
+	move(2,[r(2)]).
+	return.
+label(l(lower_bound/3,13)).
+	test(ne,tint,r(1),l(lower_bound/3,16)).
+	i2f(r(1),r(1)).
+	test(ne,tflt,r(1),l(lower_bound/3,18)).
+	test(ne,tflt,r(0),l(lower_bound/3,18)).
+	jump(fgts,r(1),r(0),l(lower_bound/3,11)).
+	jump(l(lower_bound/3,22)).
+label(l(lower_bound/3,12)).
+	test(ne,tint,r(0),l(lower_bound/3,17)).
+	i2f(r(0),r(0)).
+label(l(lower_bound/3,17)).
+label(l(lower_bound/3,16)).
+	test(ne,tflt,r(1),l(lower_bound/3,18)).
+	test(ne,tflt,r(0),l(lower_bound/3,18)).
+	jump(fgts,r(1),r(0),l(lower_bound/3,11)).
+	jump(l(lower_bound/3,22)).
+label(l(lower_bound/3,18)).
+	move(r(0),r(2)).
+	move(r(1),r(0)).
+	move(r(2),r(1)).
+	jump(e('$ fgt_error'/2)).
+label(l(lower_bound/3,22)).
+	test(ne,tint,r(0),l(lower_bound/3,27)).
+	i2f(r(0),r(0)).
+label(l(lower_bound/3,27)).
+	jump(flts,r(1),r(0),'$b_lower_bound/3_2'/3).
+	equal(r(1),r(0),fail).
+	pragma(tag(r(2),tvar)).
+	move(2,[r(2)]).
+	return.
+label(l(lower_bound/3,11)).
+	pragma(tag(r(2),tvar)).
+	move(1,[r(2)]).
+	return.
+label('$b_lower_bound/3_2'/3).
+	move(r(0),r(3)).
+	move(r(2),r(0)).
+	test(ne,tint,r(3),l(lower_bound/3,29)).
+	test(ne,tint,r(1),l(lower_bound/3,30)).
+	sub(r(3),r(1),r(1)).
+	and(r(1),1,r(3)).
+	move(r(b),r(2)).
+	test(ne,tint,r(3),l(lower_bound/3,37)).
+	jump(eq,r(3),0,l(lower_bound/3,36)).
+	jump('$b_$fla_lower_bound/3_2/4_7'/4).
+label(l(lower_bound/3,30)).
+	test(ne,tint,r(3),l(lower_bound/3,33)).
+	i2f(r(3),r(3)).
+	fsub(r(3),r(1),r(1)).
+	and(r(1),1,r(3)).
+	move(r(b),r(2)).
+	test(ne,tint,r(3),l(lower_bound/3,37)).
+	jump(eq,r(3),0,l(lower_bound/3,36)).
+	jump('$b_$fla_lower_bound/3_2/4_7'/4).
+label(l(lower_bound/3,29)).
+	test(ne,tint,r(1),l(lower_bound/3,34)).
+	i2f(r(1),r(1)).
+label(l(lower_bound/3,34)).
+label(l(lower_bound/3,33)).
+	fsub(r(3),r(1),r(1)).
+	and(r(1),1,r(3)).
+	move(r(b),r(2)).
+	test(ne,tint,r(3),l(lower_bound/3,37)).
+	jump(eq,r(3),0,l(lower_bound/3,36)).
+	jump('$b_$fla_lower_bound/3_2/4_7'/4).
+label(l(lower_bound/3,37)).
+	test(ne,tflt,r(3),l(lower_bound/3,42)).
+	jump(feq,r(3),0.0,l(lower_bound/3,36)).
+	jump('$b_$fla_lower_bound/3_2/4_7'/4).
+label(l(lower_bound/3,42)).
+	move(0.0,r(1)).
+	move(r(3),r(0)).
+	jump(e('$ feq_error'/2)).
+label(l(lower_bound/3,36)).
+	cut(r(2)).
+	sra(r(1),1,r(1)).
+	pragma(tag(r(0),tvar)).
+	move(r(1),[r(0)]).
+	return.
+label('$b_$fla_lower_bound/3_2/4_7'/4).
+	add(r(1),1,r(1)).
+	sra(r(1),1,r(1)).
+	add(r(1),1,r(1)).
+	pragma(tag(r(0),tvar)).
+	move(r(1),[r(0)]).
+	return.
+
+
+procedure(my_length/2).
+	allocate(1).
+	move(r(1),p(0)).
+	move(0,r(1)).
+	call(e(my_length/3)).
+	pragma(tag(p(0),tvar)).
+	move(r(2),[p(0)]).
+	deallocate(1).
+	return.
+
+
+procedure(my_length/3).
+	equal(r(0),tatm^[],l(my_length/3,4)).
+	move(r(1),r(2)).
+	return.
+label(l(my_length/3,4)).
+	test(ne,tlst,r(0),fail).
+	pragma(tag(r(0),tlst)).
+	move([r(0)+1],r(3)).
+	test(ne,tint,r(1),l(my_length/3,6)).
+	add(r(1),1,r(1)).
+	move(r(3),r(0)).
+	equal(r(0),tatm^[],l(my_length/3,4)).
+	move(r(1),r(2)).
+	return.
+label(l(my_length/3,6)).
+	test(ne,tflt,r(1),l(my_length/3,11)).
+	fadd(r(1),1.0,r(1)).
+	move(r(3),r(0)).
+	equal(r(0),tatm^[],l(my_length/3,4)).
+	move(r(1),r(2)).
+	return.
+label(l(my_length/3,11)).
+	move(1.0,r(2)).
+	move(r(1),r(0)).
+	move(1.0,r(1)).
+	jump(e('$ fadd_error'/2)).
+
+
+procedure(print_results/2).
+	deref(r(0),r(0)).
+	test(ne,tvar,r(0),l(print_results/2,6)).
+	choice(1/2,[0,1],l(print_results/2,10)).
+	trail(r(0)).
+	pragma(tag(r(0),tvar)).
+	move(tatm^[],[r(0)]).
+	return.
+label(l(print_results/2,10)).
+	choice(2/2,[0,1],fail).
+	trail(r(0)).
+	pragma(tag(r(0),tvar)).
+	move(tlst^r(h),[r(0)]).
+	pragma(push(term(5))).
+	pragma(push(cons)).
+	push(tstr^(r(h)+2),r(h),1).
+	move(tvar^r(h),r(2)).
+	push(r(2),r(h),1).
+	pragma(push(structure(2))).
+	push(tatm^(rule/2),r(h),1).
+	move(tvar^r(h),r(4)).
+	push(r(4),r(h),1).
+	move(tvar^r(h),r(3)).
+	push(r(3),r(h),1).
+	jump('$s_print_results/2_1'/5).
+label(l(print_results/2,6)).
+	equal(r(0),tatm^[],l(print_results/2,14)).
+	return.
+label(l(print_results/2,14)).
+	test(ne,tlst,r(0),fail).
+	pragma(tag(r(0),tlst)).
+	move([r(0)],r(2)).
+	deref(r(2),r(2)).
+	switch(tstr,r(2),l(print_results/2,24),l(print_results/2,25),fail).
+label(l(print_results/2,24)).
+	trail(r(2)).
+	pragma(tag(r(2),tvar)).
+	move(tstr^r(h),[r(2)]).
+	pragma(push(term(3))).
+	pragma(push(structure(2))).
+	push(tatm^(rule/2),r(h),1).
+	move(tvar^r(h),r(4)).
+	push(r(4),r(h),1).
+	move(tvar^r(h),r(3)).
+	push(r(3),r(h),1).
+	pragma(tag(r(0),tlst)).
+	move([r(0)+1],r(2)).
+	jump('$s_print_results/2_1'/5).
+label(l(print_results/2,25)).
+	pragma(tag(r(2),tstr)).
+	equal([r(2)],tatm^(rule/2),fail).
+	pragma(tag(r(2),tstr)).
+	move([r(2)+1],r(4)).
+	pragma(tag(r(2),tstr)).
+	move([r(2)+2],r(3)).
+	pragma(tag(r(0),tlst)).
+	move([r(0)+1],r(2)).
+label('$s_print_results/2_1'/5).
+	allocate(4).
+	move(r(2),p(1)).
+	move(r(3),p(2)).
+	move(r(4),p(3)).
+	test(ne,tint,r(1),l(print_results/2,17)).
+	add(r(1),1,r(0)).
+	move(r(0),p(0)).
+	call(e(write/1)).
+	move(tatm^'  ',r(0)).
+	call(e(write/1)).
+	move(p(3),r(0)).
+	call(e(print_rule/1)).
+	deref(p(2),r(0)).
+	call(e(write/1)).
+	call(e(nl/0)).
+	move(p(1),r(0)).
+	move(p(0),r(1)).
+	deallocate(4).
+	deref(r(0),r(0)).
+	test(ne,tvar,r(0),l(print_results/2,6)).
+	choice(1/2,[0,1],l(print_results/2,10)).
+	trail(r(0)).
+	pragma(tag(r(0),tvar)).
+	move(tatm^[],[r(0)]).
+	return.
+label(l(print_results/2,17)).
+	test(ne,tflt,r(1),l(print_results/2,22)).
+	fadd(r(1),1.0,r(0)).
+	move(r(0),p(0)).
+	call(e(write/1)).
+	move(tatm^'  ',r(0)).
+	call(e(write/1)).
+	move(p(3),r(0)).
+	call(e(print_rule/1)).
+	deref(p(2),r(0)).
+	call(e(write/1)).
+	call(e(nl/0)).
+	move(p(1),r(0)).
+	move(p(0),r(1)).
+	deallocate(4).
+	deref(r(0),r(0)).
+	test(ne,tvar,r(0),l(print_results/2,6)).
+	choice(1/2,[0,1],l(print_results/2,10)).
+	trail(r(0)).
+	pragma(tag(r(0),tvar)).
+	move(tatm^[],[r(0)]).
+	return.
+label(l(print_results/2,22)).
+	move(1.0,r(2)).
+	move(r(1),r(0)).
+	move(1.0,r(1)).
+	jump(e('$ fadd_error'/2)).
+
+
+procedure(print_rule/1).
+	deref(r(0),r(0)).
+	test(ne,tvar,r(0),l(print_rule/1,6)).
+	trail(r(0)).
+	pragma(tag(r(0),tvar)).
+	move(0,[r(0)]).
+	move(tatm^'axiom    ',r(0)).
+	jump(e(write/1)).
+label(l(print_rule/1,6)).
+	test(ne,tint,r(0),l(print_rule/1,14)).
+	equal(r(0),0,'$s_print_rule/1_1'/1).
+	move(tatm^'axiom    ',r(0)).
+	jump(e(write/1)).
+label(l(print_rule/1,14)).
+	test(ne,tflt,r(0),l(print_rule/1,19)).
+	jump(fne,r(0),0.0,'$s_print_rule/1_1'/1).
+	fail.
+label(l(print_rule/1,19)).
+	move(0.0,r(1)).
+	jump(e('$ feq_error'/2)).
+label('$s_print_rule/1_1'/1).
+	allocate(1).
+	move(r(0),p(0)).
+	move(tatm^'rule ',r(0)).
+	call(e(write/1)).
+	move(p(0),r(0)).
+	call(e(write/1)).
+	move(tatm^'   ',r(0)).
+	deallocate(1).
+	jump(e(write/1)).
+
+
+procedure(rule/7).
+	allocate(2).
+	move(r(5),p(1)).
+	move(r(6),p(0)).
+	deref(r(0),r(0)).
+	test(ne,tlst,r(0),fail).
+	pragma(tag(r(0),tlst)).
+	move([r(0)],r(3)).
+	deref(r(3),r(3)).
+	test(ne,tvar,r(3),l(rule/7,1)).
+	trail(r(3)).
+label(l(rule/7,1)).
+	unify_atomic(r(3),tatm^m,fail).
+	pragma(tag(r(0),tlst)).
+	move([r(0)+1],r(0)).
+	pragma(tag(r(1),tvar)).
+	move(tlst^r(h),[r(1)]).
+	pragma(push(term(2))).
+	pragma(push(cons)).
+	push(tatm^m,r(h),1).
+	move(tvar^r(h),r(1)).
+	adda(r(h),1,r(h)).
+	move(tvar^r(h),r(9)).
+	pragma(push(variable)).
+	push(r(9),r(h),1).
+	move(1,r(6)).
+	move(tatm^i,r(7)).
+	move(r(9),r(10)).
+	call(e(rule/11)).
+	pragma(tag(p(1),tvar)).
+	move(r(5),[p(1)]).
+	pragma(tag(p(0),tvar)).
+	move(r(8),[p(0)]).
+	deallocate(2).
+	return.
+
+
+procedure(rule/11).
+	deref(r(0),r(0)).
+	test(ne,tvar,r(0),l(rule/11,37)).
+label(l(rule/11,38)).
+	test(ne,tint,r(6),l(rule/11,41)).
+	test(ne,tint,r(4),l(rule/11,42)).
+	jump(lts,r(6),r(4),l(rule/11,40)).
+	choice(1/5,[0,1,2,4,6,7,9,10],l(rule/11,51)).
+	jump('$b_$v_rule/11_6/11_8'/11).
+label(l(rule/11,42)).
+	test(ne,tint,r(6),l(rule/11,45)).
+	i2f(r(6),r(6)).
+	test(ne,tflt,r(6),l(rule/11,124)).
+	test(ne,tflt,r(4),l(rule/11,124)).
+	jump(flts,r(6),r(4),l(rule/11,40)).
+	choice(1/5,[0,1,2,4,6,7,9,10],l(rule/11,51)).
+	jump('$b_$v_rule/11_6/11_8'/11).
+label(l(rule/11,41)).
+	test(ne,tint,r(4),l(rule/11,46)).
+	i2f(r(4),r(4)).
+label(l(rule/11,46)).
+label(l(rule/11,45)).
+	test(ne,tflt,r(6),l(rule/11,124)).
+	test(ne,tflt,r(4),l(rule/11,124)).
+	jump(flts,r(6),r(4),l(rule/11,40)).
+	choice(1/5,[0,1,2,4,6,7,9,10],l(rule/11,51)).
+	jump('$b_$v_rule/11_6/11_8'/11).
+label(l(rule/11,51)).
+	choice(2/5,[0,1,2,4,6,7,9,10],l(rule/11,52)).
+	jump('$b_$v_rule/11_6/11_9'/11).
+label(l(rule/11,52)).
+	choice(3/5,[0,1,2,4,6,7,9,10],l(rule/11,53)).
+	allocate(1).
+	trail(r(0)).
+	pragma(tag(r(0),tvar)).
+	move(tlst^r(h),[r(0)]).
+	pragma(push(term(4))).
+	pragma(push(cons)).
+	push(tatm^i,r(h),1).
+	push(tlst^(r(h)+1),r(h),1).
+	pragma(push(cons)).
+	push(tatm^i,r(h),1).
+	move(tvar^r(h),r(5)).
+	push(r(5),r(h),1).
+	move(tlst^r(h),r(8)).
+	pragma(push(term(2))).
+	pragma(push(cons)).
+	push(tatm^i,r(h),1).
+	move(tvar^r(h),r(3)).
+	push(r(3),r(h),1).
+	trail(r(5)).
+	pragma(tag(r(5),tvar)).
+	move(r(8),[r(5)]).
+	pragma(tag(r(1),tvar)).
+	move(tlst^r(h),[r(1)]).
+	pragma(push(term(2))).
+	pragma(push(cons)).
+	push(tatm^u,r(h),1).
+	push(r(3),r(h),1).
+	move(3,r(8)).
+	move(r(8),p(0)).
+	pragma(tag(r(1),tvar)).
+	move([r(1)],r(1)).
+	call('$s_rule/11_3'/11).
+	move(3,r(8)).
+	deallocate(1).
+	return.
+label(l(rule/11,53)).
+	choice(4/5,[0,1,2,4,6,7,9,10],l(rule/11,54)).
+	jump('$b_$v_rule/11_6/11_11'/11).
+label(l(rule/11,54)).
+	choice(5/5,[0,1,2,4,6,7,9,10],fail).
+	jump('$b_$v_rule/11_6/11_12'/11).
+label(l(rule/11,40)).
+	choice(1/3,[0,1,2,4,6,7,9,10],l(rule/11,56)).
+	jump('$b_$v_rule/11_6/11_9'/11).
+label(l(rule/11,56)).
+	choice(2/3,[0,1,2,4,6,7,9,10],l(rule/11,57)).
+	jump('$b_$v_rule/11_6/11_11'/11).
+label(l(rule/11,57)).
+	choice(3/3,[0,1,2,4,6,7,9,10],fail).
+	jump('$b_$v_rule/11_6/11_12'/11).
+label('$b_$v_rule/11_6/11_8'/11).
+	allocate(1).
+	trail(r(0)).
+	pragma(tag(r(0),tvar)).
+	move(tlst^r(h),[r(0)]).
+	pragma(push(term(2))).
+	pragma(push(cons)).
+	push(tatm^i,r(h),1).
+	push(tatm^[],r(h),1).
+	pragma(tag(r(1),tvar)).
+	move(tlst^r(h),[r(1)]).
+	pragma(push(term(4))).
+	pragma(push(cons)).
+	push(tatm^i,r(h),1).
+	push(tlst^(r(h)+1),r(h),1).
+	pragma(push(cons)).
+	push(tatm^u,r(h),1).
+	push(tatm^[],r(h),1).
+	move(1,r(8)).
+	move(r(8),p(0)).
+	pragma(tag(r(1),tvar)).
+	move([r(1)],r(1)).
+	call('$s_rule/11_1'/11).
+	move(1,r(8)).
+	deallocate(1).
+	return.
+label('$b_$v_rule/11_6/11_9'/11).
+	allocate(2).
+	trail(r(0)).
+	pragma(tag(r(0),tvar)).
+	move(tatm^[],[r(0)]).
+	deref(r(10),r(3)).
+	test(ne,tvar,r(3),l(rule/11,61)).
+	trail(r(3)).
+label(l(rule/11,61)).
+	unify_atomic(r(3),tatm^[],fail).
+	pragma(tag(r(1),tvar)).
+	move(r(9),[r(1)]).
+	move(1,p(0)).
+	move(2,r(8)).
+	move(r(8),p(1)).
+	move(1,r(5)).
+	pragma(tag(r(1),tvar)).
+	move(r(9),r(1)).
+	call('$s_rule/11_2'/11).
+	move(2,r(8)).
+	move(1,r(5)).
+	deallocate(2).
+	return.
+label('$b_$v_rule/11_6/11_11'/11).
+	allocate(1).
+	trail(r(0)).
+	pragma(tag(r(0),tvar)).
+	move(tlst^r(h),[r(0)]).
+	pragma(push(term(4))).
+	pragma(push(cons)).
+	push(tatm^u,r(h),1).
+	push(tlst^(r(h)+1),r(h),1).
+	pragma(push(cons)).
+	push(tatm^u,r(h),1).
+	pragma(tag(r(1),tvar)).
+	move(r(1),[r(1)]).
+	push(r(1),r(h),1).
+	deref(r(7),r(3)).
+	test(ne,tvar,r(3),l(rule/11,68)).
+	trail(r(3)).
+label(l(rule/11,68)).
+	unify_atomic(r(3),tatm^i,fail).
+	move(4,p(0)).
+	test(ne,tint,r(6),l(rule/11,69)).
+	test(ne,tint,r(4),l(rule/11,70)).
+	jump(lts,r(6),r(4),fail).
+	move(4,r(8)).
+	pragma(tag(r(1),tvar)).
+	move([r(1)],r(1)).
+	call('$s_rule/11_4'/11).
+	move(4,r(8)).
+	deallocate(1).
+	return.
+label(l(rule/11,70)).
+	test(ne,tint,r(6),l(rule/11,73)).
+	i2f(r(6),r(6)).
+	test(ne,tflt,r(6),l(rule/11,124)).
+	test(ne,tflt,r(4),l(rule/11,124)).
+	jump(flts,r(6),r(4),fail).
+	move(p(0),r(8)).
+	pragma(tag(r(1),tvar)).
+	move([r(1)],r(1)).
+	call('$s_rule/11_4'/11).
+	move(p(0),r(8)).
+	deallocate(1).
+	return.
+label(l(rule/11,69)).
+	test(ne,tint,r(4),l(rule/11,74)).
+	i2f(r(4),r(4)).
+label(l(rule/11,74)).
+label(l(rule/11,73)).
+	test(ne,tflt,r(6),l(rule/11,124)).
+	test(ne,tflt,r(4),l(rule/11,124)).
+	jump(flts,r(6),r(4),fail).
+	move(p(0),r(8)).
+	pragma(tag(r(1),tvar)).
+	move([r(1)],r(1)).
+	call('$s_rule/11_4'/11).
+	move(p(0),r(8)).
+	deallocate(1).
+	return.
+label('$b_$v_rule/11_6/11_12'/11).
+	trail(r(0)).
+	pragma(tag(r(0),tvar)).
+	move(tlst^r(h),[r(0)]).
+	pragma(push(term(2))).
+	pragma(push(cons)).
+	move(tvar^r(h),r(12)).
+	push(r(12),r(h),1).
+	move(tvar^r(h),r(14)).
+	push(r(14),r(h),1).
+	deref(r(10),r(3)).
+	switch(tlst,r(3),l(rule/11,186),l(rule/11,187),fail).
+label(l(rule/11,37)).
+	equal(r(0),tatm^[],l(rule/11,81)).
+	allocate(2).
+	deref(r(10),r(3)).
+	test(ne,tvar,r(3),l(rule/11,242)).
+	trail(r(3)).
+label(l(rule/11,242)).
+	unify_atomic(r(3),tatm^[],fail).
+	pragma(tag(r(1),tvar)).
+	move(r(9),[r(1)]).
+	move(1,p(1)).
+	move(2,p(0)).
+	pragma(tag(r(1),tvar)).
+	move(r(9),r(1)).
+	move(1,r(5)).
+	move(2,r(8)).
+	call('$s_rule/11_2'/11).
+	move(1,r(5)).
+	move(2,r(8)).
+	deallocate(2).
+	return.
+label(l(rule/11,81)).
+	test(ne,tlst,r(0),fail).
+	test(ne,tint,r(6),l(rule/11,85)).
+	test(ne,tint,r(4),l(rule/11,86)).
+	jump(lts,r(6),r(4),l(rule/11,84)).
+	choice(1/4,[0,1,2,4,6,7,9,10],l(rule/11,95)).
+	allocate(1).
+	pragma(tag(r(0),tlst)).
+	move([r(0)],r(3)).
+	deref(r(3),r(3)).
+	test(ne,tvar,r(3),l(rule/11,231)).
+	trail(r(3)).
+	jump(l(rule/11,231)).
+label(l(rule/11,86)).
+	test(ne,tint,r(6),l(rule/11,89)).
+	i2f(r(6),r(6)).
+	test(ne,tflt,r(6),l(rule/11,124)).
+	test(ne,tflt,r(4),l(rule/11,124)).
+	jump(flts,r(6),r(4),l(rule/11,84)).
+	choice(1/4,[0,1,2,4,6,7,9,10],l(rule/11,95)).
+	allocate(1).
+	pragma(tag(r(0),tlst)).
+	move([r(0)],r(3)).
+	deref(r(3),r(3)).
+	test(ne,tvar,r(3),l(rule/11,231)).
+	trail(r(3)).
+label(l(rule/11,231)).
+	unify_atomic(r(3),tatm^i,fail).
+	pragma(tag(r(0),tlst)).
+	move([r(0)+1],r(3)).
+	deref(r(3),r(3)).
+	test(ne,tvar,r(3),l(rule/11,208)).
+	trail(r(3)).
+	jump(l(rule/11,208)).
+label(l(rule/11,85)).
+	test(ne,tint,r(4),l(rule/11,90)).
+	i2f(r(4),r(4)).
+label(l(rule/11,90)).
+label(l(rule/11,89)).
+	test(ne,tflt,r(6),l(rule/11,124)).
+	test(ne,tflt,r(4),l(rule/11,124)).
+	jump(flts,r(6),r(4),l(rule/11,84)).
+	choice(1/4,[0,1,2,4,6,7,9,10],l(rule/11,95)).
+	allocate(1).
+	pragma(tag(r(0),tlst)).
+	move([r(0)],r(3)).
+	deref(r(3),r(3)).
+	test(ne,tvar,r(3),l(rule/11,207)).
+	trail(r(3)).
+label(l(rule/11,207)).
+	unify_atomic(r(3),tatm^i,fail).
+	pragma(tag(r(0),tlst)).
+	move([r(0)+1],r(3)).
+	deref(r(3),r(3)).
+	test(ne,tvar,r(3),l(rule/11,208)).
+	trail(r(3)).
+label(l(rule/11,208)).
+	unify_atomic(r(3),tatm^[],fail).
+	pragma(tag(r(1),tvar)).
+	move(tlst^r(h),[r(1)]).
+	pragma(push(term(4))).
+	pragma(push(cons)).
+	push(tatm^i,r(h),1).
+	push(tlst^(r(h)+1),r(h),1).
+	pragma(push(cons)).
+	push(tatm^u,r(h),1).
+	push(tatm^[],r(h),1).
+	move(1,p(0)).
+	pragma(tag(r(1),tvar)).
+	move([r(1)],r(1)).
+	move(1,r(8)).
+	call('$s_rule/11_1'/11).
+	move(1,r(8)).
+	deallocate(1).
+	return.
+label(l(rule/11,95)).
+	choice(2/4,[0,1,2,no,6,no,no,no],l(rule/11,100)).
+	allocate(1).
+	pragma(tag(r(0),tlst)).
+	move([r(0)],r(3)).
+	deref(r(3),r(3)).
+	test(ne,tvar,r(3),l(rule/11,101)).
+	trail(r(3)).
+label(l(rule/11,101)).
+	unify_atomic(r(3),tatm^i,fail).
+	pragma(tag(r(0),tlst)).
+	move([r(0)+1],r(3)).
+	deref(r(3),r(3)).
+	switch(tlst,r(3),l(rule/11,180),l(rule/11,181),fail).
+label(l(rule/11,180)).
+	trail(r(3)).
+	pragma(tag(r(3),tvar)).
+	move(tlst^r(h),[r(3)]).
+	pragma(push(term(2))).
+	pragma(push(cons)).
+	push(tatm^i,r(h),1).
+	move(tvar^r(h),r(5)).
+	push(r(5),r(h),1).
+	move(tlst^r(h),r(8)).
+	pragma(push(term(2))).
+	pragma(push(cons)).
+	push(tatm^i,r(h),1).
+	move(tvar^r(h),r(3)).
+	push(r(3),r(h),1).
+	deref(r(5),r(5)).
+	unify(r(8),r(5),nonvar,?,fail).
+	pragma(tag(r(1),tvar)).
+	move(tlst^r(h),[r(1)]).
+	pragma(push(term(2))).
+	pragma(push(cons)).
+	push(tatm^u,r(h),1).
+	push(r(3),r(h),1).
+	move(3,p(0)).
+	pragma(tag(r(1),tvar)).
+	move([r(1)],r(1)).
+	move(3,r(8)).
+	call('$s_rule/11_3'/11).
+	move(3,r(8)).
+	deallocate(1).
+	return.
+label(l(rule/11,181)).
+	pragma(tag(r(3),tlst)).
+	move([r(3)],r(8)).
+	deref(r(8),r(8)).
+	test(ne,tvar,r(8),l(rule/11,103)).
+	trail(r(8)).
+label(l(rule/11,103)).
+	unify_atomic(r(8),tatm^i,fail).
+	pragma(tag(r(3),tlst)).
+	move([r(3)+1],r(5)).
+	move(tlst^r(h),r(8)).
+	pragma(push(term(2))).
+	pragma(push(cons)).
+	push(tatm^i,r(h),1).
+	move(tvar^r(h),r(3)).
+	push(r(3),r(h),1).
+	deref(r(5),r(5)).
+	unify(r(8),r(5),nonvar,?,fail).
+	pragma(tag(r(1),tvar)).
+	move(tlst^r(h),[r(1)]).
+	pragma(push(term(2))).
+	pragma(push(cons)).
+	push(tatm^u,r(h),1).
+	push(r(3),r(h),1).
+	move(3,p(0)).
+	pragma(tag(r(1),tvar)).
+	move([r(1)],r(1)).
+	move(3,r(8)).
+	call('$s_rule/11_3'/11).
+	move(3,r(8)).
+	deallocate(1).
+	return.
+label(l(rule/11,100)).
+	choice(3/4,[0,1,2,4,6,7,9,10],l(rule/11,106)).
+	jump('$b_$nv_rule/11_7/11_27'/11).
+label(l(rule/11,106)).
+	choice(4/4,[0,1,2,4,6,no,9,10],fail).
+	pragma(tag(r(0),tlst)).
+	move([r(0)],r(12)).
+	pragma(tag(r(0),tlst)).
+	move([r(0)+1],r(14)).
+	deref(r(10),r(3)).
+	switch(tlst,r(3),l(rule/11,186),l(rule/11,187),fail).
+label(l(rule/11,84)).
+	choice(1/2,[0,1,2,4,6,9,10],l(rule/11,110)).
+	jump('$b_$nv_rule/11_7/11_27'/11).
+label(l(rule/11,110)).
+	choice(2/2,[0,1,2,4,6,9,10],fail).
+	pragma(tag(r(0),tlst)).
+	move([r(0)],r(12)).
+	pragma(tag(r(0),tlst)).
+	move([r(0)+1],r(14)).
+	deref(r(10),r(3)).
+	switch(tlst,r(3),l(rule/11,186),l(rule/11,187),fail).
+label(l(rule/11,186)).
+	trail(r(3)).
+	pragma(tag(r(3),tvar)).
+	move(tlst^r(h),[r(3)]).
+	pragma(push(term(2))).
+	pragma(push(cons)).
+	push(r(12),r(h),1).
+	move(tvar^r(h),r(11)).
+	push(r(11),r(h),1).
+	pragma(tag(r(1),tvar)).
+	move(tlst^r(h),[r(1)]).
+	pragma(push(term(2))).
+	pragma(push(cons)).
+	push(r(12),r(h),1).
+	move(tvar^r(h),r(13)).
+	adda(r(h),1,r(h)).
+	pragma(tag(r(1),tvar)).
+	move([r(1)],r(1)).
+	jump('$s_rule/11_5'/15).
+label(l(rule/11,187)).
+	pragma(tag(r(3),tlst)).
+	move([r(3)],r(5)).
+	deref(r(5),r(5)).
+	deref(r(12),r(8)).
+	unify(r(5),r(8),?,?,fail).
+	pragma(tag(r(3),tlst)).
+	move([r(3)+1],r(11)).
+	pragma(tag(r(1),tvar)).
+	move(tlst^r(h),[r(1)]).
+	pragma(push(term(2))).
+	pragma(push(cons)).
+	push(r(12),r(h),1).
+	move(tvar^r(h),r(13)).
+	adda(r(h),1,r(h)).
+	pragma(tag(r(1),tvar)).
+	move([r(1)],r(1)).
+	jump('$s_rule/11_5'/15).
+label('$b_$nv_rule/11_7/11_27'/11).
+	allocate(1).
+	pragma(tag(r(0),tlst)).
+	move([r(0)],r(3)).
+	deref(r(3),r(3)).
+	test(ne,tvar,r(3),l(rule/11,114)).
+	trail(r(3)).
+label(l(rule/11,114)).
+	unify_atomic(r(3),tatm^u,fail).
+	pragma(tag(r(0),tlst)).
+	move([r(0)+1],r(3)).
+	deref(r(3),r(3)).
+	switch(tlst,r(3),l(rule/11,189),l(rule/11,190),fail).
+label(l(rule/11,189)).
+	trail(r(3)).
+	pragma(tag(r(3),tvar)).
+	move(tlst^r(h),[r(3)]).
+	pragma(push(term(2))).
+	pragma(push(cons)).
+	push(tatm^u,r(h),1).
+	pragma(tag(r(1),tvar)).
+	move(r(1),[r(1)]).
+	push(r(1),r(h),1).
+	deref(r(7),r(3)).
+	test(ne,tvar,r(3),l(rule/11,117)).
+	trail(r(3)).
+	jump(l(rule/11,117)).
+label(l(rule/11,190)).
+	pragma(tag(r(3),tlst)).
+	move([r(3)],r(5)).
+	deref(r(5),r(5)).
+	test(ne,tvar,r(5),l(rule/11,116)).
+	trail(r(5)).
+label(l(rule/11,116)).
+	unify_atomic(r(5),tatm^u,fail).
+	pragma(tag(r(3),tlst)).
+	move([r(3)+1],r(3)).
+	pragma(tag(r(1),tvar)).
+	move(r(3),[r(1)]).
+	deref(r(7),r(3)).
+	test(ne,tvar,r(3),l(rule/11,117)).
+	trail(r(3)).
+label(l(rule/11,117)).
+	unify_atomic(r(3),tatm^i,fail).
+	move(4,p(0)).
+	test(ne,tint,r(6),l(rule/11,118)).
+	test(ne,tint,r(4),l(rule/11,119)).
+	jump(lts,r(6),r(4),fail).
+	pragma(tag(r(1),tvar)).
+	move([r(1)],r(1)).
+	move(4,r(8)).
+	call('$s_rule/11_4'/11).
+	move(4,r(8)).
+	deallocate(1).
+	return.
+label(l(rule/11,119)).
+	test(ne,tint,r(6),l(rule/11,122)).
+	i2f(r(6),r(6)).
+	test(ne,tflt,r(6),l(rule/11,124)).
+	test(ne,tflt,r(4),l(rule/11,124)).
+	jump(flts,r(6),r(4),fail).
+	pragma(tag(r(1),tvar)).
+	move([r(1)],r(1)).
+	move(p(0),r(8)).
+	call('$s_rule/11_4'/11).
+	move(p(0),r(8)).
+	deallocate(1).
+	return.
+label(l(rule/11,118)).
+	test(ne,tint,r(4),l(rule/11,123)).
+	i2f(r(4),r(4)).
+label(l(rule/11,123)).
+label(l(rule/11,122)).
+	test(ne,tflt,r(6),l(rule/11,124)).
+	test(ne,tflt,r(4),l(rule/11,124)).
+	jump(flts,r(6),r(4),fail).
+	pragma(tag(r(1),tvar)).
+	move([r(1)],r(1)).
+	move(p(0),r(8)).
+	call('$s_rule/11_4'/11).
+	move(p(0),r(8)).
+	deallocate(1).
+	return.
+label(l(rule/11,124)).
+	move(r(6),r(0)).
+	move(r(4),r(1)).
+	jump(e('$ flt_error'/2)).
+label('$s_rule/11_1'/11).
+	test(ne,tint,r(6),l(rule/11,126)).
+	sub(r(6),2,r(5)).
+	test(ne,tint,r(2),l(rule/11,131)).
+	add(r(2),1,r(3)).
+	return.
+label(l(rule/11,126)).
+	fsub(r(6),2.0,r(5)).
+	test(ne,tint,r(2),l(rule/11,131)).
+	add(r(2),1,r(3)).
+	return.
+label(l(rule/11,131)).
+	test(ne,tflt,r(2),l(rule/11,136)).
+	fadd(r(2),1.0,r(3)).
+	return.
+label(l(rule/11,136)).
+	move(1.0,r(1)).
+	move(r(2),r(0)).
+	jump(e('$ fadd_error'/2)).
+label('$s_rule/11_2'/11).
+	test(ne,tint,r(2),l(rule/11,143)).
+	add(r(2),r(2),r(3)).
+	return.
+label(l(rule/11,143)).
+	test(ne,tflt,r(2),l(rule/11,144)).
+	fadd(r(2),r(2),r(3)).
+	return.
+label(l(rule/11,144)).
+	move(r(2),r(0)).
+	move(r(0),r(1)).
+	jump(e('$ fadd_error'/2)).
+label('$s_rule/11_3'/11).
+	test(ne,tint,r(6),l(rule/11,146)).
+	sub(r(6),1,r(5)).
+	test(ne,tint,r(2),l(rule/11,163)).
+	sub(r(2),2,r(3)).
+	return.
+label(l(rule/11,146)).
+	fsub(r(6),1.0,r(5)).
+	test(ne,tint,r(2),l(rule/11,163)).
+	sub(r(2),2,r(3)).
+	return.
+label('$s_rule/11_4'/11).
+	test(ne,tint,r(6),l(rule/11,158)).
+	sub(r(6),2,r(5)).
+	test(ne,tint,r(2),l(rule/11,163)).
+	sub(r(2),2,r(3)).
+	return.
+label(l(rule/11,158)).
+	fsub(r(6),2.0,r(5)).
+	test(ne,tint,r(2),l(rule/11,163)).
+	sub(r(2),2,r(3)).
+	return.
+label(l(rule/11,163)).
+	test(ne,tflt,r(2),l(rule/11,168)).
+	fsub(r(2),2.0,r(3)).
+	return.
+label(l(rule/11,168)).
+	move(2.0,r(1)).
+	move(r(2),r(0)).
+	jump(e('$ fsub_error'/2)).
+label('$s_rule/11_5'/15).
+	test(ne,tint,r(6),l(rule/11,170)).
+	add(r(6),1,r(6)).
+	move(r(14),r(0)).
+	move(r(13),r(1)).
+	move(r(12),r(7)).
+	move(r(11),r(10)).
+	deref(r(0),r(0)).
+	test(ne,tvar,r(0),l(rule/11,37)).
+	jump(l(rule/11,38)).
+label(l(rule/11,170)).
+	test(ne,tflt,r(6),l(rule/11,175)).
+	fadd(r(6),1.0,r(6)).
+	move(r(14),r(0)).
+	move(r(13),r(1)).
+	move(r(12),r(7)).
+	move(r(11),r(10)).
+	deref(r(0),r(0)).
+	test(ne,tvar,r(0),l(rule/11,37)).
+	jump(l(rule/11,38)).
+label(l(rule/11,175)).
+	move(1.0,r(1)).
+	move(r(6),r(0)).
+	jump(e('$ fadd_error'/2)).
+
+
+procedure(theorem/1).
+	allocate(3).
+	move(r(0),p(1)).
+	move(tvar^r(h),r(1)).
+	move(r(1),p(2)).
+	adda(r(h),1,r(h)).
+	call(e(my_length/2)).
+	pragma(tag(p(2),tvar)).
+	test(ne,tint,[p(2)],l(theorem/1,3)).
+	pragma(tag(p(2),tvar)).
+	sub([p(2)],1,r(3)).
+	move(tlst^r(h),r(0)).
+	pragma(push(term(4))).
+	pragma(push(cons)).
+	push(tatm^m,r(h),1).
+	push(tlst^(r(h)+1),r(h),1).
+	pragma(push(cons)).
+	push(tatm^i,r(h),1).
+	push(tatm^[],r(h),1).
+	move(tvar^r(h),r(4)).
+	move(r(4),p(0)).
+	adda(r(h),1,r(h)).
+	move(p(1),r(1)).
+	move(1,r(2)).
+	move(0,r(5)).
+	call(e(derive/6)).
+	call(e(nl/0)).
+	move(tlst^r(h),r(0)).
+	pragma(push(term(9))).
+	pragma(push(cons)).
+	push(tstr^(r(h)+2),r(h),1).
+	pragma(tag(p(0),tvar)).
+	push([p(0)],r(h),1).
+	pragma(push(structure(2))).
+	push(tatm^(rule/2),r(h),1).
+	push(0,r(h),1).
+	push(tlst^(r(h)+1),r(h),1).
+	pragma(push(cons)).
+	push(tatm^m,r(h),1).
+	push(tlst^(r(h)+1),r(h),1).
+	pragma(push(cons)).
+	push(tatm^i,r(h),1).
+	push(tatm^[],r(h),1).
+	move(0,r(1)).
+	deallocate(3).
+	jump(e(print_results/2)).
+label(l(theorem/1,3)).
+	pragma(tag(p(2),tvar)).
+	test(ne,tflt,[p(2)],l(theorem/1,8)).
+	pragma(tag(p(2),tvar)).
+	fsub([p(2)],1.0,r(3)).
+	move(tlst^r(h),r(0)).
+	pragma(push(term(4))).
+	pragma(push(cons)).
+	push(tatm^m,r(h),1).
+	push(tlst^(r(h)+1),r(h),1).
+	pragma(push(cons)).
+	push(tatm^i,r(h),1).
+	push(tatm^[],r(h),1).
+	move(tvar^r(h),r(4)).
+	move(r(4),p(0)).
+	adda(r(h),1,r(h)).
+	move(p(1),r(1)).
+	move(1,r(2)).
+	move(0,r(5)).
+	call(e(derive/6)).
+	call(e(nl/0)).
+	move(tlst^r(h),r(0)).
+	pragma(push(term(9))).
+	pragma(push(cons)).
+	push(tstr^(r(h)+2),r(h),1).
+	pragma(tag(p(0),tvar)).
+	push([p(0)],r(h),1).
+	pragma(push(structure(2))).
+	push(tatm^(rule/2),r(h),1).
+	push(0,r(h),1).
+	push(tlst^(r(h)+1),r(h),1).
+	pragma(push(cons)).
+	push(tatm^m,r(h),1).
+	push(tlst^(r(h)+1),r(h),1).
+	pragma(push(cons)).
+	push(tatm^i,r(h),1).
+	push(tatm^[],r(h),1).
+	move(0,r(1)).
+	deallocate(3).
+	jump(e(print_results/2)).
+label(l(theorem/1,8)).
+	pragma(tag(p(2),tvar)).
+	move([p(2)],r(0)).
+	move(1.0,r(1)).
+	jump(e('$ fsub_error'/2)).
+
+
+procedure('$ init_main/0'/0).
+	return.

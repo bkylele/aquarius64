@@ -1,0 +1,4 @@
+April 1, 1993:  Ralph Haygood
+
+The implementation of float to chars conversion is ad hoc and prone to
+lose precision.  An overhaul is in progress.

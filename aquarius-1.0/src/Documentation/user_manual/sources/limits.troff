@@ -1,0 +1,68 @@
+.so initialize.troff
+.bp
+.in \n($i
+.sz 18
+.sp 1.75
+\f(NBAppendix A.  Limits\f(NR
+.sp -.5
+.hl
+.sp -.9
+.(x
+\&
+.)x _
+.(x
+Appendix A.  Limits
+.)x
+.eh '%''Appendix A'
+.oh 'Appendix A''%'
+.lP
+The following are simple limits of Aquarius Prolog:
+.iP "\(bu" .2i
+Structures and predicates cannot have arities greater
+than 255 (2^8\|-\|1).
+.iP "\(bu" .2i
+Integers should be in the range -268435456 (-2^28) to
+268435455 (2^28\|-\|1) inclusive.  There is no range
+checking (integer arithmetic is thus effectively modulo 2^29).
+.iP "\(bu" .2i
+The range of floating point number is approximately 2.2e-44
+to 3.4e+38.  Floats have an 8-bit binary exponent and a 20
+(+\|1 sign)-bit mantissa, a precision of no more than six
+decimal digits.  Floating point overflow or underflow
+behavior is platform-dependent.
+.lP
+There is no limit on the number of characters an
+atom name may have, and there is no limit on how many
+predicates or clauses thereof may be defined, using either
+the Aquarius Prolog compiler or \fHconsult/1\f(NR and
+company (section 3-1).
+.lP
+Long-running programs may encounter two other limits of Aquarius Prolog:
+.iP "\(bu" .2i
+The maximum number of atoms a program may use is 1048576
+(2^20).  This includes atoms occuring in the run-time system
+(no more than 1000), atoms occuring in the program text,
+atoms read in by \fHread/[1,2]\f(NR (section 10-1) and atoms
+created by \fHatom_chars/2\f(NR (section 7-23) and
+\fHname/2\f(NR (section 7-25).  The atom that is the name of
+the principal functor of a compound term is always created
+if not already present when the compound term is created.
+Atoms once present remain present always; there is no
+``garbage collection'' of atoms.
+.iP "\(bu" .2i
+Virtual copy semantics
+.tm index('virtual copy semantics',\n%).
+for the databases (section 12-1) are
+implemented using a ``clock'' that starts at zero and is
+incremented whenever a clause is asserted or retracted or an
+internal database record is recorded or erased.  The maximum
+value of the ``clock'' is 268435455 (2^28\|-\|1).
+.lP
+There is no checking for these two limits.  If either is
+exceeded, chaos will ensue.
+.lP
+Aquarius Prolog imposes no limit on how many input/output
+streams may be open at one time, but some operating systems
+do.  In practice, this is very rarely a problem.
+.bp \" by-hand format fix
+\&

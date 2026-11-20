@@ -1,0 +1,685 @@
+/*
+ * back_end/notes/grammar.MIPS is part of Aquarius Prolog.
+ *
+ * Copyright (C) 1992 Ralph Clarke Haygood.
+ */
+
+#define MAXIMUM_ONBOARD_ARGUMENT_REGISTER 7
+#define MAXIMUM_TEMPORARY		  2
+#define MAXIMUM_FLOAT_REGISTER		 15
+
+items([]).
+items([Item|Items]) :-
+	item(Item),
+	items(Items).
+
+
+item((:- intermediate_input)).
+
+item((:- macro((_ :- _)))).
+
+item((:- expand)).
+
+item((:- noexpand)).
+
+item(beq(Source1, Source2, Address)) :-
+	register(Source1),
+	immediate(Source2),
+	label_expression(Address).
+item(beq(Source1, Source2, Address)) :-
+	register(Source1),
+	register(Source2),
+	label_expression(Address).
+
+item(bne(Source1, Source2, Address)) :-
+	register(Source1),
+	immediate(Source2),
+	label_expression(Address).
+item(bne(Source1, Source2, Address)) :-
+	register(Source1),
+	register(Source2),
+	label_expression(Address).
+
+item(blt(Source1, Source2, Address)) :-
+	register(Source1),
+	tagged_integer_expression(Source2),
+	label_expression(Address).
+item(blt(Source1, Source2, Address)) :-
+	register(Source1),
+	register(Source2),
+	label_expression(Address).
+
+item(bge(Source1, Source2, Address)) :-
+	register(Source1),
+	tagged_integer_expression(Source2),
+	label_expression(Address).
+item(bge(Source1, Source2, Address)) :-
+	register(Source1),
+	register(Source2),
+	label_expression(Address).
+
+item(bgt(Source1, Source2, Address)) :-
+	register(Source1),
+	tagged_integer_expression(Source2),
+	label_expression(Address).
+item(bgt(Source1, Source2, Address)) :-
+	register(Source1),
+	register(Source2),
+	label_expression(Address).
+
+item(ble(Source1, Source2, Address)) :-
+	register(Source1),
+	tagged_integer_expression(Source2),
+	label_expression(Address).
+item(ble(Source1, Source2, Address)) :-
+	register(Source1),
+	register(Source2),
+	label_expression(Address).
+
+item(bltu(Source1, Source2, Address)) :-
+	register(Source1),
+	integer(Source2),
+	label_expression(Address).
+item(bltu(Source1, Source2, Address)) :-
+	register(Source1),
+	register(Source2),
+	label_expression(Address).
+
+item(bgeu(Source1, Source2, Address)) :-
+	register(Source1),
+	integer(Source2),
+	label_expression(Address).
+item(bgeu(Source1, Source2, Address)) :-
+	register(Source1),
+	register(Source2),
+	label_expression(Address).
+
+item(bgtu(Source1, Source2, Address)) :-
+	register(Source1),
+	integer(Source2),
+	label_expression(Address).
+item(bgtu(Source1, Source2, Address)) :-
+	register(Source1),
+	register(Source2),
+	label_expression(Address).
+
+item(bleu(Source1, Source2, Address)) :-
+	register(Source1),
+	integer(Source2),
+	label_expression(Address).
+item(bleu(Source1, Source2, Address)) :-
+	register(Source1),
+	register(Source2),
+	label_expression(Address).
+
+item('c.lt.d'(Source1, Source2)) :-
+	float_register(Source1),
+	float_register(Source2).
+
+item('c.le.d'(Source1, Source2)) :-
+	float_register(Source1),
+	float_register(Source2).
+
+item(bc1t(Address)) :-
+	label_expression(Address).
+
+item(j(Address)) :-
+	label_expression(Address).
+item(j(Register)) :-
+	register(Register).
+
+item(jal(Address)) :-
+	label_expression(Address).
+item(jal(Register)) :-
+	register(Register).
+
+item(la(Destination, Address)) :-
+	register(Destination),
+	label_expression(Address).
+
+item(li(Destination, val(tatm, Source1, Source2))) :-
+	register(Destination),
+	integer(Source1),
+	integer(Source2).
+item(li(Destination, ord(atom, Source))) :-
+	register(Destination),
+	symbol(Source).
+item(li(Destination, Source)) :-
+	register(Destination),
+	immediate(Source).
+
+item('li.d'(Destination, Source)) :-
+	float_register(Destination),
+	float(Source).
+
+item(move(Destination, Source)) :-
+	register(Destination),
+	register(Source).
+
+item(mtc1(Source, Destination)) :-
+	register(Source),
+	float_register(Destination).
+
+item(mfc1(Destination, Source)) :-
+	float_register(Source),
+	register(Destination).
+
+item(lw(Destination, SourceAddress)) :-
+	register(Destination),
+	label_expression(SourceAddress).
+item(lw(Destination, SourceAddress)) :-
+	register(Destination),
+	address(SourceAddress).
+
+item(lb(Destination, SourceAddress)) :-
+	register(Destination),
+	label_expression(SourceAddress).
+item(lb(Destination, SourceAddress)) :-
+	register(Destination),
+	address(SourceAddress).
+
+item(sw(Destination, SourceAddress)) :-
+	register(Destination),
+	label_expression(SourceAddress).
+item(sw(Source, DestinationAddress)) :-
+	register(Source),
+	address(DestinationAddress).
+
+item(sb(Destination, SourceAddress)) :-
+	register(Destination),
+	label_expression(SourceAddress).
+item(sb(Source, DestinationAddress)) :-
+	register(Source),
+	address(DestinationAddress).
+
+item(addu(Destination, Source1, tatm)) :-
+	register(Destination),
+	register(Source1).
+item(addu(Destination, Source1, tint)) :-
+	register(Destination),
+	register(Source1).
+item(addu(Destination, Source1, tflt)) :-
+	register(Destination),
+	register(Source1).
+item(addu(Destination, Source1, Source2)) :-
+	register(Destination),
+	register(Source1),
+	displacement_expression(Source2).
+item(addu(Destination, Source1, Source2)) :-
+	register(Destination),
+	register(Source1),
+	tagged_integer_expression(Source2).
+item(addu(Destination, Source1, Source2)) :-
+	register(Destination),
+	register(Source1),
+	register(Source2).
+
+item(addu(Destination, tatm)) :-
+	register(Destination).
+item(addu(Destination, tint)) :-
+	register(Destination).
+item(addu(Destination, tflt)) :-
+	register(Destination).
+item(addu(Destination, Source)) :-
+	register(Destination),
+	displacement_expression(Source).
+item(addu(Destination, Source)) :-
+	register(Destination),
+	tagged_integer_expression(Source).
+item(addu(Destination, Source)) :-
+	register(Destination),
+	register(Source).
+
+item(subu(Destination, Source1, tint)) :-
+	register(Destination),
+	register(Source1).
+item(subu(Destination, Source1, tflt)) :-
+	register(Destination),
+	register(Source1).
+item(subu(Destination, Source1, Source2)) :-
+	register(Destination),
+	register(Source1),
+	displacement_expression(Source2).
+item(subu(Destination, Source1, Source2)) :-
+	register(Destination),
+	register(Source1),
+	tagged_integer_expression(Source2).
+item(subu(Destination, Source1, Source2)) :-
+	register(Destination),
+	register(Source1),
+	register(Source2).
+
+item(subu(Destination, tint)) :-
+	register(Destination).
+item(subu(Destination, tflt)) :-
+	register(Destination).
+item(subu(Destination, Source)) :-
+	register(Destination),
+	displacement_expression(Source).
+item(subu(Destination, Source)) :-
+	register(Destination),
+	tagged_integer_expression(Source).
+item(subu(Destination, Source)) :-
+	register(Destination),
+	register(Source).
+
+item(mul(Destination, Source1, Source2)) :-
+	register(Destination),
+	register(Source1),
+	integer(Source2).
+item(mul(Destination, Source1, Source2)) :-
+	register(Destination),
+	register(Source1),
+	register(Source2).
+
+item(mul(Destination, Source)) :-
+	register(Destination),
+	integer(Source).
+item(mul(Destination, Source)) :-
+	register(Destination),
+	register(Source).
+
+item(div(Destination, Source1, Source2)) :-
+	register(Destination),
+	register(Source1),
+	integer(Source2).
+item(div(Destination, Source1, Source2)) :-
+	register(Destination),
+	register(Source1),
+	register(Source2).
+
+item(div(Destination, Source)) :-
+	register(Destination),
+	integer(Source).
+item(div(Destination, Source)) :-
+	register(Destination),
+	register(Source).
+
+item(rem(Destination, Source1, Source2)) :-
+	register(Destination),
+	register(Source1),
+	integer(Source2).
+item(rem(Destination, Source1, Source2)) :-
+	register(Destination),
+	register(Source1),
+	register(Source2).
+
+item(rem(Destination, Source)) :-
+	register(Destination),
+	integer(Source).
+item(rem(Destination, Source)) :-
+	register(Destination),
+	register(Source).
+
+item(sll(Destination, Source1, Source2)) :-
+	register(Destination),
+	register(Source1),
+	integer(Source2).
+item(sll(Destination, Source1, Source2)) :-
+	register(Destination),
+	register(Source1),
+	register(Source2).
+
+item(sll(Destination, Source)) :-
+	register(Destination),
+	integer(Source).
+item(sll(Destination, Source)) :-
+	register(Destination),
+	register(Source).
+
+item(sra(Destination, Source1, Source2)) :-
+	register(Destination),
+	register(Source1),
+	integer(Source2).
+item(sra(Destination, Source1, Source2)) :-
+	register(Destination),
+	register(Source1),
+	register(Source2).
+
+item(sra(Destination, Source)) :-
+	register(Destination),
+	integer(Source).
+item(sra(Destination, Source)) :-
+	register(Destination),
+	register(Source).
+
+item(srl(Destination, Source1, Source2)) :-
+	register(Destination),
+	register(Source1),
+	integer(Source2).
+item(srl(Destination, Source1, Source2)) :-
+	register(Destination),
+	register(Source1),
+	register(Source2).
+
+item(srl(Destination, Source)) :-
+	register(Destination),
+	integer(Source).
+item(srl(Destination, Source)) :-
+	register(Destination),
+	register(Source).
+
+item(and(Destination, Source1, Source2)) :-
+	register(Destination),
+	register(Source1),
+	tagged_integer_expression(Source2).
+item(and(Destination, Source1, Source2)) :-
+	register(Destination),
+	register(Source1),
+	integer(Source2).
+item(and(Destination, Source1, Source2)) :-
+	register(Destination),
+	register(Source1),
+	register(Source2).
+
+item(and(Destination, Source)) :-
+	register(Destination),
+	tagged_integer_expression(Source).
+item(and(Destination, Source)) :-
+	register(Destination),
+	integer(Source).
+item(and(Destination, Source)) :-
+	register(Destination),
+	register(Source).
+
+item(or(Destination, Source1, Source2)) :-
+	register(Destination),
+	register(Source1),
+	tagged_integer_expression(Source2).
+item(or(Destination, Source1, Source2)) :-
+	register(Destination),
+	register(Source1),
+	integer(Source2).
+item(or(Destination, Source1, Source2)) :-
+	register(Destination),
+	register(Source1),
+	register(Source2).
+
+item(or(Destination, Source)) :-
+	register(Destination),
+	tagged_integer_expression(Source).
+item(or(Destination, Source)) :-
+	register(Destination),
+	integer(Source).
+item(or(Destination, Source)) :-
+	register(Destination),
+	register(Source).
+
+item(xor(Destination, Source1, Source2)) :-
+	register(Destination),
+	register(Source1),
+	tagged_integer_expression(Source2).
+item(xor(Destination, Source1, Source2)) :-
+	register(Destination),
+	register(Source1),
+	integer(Source2).
+item(xor(Destination, Source1, Source2)) :-
+	register(Destination),
+	register(Source1),
+	register(Source2).
+
+item(xor(Destination, Source)) :-
+	register(Destination),
+	tagged_integer_expression(Source).
+item(xor(Destination, Source)) :-
+	register(Destination),
+	integer(Source).
+item(xor(Destination, Source)) :-
+	register(Destination),
+	register(Source).
+
+item('add.d'(Destination, Source1, Source2)) :-
+	float_register(Destination),
+	float_register(Source1),
+	float_register(Source2).
+
+item('sub.d'(Destination, Source1, Source2)) :-
+	float_register(Destination),
+	float_register(Source1),
+	float_register(Source2).
+
+item('mul.d'(Destination, Source1, Source2)) :-
+	float_register(Destination),
+	float_register(Source1),
+	float_register(Source2).
+
+item('div.d'(Destination, Source1, Source2)) :-
+	float_register(Destination),
+	float_register(Source1),
+	float_register(Source2).
+
+item('cvt.d.s'(Destination, Source)) :-
+	float_register(Destination),
+	float_register(Source).
+
+item('cvt.s.d'(Destination, Source)) :-
+	float_register(Destination),
+	float_register(Source).
+
+item('cvt.s.w'(Destination, Source)) :-
+	float_register(Destination),
+	float_register(Source).
+
+item('trunc.w.s'(Destination, Source, Auxiliary)) :-
+	float_register(Destination),
+	float_register(Source),
+	register(Auxiliary).
+
+item(procedure(Procedure)) :-
+	procedure(Procedure).
+
+item(simple_procedure(Procedure)) :-
+	procedure(Procedure).
+
+item(label(Label)) :-
+	procedure(Label).
+item(label(Label)) :-
+	local_label(Label).
+item(label(Label)) :-
+	numeric_label(Label).
+
+item(lcomm(Atom, Words)) :-
+	atom(Atom),
+	nonnegative(Words).
+
+item(word(Source)) :-
+	immediate(Source).
+item(word(Source)) :-
+	label_expression(Source).
+
+item(data).
+
+item(text).
+
+item(reorder).
+
+item(noreorder).
+
+item(at).
+
+item(noat).
+
+item(hash_table(word(Size), Pairs)) :-
+	nonnegative(Size),
+	pairs(Pairs).
+
+item(verbose(_)).
+
+
+immediate(Integer) :-
+	integer(Integer).
+immediate(Tag) :-
+	tag(Tag).
+immediate(TaggedFloatExpression) :-
+	tagged_float(TaggedFloatExpression).
+immediate(TaggedIntegerExpression) :-
+	tagged_integer_expression(TaggedIntegerExpression).
+immediate(Symbol) :-
+	symbol(Symbol).
+
+tag(tvar).
+tag(tlst).
+tag(tstr).
+tag(tflt).
+tag(tint).
+tag(tatm).
+
+tagged_float(tflt^Float) :-
+	float(Float).
+
+tagged_integer_expression(tint^Integer+tint) :-
+	integer(Integer).
+tagged_integer_expression(tint^Integer-tint) :-
+	integer(Integer).
+tagged_integer_expression(tint^Integer) :-
+	integer(Integer).
+
+symbol(tatm^(Atom/Arity)) :-
+	atom(Atom),
+	nonnegative(Arity).
+symbol(tatm^Atom) :-
+	atom(Atom).
+
+displacement_expression(Integer) :-
+	integer(Integer).
+displacement_expression(DisplacementExpression1+DisplacementExpression2) :-
+	displacement_expression(DisplacementExpression1),
+	displacement_expression(DisplacementExpression2).
+displacement_expression(DisplacementExpression1-DisplacementExpression2) :-
+	displacement_expression(DisplacementExpression1),
+	displacement_expression(DisplacementExpression2).
+displacement_expression(word(Displacement)) :-
+	nonnegative(Displacement).
+displacement_expression(Tag) :-
+	pointer_tag(Tag).
+
+pointer_tag(tvar).
+pointer_tag(tlst).
+pointer_tag(tstr).
+
+register(h).
+register(b).
+register(r(I)) :-
+	nonnegative(I),
+	I =< MAXIMUM_ONBOARD_ARGUMENT_REGISTER.
+register(SystemRegister) :-
+	onboard_system_register(SystemRegister).
+register(hb).
+register(sda_queue_next).
+register(tr).
+register(e).
+register(cp).
+register(tcp).
+register(overflow).
+register(offboard_registers).
+register(tag(Tag)) :-
+	tag(Tag).
+register(t(I)) :-
+	nonnegative(I),
+	I =< MAXIMUM_TEMPORARY.
+register(at).
+register(sp).
+register(arg(0)).
+register(arg(1)).
+register(arg(2)).
+register(arg(3)).
+register(return).
+
+float_register(f(I)) :-
+	nonnegative(I),
+	I =< MAXIMUM_FLOAT_REGISTER.
+
+address(&(OffboardRegister)) :-
+	offboard_register(OffboardRegister).
+address(Register+DisplacementExpression) :-
+	register(Register),
+	displacement_expression(DisplacementExpression).
+address(Register-DisplacementExpression) :-
+	register(Register),
+	displacement_expression(DisplacementExpression).
+address(Register) :-
+	register(Register).
+
+offboard_register(r(I)) :-
+	nonnegative(I),
+	I > MAXIMUM_ONBOARD_ARGUMENT_REGISTER.
+offboard_register(p(I)) :-
+	nonnegative(I).
+offboard_register(SystemRegister) :-
+	offboard_system_register(SystemRegister).
+
+offboard_system_register(name_hash_table       ).
+offboard_system_register(atom_table	       ).
+offboard_system_register(atom_count	       ).
+offboard_system_register(system_heap_next      ).
+offboard_system_register(firm_heap_next	       ).
+offboard_system_register(ref_id_hash_table     ).
+offboard_system_register(integer_key_tree      ).
+offboard_system_register(stream_list	       ).
+offboard_system_register(terminal_list	       ).
+offboard_system_register(current_input_stream  ).
+offboard_system_register(current_output_stream ).
+offboard_system_register(clock		       ).
+offboard_system_register(call_block_free       ).
+offboard_system_register(ref_id_hash_block_free).
+offboard_system_register(clause_block_free     ).
+offboard_system_register(record_block_free     ).
+offboard_system_register(stream_block_free     ).
+offboard_system_register(state_block_free      ).
+offboard_system_register(terminal_block_free   ).
+offboard_system_register(top_level_b	       ).
+offboard_system_register(u0		       ).
+offboard_system_register(u1		       ).
+offboard_system_register(u2		       ).
+offboard_system_register(u3		       ).
+offboard_system_register(hb		       ).
+offboard_system_register(h		       ).
+offboard_system_register(sda_queue	       ).
+offboard_system_register(sda_queue_next	       ).
+offboard_system_register(tr		       ).
+offboard_system_register(e		       ).
+offboard_system_register(b		       ).
+offboard_system_register(cp		       ).
+
+label_expression(e(Procedure)) :-
+	procedure(Procedure).
+label_expression(Procedure) :-
+	procedure(Procedure).
+label_expression(LocalLabel) :-
+	local_label(LocalLabel).
+label_expression(NumericLabel/f) :-
+	numeric_label(NumericLabel).
+label_expression(NumericLabel/b) :-
+	numeric_label(NumericLabel).
+
+procedure(Atom/Arity) :-
+	atom(Atom),
+	nonnegative(Arity).
+procedure(Atom) :-
+	atom(Atom).
+
+local_label(l(Procedure, I)) :-
+	procedure(Procedure),
+	positive(I).
+local_label(i(Procedure, I)) :-
+	procedure(Procedure),
+	positive(I).
+
+numeric_label(I) :-
+	positive(I).
+
+pairs([]).
+pairs([Pair|Pairs]) :-
+	pair(Pair),
+	pairs(Pairs).
+
+pair(pair(Key, Address)) :-
+	immediate(Key),
+	label_expression(Address).
+
+
+nonnegative(I) :-
+	integer(I), I >= 0.
+
+positive(I) :-
+	integer(I), I > 0.

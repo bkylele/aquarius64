@@ -1,0 +1,216 @@
+head     1.2;
+branch   ;
+access   rhaygood obenland;
+symbols  ;
+locks    ; strict;
+comment  @@;
+
+
+1.2
+date     93.04.02.19.20.47;  author obenland;  state Exp;
+branches ;
+next     1.1;
+
+1.1
+date     93.02.19.11.25.13;  author tgetzing;  state Exp;
+branches ;
+next     ;
+
+
+desc
+@This provides the interface between the C startUp function and the Prolog
+initialization code created by the back-end.
+@
+
+
+1.2
+log
+@Added Code for VLSI-BAM
+@
+text
+@/*
+ * manager/sources/Assembly/start_up.cpp is part of Aquarius Prolog.
+ *
+ * Copyright (C) 1992-3 Ralph Clarke Haygood, Thomas W. Getzinger.
+ */
+
+#include "config.h"
+
+% start_up is called from the C main, inside startUp.c in order to complete
+% starting execution of a Prolog program.  The name of this procedure must
+% follow the C compiler naming convention.  This procedure is responsible for
+% setting up the registers as expected by Prolog and jumping to the
+% initialization code created by the back_end (initialize).
+
+#if SPARC
+:- intermediate_input.
+
+procedure('_start_up').
+	set('_OffboardRegisters', offboard_registers).
+
+	st(sp, [&(initial_stack_pointer)]).
+
+	% following locations and registers should be ordered for double loads
+
+	ld([&(cp)], cp).
+	ld([&(hb)], hb).
+	ld([&(h)], h).
+	ld([&(tr)], tr).
+	ld([&(e)], e).
+	ld([&(b)], b).
+
+# if GC
+	mov(zero, overflow).
+	mov(1, t(1)).
+	st(t(1), [&(prolog_context)]).
+# endif
+
+	sethi(hi(initialize), t(0)).
+	jmp(t(0)+lo(initialize)).
+	nop.
+#endif
+
+#if MIPS
+:- intermediate_input.
+
+procedure(start_up).
+	la(offboard_registers,'OffboardRegisters').
+
+	li(tag(tlst),tlst).
+	li(tag(tstr),tstr).
+	li(tag(tflt),tflt).
+	li(tag(tint),tint).
+	li(tag(tatm),tatm).
+
+	lw(cp,&(cp)).
+	lw(hb,&(hb)).
+	lw(h,&(h)).
+# if SDA
+	lw(sda_queue_next,&(sda_queue_next)).
+# endif
+	lw(tr,&(tr)).
+	lw(e,&(e)).
+	lw(b,&(b)).
+# if GC
+	li(overflow,0).
+
+	li(t(0),1).
+	sw(t(0),&(prolog_context)).
+# endif
+	j(initialize).
+#endif
+
+#if MC68020
+:- intermediate_input.
+
+procedure('_start_up').
+	lea('_OffboardRegisters',offboard_registers).
+
+	movl(sp,[&(initial_stack_pointer)]).
+
+	movl([&(cp)],cp).
+	movl([&(hb)],hb).
+	movl([&(h)],h).
+	movl([&(tr)],tr).
+	movl([&(e)],e).
+	movl([&(b)],b).
+
+# if GC
+	movl(0,overflow).
+
+	movl(1,[&(prolog_context)]).
+# endif
+
+	jmp(initialize).
+#endif
+
+#if PARISC
+:- intermediate_input.
+
+	data.
+	'.import'('_OffboardRegisters').
+	text.
+	'.import'(initialize).
+
+procedure('_start_up').
+	ldil(left('_OffboardRegisters'), t(0)).
+	ldo(t(0)+right('_OffboardRegisters'), offboard_registers).
+
+	stw(sp, [&(initial_stack_pointer)]).
+
+	% following locations and registers should be ordered for double loads
+
+	ldw([&(cp)], cp).
+	ldw([&(hb)], hb).
+	ldw([&(h)], h).
+	ldw([&(tr)], tr).
+	ldw([&(e)], e).
+
+# if GC
+	copy(zero, overflow).
+	ldi(1, t(1)).
+	stw(t(1), [&(prolog_context)]).
+# endif
+
+	b(initialize).
+	ldw([&(b)], b).
+#endif
+
+#if VLSI_BAM
+:- intermediate_input.
+
+procedure('_start_up').
+	% Put the address of the Offboard registers in the offboard_register register
+label(l(_start_up/0,1)).
+	rd(pc,r0).
+	addi(r0,l(_start_up/0,2)-l(_start_up/0,1),r0).
+	ld(r0+0,offboard_registers).
+
+	st(sp, [&(initial_stack_pointer)]).
+
+	% Load Offboard registers which are to be kept in processor registers
+	ld([&(hb)],hb).
+	ld([&(b)],b).
+	ld([&(tr)],tr).
+	ld([&(h)],h).
+	ld([&(e)],e).
+
+	% Allocate the initial choice point
+	ori(b,0,t(0)).
+# if SDA
+	andi(t(1),0,t(1)).
+	push(t(1),b).		% pad word
+	push([&(sda_queue_next)],b).
+# endif
+	push(h,b).
+	push(tr,b).
+	push(e,b).
+	ld(r0+1,r1).
+	push(r1,b).
+	push(t(0),b).
+	ld(r0+2,r1).
+	push(r1,b).
+
+# if GC
+	andi(overflow,0,overflow).
+	sti(tint^1,[&(prolog_context)]).
+# endif
+
+	jmp(initialize/0).
+	nop.
+
+align(2).
+label(l(_start_up/0,2)).
+	word($('_OffboardRegisters'/0)).
+	word($(_globalSuccess0/0)).
+	word($(_globalFailure0/0)).
+#endif@
+
+
+1.1
+log
+@Initial revision
+@
+text
+@d128 50
+@

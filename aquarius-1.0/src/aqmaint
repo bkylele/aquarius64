@@ -1,0 +1,645 @@
+#! /bin/csh -f
+
+# aqmaint is part of Aquarius Prolog.
+#
+# Copyright (C) 1992 Thomas W. Getzinger.
+
+pushd $AQ_ROOT_DIR
+
+set batch = 0
+if ($#argv == 1) then
+    set batch = 1
+endif
+
+# NOTE: We need to validate the settings of the environment variables!!!
+# If we don't, we get gobbledygook.
+
+if (! $batch) then
+    echo ""
+    echo "Aquarius Prolog version 1.0 maintenance script"
+menu:
+    echo ""
+    echo "Menu:"
+    echo ""
+    echo "    s - Set Aquarius environment variables"
+    echo ""
+    echo "    e - Build Aquarius, hosted on the current engine,"
+    echo "        generating code for the current target"
+    echo ""
+    echo "    t - Build Aquarius, hosted on the current target,"
+    echo "        generating code for the current target"
+    echo ""
+    echo "    l - Build Aquarius libraries for the current target"
+    echo ""
+    echo "    r - Release the current test version of Aquarius"
+    echo "        for the current target"
+    echo ""
+    echo "    i - Install the current test version of Aquarius"
+    echo "        for the current target"
+    echo ""
+    echo "    f - Install Aquarius from the released version"
+    echo ""
+    echo "    c - Make source files current with respect to RCS versions"
+    echo ""
+    echo "    q - Quit"
+    echo ""
+    echo -n "Select maintenance task: "
+    set task = $<
+else
+    set task = $1
+endif
+
+set ENGINE = "$AQ_ENGINE_PROC,$AQ_ENGINE_OS"
+set TARGET = "$AQ_TARGET_PROC,$AQ_TARGET_OS"
+
+switch ($task)
+
+    case s:
+	source aqsetenv
+	goto next
+
+    case e:
+
+	# Make the makefiles and directories we'll need to do the actual
+	# making.  First, we'll do this for the current engine.
+
+	set    OLD_TARGET_PROC = $AQ_TARGET_PROC
+	set    OLD_TARGET_OS   = $AQ_TARGET_OS
+	setenv AQ_TARGET_PROC    $AQ_ENGINE_PROC
+	setenv AQ_TARGET_OS      $AQ_ENGINE_OS
+	make
+
+	# Now, we'll build the top-level, to make sure we have access to
+	# Quintus Prolog.  Then, we'll build the compiler, which must be built
+	# after the top-level, since we need access to Quintus in order to
+	# build it.  Both of these are done first, since they are built for
+	# the current engine, not the target.
+
+	# Set up a link to Quintus Prolog, if it doesn't exist yet
+
+	if ( $AQ_TARGET_PROLOG != AQUARIUS ) then
+	    echo "Making top_level"
+	    cd top_level
+	    make engine
+	    cd ..
+	endif
+
+	# Make the EDCG pre-processor
+
+	if ( $AQ_TARGET_PROLOG != AQUARIUS || $ENGINE != $TARGET ) then
+	    echo "Making preprocessor"
+	    cd preprocessor
+	    make engine
+	    cd ..
+	endif
+
+	# Switch back to the original target, and make the makefiles and
+	# directories we need for it (in case, they are different from the
+	# engine).
+
+	setenv AQ_TARGET_PROC $OLD_TARGET_PROC
+	setenv AQ_TARGET_OS   $OLD_TARGET_OS
+	make
+
+	# Make the compilation script, the assembly file splitter, and some
+	# other small files used as part of the compilation process
+
+	cd apc
+	echo "Making apc"
+	make
+	cd ..
+
+	# Next, we'll build the back-end and the compiler, since they must wait
+	# until after apc and the preprocessor, but before the library and
+	# manager, since they both need apc, the compiler and the back-end.
+
+	if ( $AQ_TARGET_PROLOG != AQUARIUS || $ENGINE != $TARGET ) then
+	    echo "Making compiler"
+	    cd compiler
+	    make engine
+	    cd ..
+	endif
+
+	if ( $AQ_TARGET_PROLOG != AQUARIUS || $ENGINE != $TARGET ) then
+	    echo "Making back_end"
+	    cd back_end
+	    make engine
+	    cd ..
+	endif
+
+	# Now for the library.  The library and the manager can be built in
+	# either order
+
+	echo "Making library"
+	cd library
+	if ($TARGET == $ENGINE) then
+	  make engine
+	else
+	  make target
+	endif
+	cd ..
+
+	# Now for the manager.
+
+	echo "Making manager"
+	cd manager
+	if ($TARGET == $ENGINE) then
+	  make engine
+	else
+	  make target
+	endif
+	cd ..
+
+	# When we're building an Aquarius-based version of Aquarius, we need to
+	# build the compiler and back-end after the library and manager, since
+	# they need the object files from those components in order to link
+	# successfully.
+
+	if ( $AQ_TARGET_PROLOG == AQUARIUS ) then
+
+	    echo "Making compiler"
+	    cd compiler
+	    make engine
+	    cd ..
+
+	    echo "Making back_end"
+	    cd back_end
+	    make engine
+	    cd ..
+
+	endif
+
+	# Last, we'll build the assembly file (or executable) for the Aquarius
+	# top-level interpreter, making sure we are building it for Aquarius.
+        echo ""
+	echo "Making top_level"
+	echo ""
+	cd top_level
+	set OLD_TARGET_PROLOG = $AQ_TARGET_PROLOG
+	setenv AQ_TARGET_PROLOG AQUARIUS
+	if ($TARGET == $ENGINE) then
+	  make engine
+	else
+	  make target
+	endif
+	setenv AQ_TARGET_PROLOG $OLD_TARGET_PROLOG
+	cd ..
+
+        echo ""
+	echo "Making preprocessor"
+        echo ""
+	cd preprocessor
+	set OLD_TARGET_PROLOG = $AQ_TARGET_PROLOG
+	setenv AQ_TARGET_PROLOG AQUARIUS
+	if ($TARGET == $ENGINE) then
+	  make engine
+	else
+	  make target
+	endif
+	setenv AQ_TARGET_PROLOG $OLD_TARGET_PROLOG
+	cd ..
+
+        echo ""
+	echo "Making tests"
+        echo ""
+	cd tests
+	make tests
+	cd ..
+
+	breaksw
+
+    case t:
+
+	if ($AQ_TARGET_PROLOG != AQUARIUS) then
+	  echo "Error: can only build Quintus-based Aquarius on the current engine"
+	  goto next
+	endif
+
+	# Make the makefiles and directories we'll need to do the actual
+	# making.
+
+	make
+
+	# Make the compilation script, the assembly file splitter, and some
+	# other small files used as part of the compilation process
+
+        echo ""
+	echo "Making apc"
+        echo ""
+	cd apc
+	make
+	cd ..
+
+	# Next, we'll build the back-end, since it must wait until after the
+	# apc and the compiler, but it must be built before the library and
+	# manager, since they both need apc, the compiler and the back-end.
+
+	# Now for the library.  The library and the manager can be built in
+	# either order
+
+        echo ""
+	echo "Making library"
+        echo ""
+	cd library
+	make target
+	cd ..
+
+	# Now for the manager.
+
+        echo ""
+	echo "Making manager"
+        echo ""
+	cd manager
+	make target
+	cd ..
+
+	# When we're building an Aquarius-based version of Aquarius, we need to
+	# build the compiler and back-end after the library and manager, since
+	# they need the object files from those components in order to link
+	# successfully.
+
+        echo ""
+	echo "Making preprocessor"
+        echo ""
+	cd preprocessor
+	make target
+	cd ..
+
+        echo ""
+	echo "Making compiler"
+        echo ""
+	cd compiler
+	make target
+	cd ..
+
+        echo ""
+	echo "Making back_end"
+        echo ""
+	cd back_end
+	make target
+	cd ..
+
+	# Last, we'll build the assembly file (or executable) for the Aquarius
+	# top-level interpreter, making sure we are building it for Aquarius.
+
+        echo ""
+	echo "Making top_level"
+        echo ""
+	cd top_level
+	set OLD_TARGET_PROLOG = $AQ_TARGET_PROLOG
+	setenv AQ_TARGET_PROLOG AQUARIUS
+	make target
+	setenv AQ_TARGET_PROLOG $OLD_TARGET_PROLOG
+	cd ..
+
+        echo ""
+	echo "Making preprocessor"
+        echo ""
+	cd preprocessor
+	set OLD_TARGET_PROLOG = $AQ_TARGET_PROLOG
+	setenv AQ_TARGET_PROLOG AQUARIUS
+	make target
+	setenv AQ_TARGET_PROLOG $OLD_TARGET_PROLOG
+	cd ..
+
+        echo ""
+	echo "Making tests"
+        echo ""
+	cd tests
+	make tests
+	cd ..
+
+	breaksw
+
+    case l:
+
+	if ($AQ_TARGET_PROLOG != AQUARIUS) then
+	    echo "Error: can only complete building for Aquarius-based Aquarius"
+	    goto next
+	endif
+	if ($ENGINE != $TARGET) then
+	    echo "Error: engine and target must match to complete building"
+	    goto next
+	endif
+
+	# Make the makefiles and directories we'll need to do the actual
+	# making.
+
+	make
+
+	# Make the compilation script, the assembly file splitter, and some
+	# other small files used as part of the compilation process
+
+        echo ""
+	echo "Making apc"
+        echo ""
+	cd apc
+	make
+	cd ..
+
+	# Now for the library.  The library and the manager can be built in
+	# either order
+
+        echo ""
+	echo "Making library"
+        echo ""
+	cd library
+	make engine
+	cd ..
+
+	# Now for the manager.
+
+        echo ""
+	echo "Making manager"
+        echo ""
+	cd manager
+	make engine
+	cd ..
+
+	# Last, we'll build the assembly file (or executable) for the Aquarius
+	# top-level interpreter, making sure we are building it for Aquarius.
+
+        echo ""
+	echo "Making top_level"
+        echo ""
+	cd top_level
+	set OLD_TARGET_PROLOG = $AQ_TARGET_PROLOG
+	setenv AQ_TARGET_PROLOG AQUARIUS
+	make engine
+	setenv AQ_TARGET_PROLOG $OLD_TARGET_PROLOG
+	cd ..
+
+        echo ""
+	echo "Making preprocessor"
+        echo ""
+	cd preprocessor
+	set OLD_TARGET_PROLOG = $AQ_TARGET_PROLOG
+	setenv AQ_TARGET_PROLOG AQUARIUS
+	make engine
+	setenv AQ_TARGET_PROLOG $OLD_TARGET_PROLOG
+	cd ..
+
+	breaksw
+
+    case r:
+
+	# Make the makefiles and directories we'll need to do the actual
+	# making.
+
+	make
+
+	# Release the current test version of each Aquarius component
+
+        echo ""
+	echo "Releasing apc"
+        echo ""
+	cd apc
+	make release
+
+        echo ""
+	echo "Releasing top_level"
+        echo ""
+	cd ../top_level
+	make release
+
+        echo ""
+	echo "Releasing preprocessor"
+        echo ""
+	cd ../preprocessor
+	make release
+
+        echo ""
+	echo "Releasing compiler"
+        echo ""
+	cd ../compiler
+	make release
+
+        echo ""
+	echo "Releasing back_end"
+        echo ""
+	cd ../back_end
+	make release
+
+        echo ""
+	echo "Releasing library"
+        echo ""
+	cd ../library
+	make release
+
+        echo ""
+	echo "Releasing manager"
+        echo ""
+	cd ../manager
+	make release
+
+        echo ""
+	echo "Releasing tests"
+        echo ""
+	cd ../tests
+	make release
+
+	cd ..
+	breaksw
+
+    case i:
+
+	# Make the makefiles and directories we'll need to do the actual
+	# making.
+
+	make
+
+	# Install the current test version of each Aquarius component
+
+	echo "Installing apc"
+	cd apc
+	make install
+
+        echo ""
+	echo "Installing top_level"
+        echo ""
+	cd ../top_level
+	if ($TARGET == $ENGINE) then
+	  make install
+	endif
+
+        echo ""
+	echo "Installing preprocessor"
+        echo ""
+	cd ../preprocessor
+	make install
+
+        echo ""
+	echo "Installing compiler"
+        echo ""
+	cd ../compiler
+	make install
+
+        echo ""
+	echo "Installing back_end"
+        echo ""
+	cd ../back_end
+	make install
+
+        echo ""
+	echo "Installing library"
+        echo ""
+	cd ../library
+	make install
+
+        echo ""
+	echo "Installing manager"
+        echo ""
+	cd ../manager
+	make install
+
+        echo ""
+	echo "Installing tests"
+        echo ""
+	cd ../tests
+	make install
+
+	cd ..
+	breaksw
+
+    case f:
+
+	# Make the makefiles and directories we'll need to do the actual
+	# making.
+
+	make
+
+	# Install the released version of each Aquarius component
+
+	set    OLD_TARGET_VERSION = $AQ_TARGET_VERSION
+	setenv AQ_TARGET_VERSION    installed
+	set    OLD_ENGINE_PROLOG  = $AQ_ENGINE_PROLOG
+	setenv AQ_ENGINE_PROLOG     AQUARIUS
+
+        echo ""
+	echo "Installing released apc"
+        echo ""
+	cd apc
+	make first_install
+
+        echo ""
+	echo "Installing released library"
+        echo ""
+	cd ../library
+	make first_install
+
+        echo ""
+	echo "Installing released manager"
+        echo ""
+	cd ../manager
+	make first_install
+
+        echo ""
+	echo "Installing released top_level"
+        echo ""
+	cd ../top_level
+	make first_install
+
+        echo ""
+	echo "Installing released preprocessor"
+        echo ""
+	cd ../preprocessor
+	make first_install
+
+        echo ""
+	echo "Installing released compiler"
+        echo ""
+	cd ../compiler
+	make first_install
+
+        echo ""
+	echo "Installing released back_end"
+        echo ""
+	cd ../back_end
+	make first_install
+
+        echo ""
+	echo "Installing released tests"
+        echo ""
+	cd ../tests
+	make first_install
+
+	setenv AQ_TARGET_VERSION $OLD_TARGET_VERSION
+	setenv AQ_ENGINE_PROLOG  $OLD_ENGINE_PROLOG
+
+	cd ..
+	breaksw
+
+    case c:
+
+	# First, let's make sure the include directory is up to date.
+
+	cd include
+	make
+	cd ..
+
+	# Make the makefiles and directories we'll need to do the actual
+	# making.
+
+	make
+
+	# Update the source of each Aquarius component
+
+        echo ""
+	echo "Updating apc source"
+        echo ""
+	cd apc
+	make source
+
+        echo ""
+	echo "Updating library source"
+        echo ""
+	cd ../library
+	make source
+
+        echo ""
+	echo "Updating manager source"
+        echo ""
+	cd ../manager
+	make source
+
+        echo ""
+	echo "Updating top_level source"
+        echo ""
+	cd ../top_level
+	make source
+
+        echo ""
+	echo "Updating preprocessor source"
+        echo ""
+	cd ../preprocessor
+	make source
+
+        echo ""
+	echo "Updating compiler source"
+        echo ""
+	cd ../compiler
+	make source
+
+        echo ""
+	echo "Updating back_end source"
+        echo ""
+	cd ../back_end
+	make source
+
+	cd ..
+	breaksw
+
+    case q:
+	goto all_done
+
+endsw
+
+next:
+if ($batch) then
+    goto all_done
+else
+    goto menu
+endif
+
+all_done:
+    popd

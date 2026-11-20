@@ -1,0 +1,34 @@
+head     1.1;
+branch   ;
+access   rhaygood;
+symbols  ;
+locks    ; strict;
+comment  @% @;
+
+
+1.1
+date     93.02.12.14.03.13;  author tgetzing;  state Exp;
+branches ;
+next     ;
+
+
+desc
+@@
+
+
+
+1.1
+log
+@Initial revision
+@
+text
+@/*
+ * library/sources/Prolog/input_output_modes.pl is part of Aquarius Prolog.
+ *
+ * Copyright (C) 1992 Ralph Clarke Haygood.
+ */
+
+:- mode('@@ get0'(A),uninit_reg(A),true,(integer(A),deref(A)),y).
+:- mode('@@ unget'(A),deref(A),integer(A),true,y).
+:- mode('@@ put'(A),deref(A),nonnegative(A),true,y).
+@

@@ -1,0 +1,975 @@
+head     1.2;
+branch   ;
+access   rhaygood;
+symbols  ;
+locks    ; strict;
+comment  @@;
+
+
+1.2
+date     93.02.13.13.32.06;  author tgetzing;  state Exp;
+branches ;
+next     1.1;
+
+1.1
+date     93.02.12.14.01.31;  author tgetzing;  state Exp;
+branches ;
+next     ;
+
+
+desc
+@@
+
+
+1.2
+log
+@ Committed to some BAM changes.
+@
+text
+@/*
+ * library/sources/Prolog/databases_macros.cpp is part of Aquarius Prolog.
+ *
+ * Copyright (C) 1992 Ralph Clarke Haygood.
+ */
+
+#include "config.h"
+#include "memory.h"
+#include "tags.h"
+
+% '# make_arg_hash_bucket_block'(+FirstInBucket, +LastInBucket, -Bucket)
+:- mode('# make_arg_hash_bucket_block'(A,B,C),(deref(A),deref(B),
+	uninit_reg(C)),true,(ground(C),rderef(C)),y).
+:- macro(('# make_arg_hash_bucket_block'(A,B,C) :-
+	move(r(system_heap_next),R0),
+	adda(R0,ARG_HASH_BUCKET_BLOCK_SIZE,r(system_heap_next)),
+	pragma(tag(R0,0)),
+	move(A,[R0+ARG_HASH_BUCKET_BLOCK_FIRST_IN_BUCKET_OFFSET]),
+	pragma(tag(R0,0)),
+	move(B,[R0+ARG_HASH_BUCKET_BLOCK_LAST_IN_BUCKET_OFFSET]),
+	move(R0,C))).
+
+% '# make_arg_hash_table_block'(-Table)
+:- mode('# make_arg_hash_table_block'(A),uninit_reg(A),true,(ground(A),
+	rderef(A)),y).
+:- macro(('# make_arg_hash_table_block'(A) :-
+	move(r(system_heap_next),R0),
+	adda(R0,ARG_HASH_TABLE_BLOCK_SIZE,r(system_heap_next)),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+0]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+1]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+2]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+3]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+4]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+5]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+6]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+7]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+8]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+9]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+10]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+11]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+12]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+13]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+14]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+15]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+16]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+17]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+18]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+19]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+20]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+21]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+22]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+23]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+24]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+25]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+26]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+27]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+28]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+29]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+30]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+31]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+32]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+33]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+34]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+35]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+36]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+37]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+38]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+39]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+40]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+41]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+42]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+43]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+44]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+45]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+46]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+47]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+48]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+49]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+50]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+51]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+52]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+53]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+54]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+55]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+56]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+57]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+58]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+59]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+60]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+61]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+62]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+63]),
+	move(R0,A))).
+
+% '# make_call_block'(+CallTime, -Call)
+:- mode('# make_call_block'(A,B),(deref(A),uninit_reg(B)),true,(ground(B),
+	rderef(B)),y).
+:- macro(('# make_call_block'(A,B) :-
+	move(r(call_block_free),R0),
+	equal(R0,tint^0,L1),
+	move(r(system_heap_next),R0),
+	adda(R0,CALL_BLOCK_SIZE,r(system_heap_next)),
+	jump(L2),
+label(L1),
+	pragma(tag(R0,0)),
+	move([R0],r(call_block_free)),
+label(L2),
+	pragma(tag(R0,0)),
+	move(A,[R0+CALL_BLOCK_CALL_TIME_OFFSET]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+CALL_BLOCK_CHOICE_POINT_OFFSET]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+CALL_BLOCK_RETRY_ADDRESS_OFFSET]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+CALL_BLOCK_ITEM_NUMBER_OFFSET]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+CALL_BLOCK_NEXT_ITEM_OFFSET]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+CALL_BLOCK_PRECEDING_CALL_OFFSET]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+CALL_BLOCK_NEXT_CALL_OFFSET]),
+	move(R0,B))).
+
+% '# make_clause_block'(+RefId, +BirthTime, +DeathTime,	-Clause)
+:- mode('# make_clause_block'(A,B,C,D),(deref(A),deref(B),deref(C),
+	uninit_reg(D)),true,(ground(D),rderef(D)),y).
+:- macro(('# make_clause_block'(A,B,C,D) :-
+	move(r(clause_block_free),R0),
+	equal(R0,tint^0,L1),
+	move(r(system_heap_next),R0),
+	adda(R0,CLAUSE_BLOCK_SIZE,r(system_heap_next)),
+	jump(L2),
+label(L1),
+	pragma(tag(R0,0)),
+	move([R0],r(clause_block_free)),
+label(L2),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+CLAUSE_BLOCK_HEAD_OFFSET]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+CLAUSE_BLOCK_BODY_OFFSET]),
+	pragma(tag(R0,0)),
+	move(A,[R0+CLAUSE_BLOCK_REF_ID_OFFSET]),
+	pragma(tag(R0,0)),
+	move(B,[R0+CLAUSE_BLOCK_BIRTH_TIME_OFFSET]),
+	pragma(tag(R0,0)),
+	move(C,[R0+CLAUSE_BLOCK_DEATH_TIME_OFFSET]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+CLAUSE_BLOCK_REF_ID_HASH_BLOCK_OFFSET]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+CLAUSE_BLOCK_CLAUSE_NUMBER_OFFSET]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+CLAUSE_BLOCK_CLAUSES_OFFSET]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+CLAUSE_BLOCK_PRECEDING_CLAUSE_OFFSET]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+CLAUSE_BLOCK_NEXT_CLAUSE_OFFSET]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+CLAUSE_BLOCK_BUCKET_OFFSET]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+CLAUSE_BLOCK_PRECEDING_IN_BUCKET_OFFSET]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+CLAUSE_BLOCK_NEXT_IN_BUCKET_OFFSET]),
+	move(R0,D))).
+
+% '# make_clauses_block'(+FirstClause, +LastClause, +Table, +VarArgBucket,
+%			 -Clauses)
+:- mode('# make_clauses_block'(A,B,C,D,E),(deref(A),deref(B),deref(C),deref(D),
+	uninit_reg(E)),true,(ground(E),rderef(E)),y).
+:- macro(('# make_clauses_block'(A,B,C,D,E) :-
+	move(r(system_heap_next),R0),
+	adda(R0,CLAUSES_BLOCK_SIZE,r(system_heap_next)),
+	pragma(tag(R0,0)),
+	move(A,[R0+CLAUSES_BLOCK_FIRST_CLAUSE_OFFSET]),
+	pragma(tag(R0,0)),
+	move(B,[R0+CLAUSES_BLOCK_LAST_CLAUSE_OFFSET]),
+	pragma(tag(R0,0)),
+	move(C,[R0+CLAUSES_BLOCK_ARG_HASH_TABLE_OFFSET]),
+	pragma(tag(R0,0)),
+	move(D,[R0+CLAUSES_BLOCK_VAR_ARG_BUCKET_OFFSET]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+CLAUSES_BLOCK_FIRST_CLAUSE_NUMBER_OFFSET]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+CLAUSES_BLOCK_LAST_CLAUSE_NUMBER_OFFSET]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+CLAUSES_BLOCK_FIRST_CALL_OFFSET]),
+	move(R0,E))).
+
+% '# make_databases_block'(+Type, +Code, +Records, -Databases)
+:- mode('# make_databases_block'(A,B,C,D),(deref(A),deref(B),deref(C),
+	uninit_reg(D)),true,(ground(D),rderef(D)),y).
+:- macro(('# make_databases_block'(A,B,C,D) :-
+	move(r(system_heap_next),R0),
+	adda(R0,DATABASES_BLOCK_SIZE,r(system_heap_next)),
+	pragma(tag(R0,0)),
+	move(A,[R0+DATABASES_BLOCK_CODE_STATUS_OFFSET]),
+	pragma(tag(R0,0)),
+	move(B,[R0+DATABASES_BLOCK_CODE_OFFSET]),
+	pragma(tag(R0,0)),
+	move(C,[R0+DATABASES_BLOCK_RECORDS_OFFSET]),
+	move(R0,D))).
+
+% '# make_integer_key_block'(+Integer, +Records, -IntegerKey)
+:- mode('# make_integer_key_block'(A,B,C),(deref(A),deref(B),uninit_reg(C)),
+	true,(ground(C),rderef(C)),y).
+:- macro(('# make_integer_key_block'(A,B,C) :-
+	move(r(system_heap_next),R0),
+	adda(R0,INTEGER_KEY_BLOCK_SIZE,r(system_heap_next)),
+	pragma(tag(R0,0)),
+	move(A,[R0+INTEGER_KEY_BLOCK_INTEGER_OFFSET]),
+	pragma(tag(R0,0)),
+	move(B,[R0+INTEGER_KEY_BLOCK_RECORDS_OFFSET]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+INTEGER_KEY_BLOCK_LEFT_INTEGER_KEY_OFFSET]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+INTEGER_KEY_BLOCK_RIGHT_INTEGER_KEY_OFFSET]),
+	move(R0,C))).
+
+% '# make_record_block'(+RefId, +BirthTime, +DeathTime, -Record)
+:- mode('# make_record_block'(A,B,C,D),(deref(A),deref(B),deref(C),
+	uninit_reg(D)),true,(ground(D),rderef(D)),y).
+:- macro(('# make_record_block'(A,B,C,D) :-
+	move(r(record_block_free),R0),
+	equal(R0,tint^0,L1),
+	move(r(system_heap_next),R0),
+	adda(R0,RECORD_BLOCK_SIZE,r(system_heap_next)),
+	jump(L2),
+label(L1),
+	pragma(tag(R0,0)),
+	move([R0],r(record_block_free)),
+label(L2),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+RECORD_BLOCK_TERM_OFFSET]),
+	pragma(tag(R0,0)),
+	move(A,[R0+RECORD_BLOCK_REF_ID_OFFSET]),
+	pragma(tag(R0,0)),
+	move(B,[R0+RECORD_BLOCK_BIRTH_TIME_OFFSET]),
+	pragma(tag(R0,0)),
+	move(C,[R0+RECORD_BLOCK_DEATH_TIME_OFFSET]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+RECORD_BLOCK_REF_ID_HASH_BLOCK_OFFSET]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+RECORD_BLOCK_RECORD_NUMBER_OFFSET]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+RECORD_BLOCK_RECORDS_OFFSET]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+RECORD_BLOCK_PRECEDING_RECORD_OFFSET]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+RECORD_BLOCK_NEXT_RECORD_OFFSET]),
+	move(R0,D))).
+
+% '# make_records_block'(+Key, +FirstRecord, +LastRecord, -Records)
+:- mode('# make_records_block'(A,B,C,D),(deref(A),deref(B),deref(C),
+	uninit_reg(D)),true,(ground(D),rderef(D)),y).
+:- macro(('# make_records_block'(A,B,C,D) :-
+	move(r(system_heap_next),R0),
+	adda(R0,RECORDS_BLOCK_SIZE,r(system_heap_next)),
+	pragma(tag(R0,0)),
+	move(A,[R0+RECORDS_BLOCK_KEY_OFFSET]),
+	pragma(tag(R0,0)),
+	move(B,[R0+RECORDS_BLOCK_FIRST_RECORD_OFFSET]),
+	pragma(tag(R0,0)),
+	move(C,[R0+RECORDS_BLOCK_LAST_RECORD_OFFSET]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+RECORDS_BLOCK_FIRST_RECORD_NUMBER_OFFSET]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+RECORDS_BLOCK_LAST_RECORD_NUMBER_OFFSET]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+RECORDS_BLOCK_FIRST_CALL_OFFSET]),
+	move(R0,D))).
+
+% '# make_ref_id_hash_block'(+RefId, +Item, +I, -RefIdHashBlock)
+:- mode('# make_ref_id_hash_block'(A,B,C,D),(deref(A),deref(B),deref(C),
+	uninit_reg(D)),true,(ground(D),rderef(D)),y).
+:- macro(('# make_ref_id_hash_block'(A,B,C,D) :-
+	move(r(ref_id_hash_block_free),R0),
+	equal(R0,tint^0,L1),
+	move(r(system_heap_next),R0),
+	adda(R0,REF_ID_HASH_BLOCK_SIZE,r(system_heap_next)),
+	jump(L2),
+label(L1),
+	pragma(tag(R0,0)),
+	move([R0],r(ref_id_hash_block_free)),
+label(L2),
+	pragma(tag(R0,0)),
+	move(A,[R0+REF_ID_HASH_BLOCK_REF_ID_OFFSET]),
+	pragma(tag(R0,0)),
+	move(B,[R0+REF_ID_HASH_BLOCK_ITEM_OFFSET]),
+	pragma(tag(R0,0)),
+	move(C,[R0+REF_ID_HASH_BLOCK_BUCKET_NUMBER_OFFSET]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+REF_ID_HASH_BLOCK_PRECEDING_IN_BUCKET_OFFSET]),
+	pragma(tag(R0,0)),
+	move(tint^0,[R0+REF_ID_HASH_BLOCK_NEXT_IN_BUCKET_OFFSET]),
+	move(R0,D))).
+
+% '# get_arg_hash_bucket_block_arg'(+Offset, +Bucket, -Arg)
+:- mode('# get_arg_hash_bucket_block_arg'(A,B,C),(deref(A),deref(B),
+	uninit_reg(C)),true,(ground(C),rderef(C)),y).
+:- macro(('# get_arg_hash_bucket_block_arg'(A,B,C) :-
+	ord(integer,A,R0),
+	adda(B,R0,R0),
+	pragma(tag(R0,0)),
+	move([R0],C))).
+
+% '# get_arg_hash_table_block_arg'(+Offset, +Table, -Arg)
+:- mode('# get_arg_hash_table_block_arg'(A,B,C),(deref(A),deref(B),
+	uninit_reg(C)),true,(ground(C),rderef(C)),y).
+:- macro(('# get_arg_hash_table_block_arg'(A,B,C) :-
+	ord(integer,A,R0),
+	adda(B,R0,R0),
+	pragma(tag(R0,0)),
+	move([R0],C))).
+
+% '# get_call_block_arg'(+Offset, +Call, -Arg)
+:- mode('# get_call_block_arg'(A,B,C),(deref(A),deref(B),uninit_reg(C)),true,
+	(ground(C),rderef(C)),y).
+:- macro(('# get_call_block_arg'(A,B,C) :-
+	ord(integer,A,R0),
+	adda(B,R0,R0),
+	pragma(tag(R0,0)),
+	move([R0],C))).
+
+% '# get_clause_block_arg'(+Offset, +Clause, -Arg)
+:- mode('# get_clause_block_arg'(A,B,C),(deref(A),deref(B),uninit_reg(C)),true,
+	(ground(C),rderef(C)),y).
+/*
+ * ground(C) may not be true if A =:= CLAUSE_BLOCK_HEAD_OFFSET or
+ * CLAUSE_BLOCK_BODY_OFFSET, but it does no harm, and it prevents
+ * erroneous dereferences of untagged pointers.
+ */
+:- macro(('# get_clause_block_arg'(A,B,C) :-
+	ord(integer,A,R0),
+	adda(B,R0,R0),
+	pragma(tag(R0,0)),
+	move([R0],C))).
+
+% '# get_clauses_block_arg'(+Offset, +Clauses, -Arg)
+:- mode('# get_clauses_block_arg'(A,B,C),(deref(A),deref(B),uninit_reg(C)),
+	true,(ground(C),rderef(C)),y).
+:- macro(('# get_clauses_block_arg'(A,B,C) :-
+	ord(integer,A,R0),
+	adda(B,R0,R0),
+	pragma(tag(R0,0)),
+	move([R0],C))).
+
+% '# get_databases_block_arg'(+Offset, +Databases, -Arg)
+:- mode('# get_databases_block_arg'(A,B,C),(deref(A),deref(B),uninit_reg(C)),
+	true,(ground(C),rderef(C)),y).
+:- macro(('# get_databases_block_arg'(A,B,C) :-
+	ord(integer,A,R0),
+	adda(B,R0,R0),
+	pragma(tag(R0,0)),
+	move([R0],C))).
+
+% '# get_integer_key_block_arg'(+Offset, +IntegerKey, -Arg)
+:- mode('# get_integer_key_block_arg'(A,B,C),(deref(A),deref(B),uninit_reg(C)),
+	true,(ground(C),rderef(C)),y).
+:- macro(('# get_integer_key_block_arg'(A,B,C) :-
+	ord(integer,A,R0),
+	adda(B,R0,R0),
+	pragma(tag(R0,0)),
+	move([R0],C))).
+
+% '# get_record_block_arg'(+Offset, +Record, -Arg)
+:- mode('# get_record_block_arg'(A,B,C),(deref(A),deref(B),uninit_reg(C)),true,
+	(ground(C),rderef(C)),y).
+/*
+ * ground(C) may not be true if A =:= RECORD_BLOCK_TERM_OFFSET, but it does
+ * no harm, and it prevents erroneous dereferences of untagged pointers.
+ */
+:- macro(('# get_record_block_arg'(A,B,C) :-
+	ord(integer,A,R0),
+	adda(B,R0,R0),
+	pragma(tag(R0,0)),
+	move([R0],C))).
+
+% '# get_records_block_arg'(+Offset, +Records, -Arg)
+:- mode('# get_records_block_arg'(A,B,C),(deref(A),deref(B),uninit_reg(C)),
+	true,(ground(C),rderef(C)),y).
+/*
+ * ground(C) may not be true if A =:= RECORDS_BLOCK_KEY_OFFSET, but it does
+ * no harm, and it prevents erroneous dereferences of untagged pointers.
+ */
+:- macro(('# get_records_block_arg'(A,B,C) :-
+	ord(integer,A,R0),
+	adda(B,R0,R0),
+	pragma(tag(R0,0)),
+	move([R0],C))).
+
+% '# get_ref_id_hash_block_arg'(+Offset, +RefIdHashBlock, -Arg)
+:- mode('# get_ref_id_hash_block_arg'(A,B,C),(deref(A),deref(B),uninit_reg(C)),
+	true,(ground(C),rderef(C)),y).
+:- macro(('# get_ref_id_hash_block_arg'(A,B,C) :-
+	ord(integer,A,R0),
+	adda(B,R0,R0),
+	pragma(tag(R0,0)),
+	move([R0],C))).
+
+% '# set_arg_hash_bucket_block_arg'(+Offset, +Bucket, +Arg)
+:- mode('# set_arg_hash_bucket_block_arg'(A,B,C),(deref(A),deref(B),deref(C)),
+	true,true,y).
+:- macro(('# set_arg_hash_bucket_block_arg'(A,B,C) :-
+	ord(integer,A,R0),
+	adda(B,R0,R0),
+	pragma(tag(R0,0)),
+	move(C,[R0]))).
+
+% '# set_arg_hash_table_block_arg'(+Offset, +Table, +Arg)
+:- mode('# set_arg_hash_table_block_arg'(A,B,C),(deref(A),deref(B),deref(C)),
+	true,true,y).
+:- macro(('# set_arg_hash_table_block_arg'(A,B,C) :-
+	ord(integer,A,R0),
+	adda(B,R0,R0),
+	pragma(tag(R0,0)),
+	move(C,[R0]))).
+
+% '# set_call_block_arg'(+Offset, +Call, +Arg)
+:- mode('# set_call_block_arg'(A,B,C),(deref(A),deref(B),deref(C)),true,true,
+	y).
+:- macro(('# set_call_block_arg'(A,B,C) :-
+	ord(integer,A,R0),
+	adda(B,R0,R0),
+	pragma(tag(R0,0)),
+	move(C,[R0]))).
+
+% '# set_clause_block_arg'(+Offset, +Clause, +Arg)
+:- mode('# set_clause_block_arg'(A,B,C),(deref(A),deref(B),deref(C)),true,true,
+	y).
+:- macro(('# set_clause_block_arg'(A,B,C) :-
+	ord(integer,A,R0),
+	adda(B,R0,R0),
+	pragma(tag(R0,0)),
+	move(C,[R0]))).
+
+% '# set_clauses_block_arg'(+Offset, +Clauses, +Arg)
+:- mode('# set_clauses_block_arg'(A,B,C),(deref(A),deref(B),deref(C)),true,
+	true,y).
+:- macro(('# set_clauses_block_arg'(A,B,C) :-
+	ord(integer,A,R0),
+	adda(B,R0,R0),
+	pragma(tag(R0,0)),
+	move(C,[R0]))).
+
+% '# set_databases_block_arg'(+Offset, +Databases, +Arg)
+:- mode('# set_databases_block_arg'(A,B,C),(deref(A),deref(B),deref(C)),true,
+	true,y).
+:- macro(('# set_databases_block_arg'(A,B,C) :-
+	ord(integer,A,R0),
+	adda(B,R0,R0),
+	pragma(tag(R0,0)),
+	move(C,[R0]))).
+
+% '# set_integer_key_block_arg'(+Offset, +IntegerKey, +Arg)
+:- mode('# set_integer_key_block_arg'(A,B,C),(deref(A),deref(B),deref(C)),true,
+	true,y).
+:- macro(('# set_integer_key_block_arg'(A,B,C) :-
+	ord(integer,A,R0),
+	adda(B,R0,R0),
+	pragma(tag(R0,0)),
+	move(C,[R0]))).
+
+% '# set_record_block_arg'(+Offset, +Record, +Arg)
+:- mode('# set_record_block_arg'(A,B,C),(deref(A),deref(B),deref(C)),true,true,
+	y).
+:- macro(('# set_record_block_arg'(A,B,C) :-
+	ord(integer,A,R0),
+	adda(B,R0,R0),
+	pragma(tag(R0,0)),
+	move(C,[R0]))).
+
+% '# set_records_block_arg'(+Offset, +Records, +Arg)
+:- mode('# set_records_block_arg'(A,B,C),(deref(A),deref(B),deref(C)),true,
+	true,y).
+:- macro(('# set_records_block_arg'(A,B,C) :-
+	ord(integer,A,R0),
+	adda(B,R0,R0),
+	pragma(tag(R0,0)),
+	move(C,[R0]))).
+
+% '# set_ref_id_hash_block_arg'(+Offset, +RefIdHashBlock, +Arg)
+:- mode('# set_ref_id_hash_block_arg'(A,B,C),(deref(A),deref(B),deref(C)),true,
+	true,y).
+:- macro(('# set_ref_id_hash_block_arg'(A,B,C) :-
+	ord(integer,A,R0),
+	adda(B,R0,R0),
+	pragma(tag(R0,0)),
+	move(C,[R0]))).
+
+% '# free_call_block'(+Call)
+:- mode('# free_call_block'(A),deref(A),true,true,y).
+:- macro(('# free_call_block'(A) :-
+	pragma(tag(A,0)),
+	move(r(call_block_free),[A]),
+	move(A,r(call_block_free)))).
+
+% '# free_clause_block'(+Clause)
+:- mode('# free_clause_block'(A),deref(A),true,true,y).
+:- macro(('# free_clause_block'(A) :-
+	pragma(tag(A,0)),
+	move(r(clause_block_free),[A]),
+	move(A,r(clause_block_free)))).
+
+% '# free_record_block'(+Record)
+:- mode('# free_record_block'(A),deref(A),true,true,y).
+:- macro(('# free_record_block'(A) :-
+	pragma(tag(A,0)),
+	move(r(record_block_free),[A]),
+	move(A,r(record_block_free)))).
+
+% '# free_ref_id_hash_block'(+RefIdHashBlock)
+:- mode('# free_ref_id_hash_block'(A),deref(A),true,true,y).
+:- macro(('# free_ref_id_hash_block'(A) :-
+	pragma(tag(A,0)),
+	move(r(ref_id_hash_block_free),[A]),
+	move(A,r(ref_id_hash_block_free)))).
+
+% '# get_integer_key_tree'(-Tree)
+:- mode('# get_integer_key_tree'(A),uninit_reg(A),true,(ground(A),rderef(A)),
+	y).
+:- macro(('# get_integer_key_tree'(A) :-
+	move(r(integer_key_tree),A))).
+
+% '# set_integer_key_tree'(+IntegerKey)
+:- mode('# set_integer_key_tree'(A),deref(A),true,true,y).
+:- macro(('# set_integer_key_tree'(A) :-
+	move(A,r(integer_key_tree)))).
+
+% '# get_ref_id_hash_bucket'(+I, -Bucket)
+:- mode('# get_ref_id_hash_bucket'(A,B),(deref(A),uninit_reg(B)),true,
+	(ground(B),rderef(B)),y).
+:- macro(('# get_ref_id_hash_bucket'(A,B) :-
+	ord(integer,A,R0),
+	adda(r(ref_id_hash_table),R0,R0),
+	pragma(tag(R0,0)),
+	move([R0],B))).
+
+% '# set_ref_id_hash_bucket'(+I, +RefIdHashBlock)
+:- mode('# set_ref_id_hash_bucket'(A,B),(deref(A),deref(B)),true,true,y).
+:- macro(('# set_ref_id_hash_bucket'(A,B) :-
+	ord(integer,A,R0),
+	adda(r(ref_id_hash_table),R0,R0),
+	pragma(tag(R0,0)),
+	move(B,[R0]))).
+
+% '# get_clock'(-Clock)
+:- mode('# get_clock'(A),uninit_reg(A),true,(nonnegative(A),deref(A)),y).
+:- macro(('# get_clock'(A) :-
+	move(r(clock),A))).
+
+% '# get_clock, increment_clock'(-Clock)
+:- mode('# get_clock, increment_clock'(A),uninit_reg(A),true,(nonnegative(A),
+	deref(A)),y).
+:- macro(('# get_clock, increment_clock'(A) :-
+	move(r(clock),A),
+	add(ti,A,tint^1,r(clock)))).
+
+% Note: This assumes a lot about the word size and integer tag size.
+% '# get_maximum_clock'(-MaximumClock)
+:- mode('# get_maximum_clock'(A),uninit_reg(A),true,(nonnegative(A),deref(A)),
+	y).
+:- macro(('# get_maximum_clock'(A) :-
+	move(tint^16'3ffffff,A))).
+@
+
+
+1.1
+log
+@Initial revision
+@
+text
+@d30 1
+a30 1
+	move(TAGGED_ZERO,[R0+0]),
+d32 1
+a32 1
+	move(TAGGED_ZERO,[R0+1]),
+d34 1
+a34 1
+	move(TAGGED_ZERO,[R0+2]),
+d36 1
+a36 1
+	move(TAGGED_ZERO,[R0+3]),
+d38 1
+a38 1
+	move(TAGGED_ZERO,[R0+4]),
+d40 1
+a40 1
+	move(TAGGED_ZERO,[R0+5]),
+d42 1
+a42 1
+	move(TAGGED_ZERO,[R0+6]),
+d44 1
+a44 1
+	move(TAGGED_ZERO,[R0+7]),
+d46 1
+a46 1
+	move(TAGGED_ZERO,[R0+8]),
+d48 1
+a48 1
+	move(TAGGED_ZERO,[R0+9]),
+d50 1
+a50 1
+	move(TAGGED_ZERO,[R0+10]),
+d52 1
+a52 1
+	move(TAGGED_ZERO,[R0+11]),
+d54 1
+a54 1
+	move(TAGGED_ZERO,[R0+12]),
+d56 1
+a56 1
+	move(TAGGED_ZERO,[R0+13]),
+d58 1
+a58 1
+	move(TAGGED_ZERO,[R0+14]),
+d60 1
+a60 1
+	move(TAGGED_ZERO,[R0+15]),
+d62 1
+a62 1
+	move(TAGGED_ZERO,[R0+16]),
+d64 1
+a64 1
+	move(TAGGED_ZERO,[R0+17]),
+d66 1
+a66 1
+	move(TAGGED_ZERO,[R0+18]),
+d68 1
+a68 1
+	move(TAGGED_ZERO,[R0+19]),
+d70 1
+a70 1
+	move(TAGGED_ZERO,[R0+20]),
+d72 1
+a72 1
+	move(TAGGED_ZERO,[R0+21]),
+d74 1
+a74 1
+	move(TAGGED_ZERO,[R0+22]),
+d76 1
+a76 1
+	move(TAGGED_ZERO,[R0+23]),
+d78 1
+a78 1
+	move(TAGGED_ZERO,[R0+24]),
+d80 1
+a80 1
+	move(TAGGED_ZERO,[R0+25]),
+d82 1
+a82 1
+	move(TAGGED_ZERO,[R0+26]),
+d84 1
+a84 1
+	move(TAGGED_ZERO,[R0+27]),
+d86 1
+a86 1
+	move(TAGGED_ZERO,[R0+28]),
+d88 1
+a88 1
+	move(TAGGED_ZERO,[R0+29]),
+d90 1
+a90 1
+	move(TAGGED_ZERO,[R0+30]),
+d92 1
+a92 1
+	move(TAGGED_ZERO,[R0+31]),
+d94 1
+a94 1
+	move(TAGGED_ZERO,[R0+32]),
+d96 1
+a96 1
+	move(TAGGED_ZERO,[R0+33]),
+d98 1
+a98 1
+	move(TAGGED_ZERO,[R0+34]),
+d100 1
+a100 1
+	move(TAGGED_ZERO,[R0+35]),
+d102 1
+a102 1
+	move(TAGGED_ZERO,[R0+36]),
+d104 1
+a104 1
+	move(TAGGED_ZERO,[R0+37]),
+d106 1
+a106 1
+	move(TAGGED_ZERO,[R0+38]),
+d108 1
+a108 1
+	move(TAGGED_ZERO,[R0+39]),
+d110 1
+a110 1
+	move(TAGGED_ZERO,[R0+40]),
+d112 1
+a112 1
+	move(TAGGED_ZERO,[R0+41]),
+d114 1
+a114 1
+	move(TAGGED_ZERO,[R0+42]),
+d116 1
+a116 1
+	move(TAGGED_ZERO,[R0+43]),
+d118 1
+a118 1
+	move(TAGGED_ZERO,[R0+44]),
+d120 1
+a120 1
+	move(TAGGED_ZERO,[R0+45]),
+d122 1
+a122 1
+	move(TAGGED_ZERO,[R0+46]),
+d124 1
+a124 1
+	move(TAGGED_ZERO,[R0+47]),
+d126 1
+a126 1
+	move(TAGGED_ZERO,[R0+48]),
+d128 1
+a128 1
+	move(TAGGED_ZERO,[R0+49]),
+d130 1
+a130 1
+	move(TAGGED_ZERO,[R0+50]),
+d132 1
+a132 1
+	move(TAGGED_ZERO,[R0+51]),
+d134 1
+a134 1
+	move(TAGGED_ZERO,[R0+52]),
+d136 1
+a136 1
+	move(TAGGED_ZERO,[R0+53]),
+d138 1
+a138 1
+	move(TAGGED_ZERO,[R0+54]),
+d140 1
+a140 1
+	move(TAGGED_ZERO,[R0+55]),
+d142 1
+a142 1
+	move(TAGGED_ZERO,[R0+56]),
+d144 1
+a144 1
+	move(TAGGED_ZERO,[R0+57]),
+d146 1
+a146 1
+	move(TAGGED_ZERO,[R0+58]),
+d148 1
+a148 1
+	move(TAGGED_ZERO,[R0+59]),
+d150 1
+a150 1
+	move(TAGGED_ZERO,[R0+60]),
+d152 1
+a152 1
+	move(TAGGED_ZERO,[R0+61]),
+d154 1
+a154 1
+	move(TAGGED_ZERO,[R0+62]),
+d156 1
+a156 1
+	move(TAGGED_ZERO,[R0+63]),
+d164 1
+a164 1
+	equal(R0,TAGGED_ZERO,L1),
+d175 1
+a175 1
+	move(TAGGED_ZERO,[R0+CALL_BLOCK_CHOICE_POINT_OFFSET]),
+d177 1
+a177 1
+	move(TAGGED_ZERO,[R0+CALL_BLOCK_RETRY_ADDRESS_OFFSET]),
+d179 1
+a179 1
+	move(TAGGED_ZERO,[R0+CALL_BLOCK_ITEM_NUMBER_OFFSET]),
+d181 1
+a181 1
+	move(TAGGED_ZERO,[R0+CALL_BLOCK_NEXT_ITEM_OFFSET]),
+d183 1
+a183 1
+	move(TAGGED_ZERO,[R0+CALL_BLOCK_PRECEDING_CALL_OFFSET]),
+d185 1
+a185 1
+	move(TAGGED_ZERO,[R0+CALL_BLOCK_NEXT_CALL_OFFSET]),
+d193 1
+a193 1
+	equal(R0,TAGGED_ZERO,L1),
+d202 1
+a202 1
+	move(TAGGED_ZERO,[R0+CLAUSE_BLOCK_HEAD_OFFSET]),
+d204 1
+a204 1
+	move(TAGGED_ZERO,[R0+CLAUSE_BLOCK_BODY_OFFSET]),
+d212 1
+a212 1
+	move(TAGGED_ZERO,[R0+CLAUSE_BLOCK_REF_ID_HASH_BLOCK_OFFSET]),
+d214 1
+a214 1
+	move(TAGGED_ZERO,[R0+CLAUSE_BLOCK_CLAUSE_NUMBER_OFFSET]),
+d216 1
+a216 1
+	move(TAGGED_ZERO,[R0+CLAUSE_BLOCK_CLAUSES_OFFSET]),
+d218 1
+a218 1
+	move(TAGGED_ZERO,[R0+CLAUSE_BLOCK_PRECEDING_CLAUSE_OFFSET]),
+d220 1
+a220 1
+	move(TAGGED_ZERO,[R0+CLAUSE_BLOCK_NEXT_CLAUSE_OFFSET]),
+d222 1
+a222 1
+	move(TAGGED_ZERO,[R0+CLAUSE_BLOCK_BUCKET_OFFSET]),
+d224 1
+a224 1
+	move(TAGGED_ZERO,[R0+CLAUSE_BLOCK_PRECEDING_IN_BUCKET_OFFSET]),
+d226 1
+a226 1
+	move(TAGGED_ZERO,[R0+CLAUSE_BLOCK_NEXT_IN_BUCKET_OFFSET]),
+d245 1
+a245 1
+	move(TAGGED_ZERO,[R0+CLAUSES_BLOCK_FIRST_CLAUSE_NUMBER_OFFSET]),
+d247 1
+a247 1
+	move(TAGGED_ZERO,[R0+CLAUSES_BLOCK_LAST_CLAUSE_NUMBER_OFFSET]),
+d249 1
+a249 1
+	move(TAGGED_ZERO,[R0+CLAUSES_BLOCK_FIRST_CALL_OFFSET]),
+d277 1
+a277 1
+	move(TAGGED_ZERO,[R0+INTEGER_KEY_BLOCK_LEFT_INTEGER_KEY_OFFSET]),
+d279 1
+a279 1
+	move(TAGGED_ZERO,[R0+INTEGER_KEY_BLOCK_RIGHT_INTEGER_KEY_OFFSET]),
+d287 1
+a287 1
+	equal(R0,TAGGED_ZERO,L1),
+d296 1
+a296 1
+	move(TAGGED_ZERO,[R0+RECORD_BLOCK_TERM_OFFSET]),
+d304 1
+a304 1
+	move(TAGGED_ZERO,[R0+RECORD_BLOCK_REF_ID_HASH_BLOCK_OFFSET]),
+d306 1
+a306 1
+	move(TAGGED_ZERO,[R0+RECORD_BLOCK_RECORD_NUMBER_OFFSET]),
+d308 1
+a308 1
+	move(TAGGED_ZERO,[R0+RECORD_BLOCK_RECORDS_OFFSET]),
+d310 1
+a310 1
+	move(TAGGED_ZERO,[R0+RECORD_BLOCK_PRECEDING_RECORD_OFFSET]),
+d312 1
+a312 1
+	move(TAGGED_ZERO,[R0+RECORD_BLOCK_NEXT_RECORD_OFFSET]),
+d328 1
+a328 1
+	move(TAGGED_ZERO,[R0+RECORDS_BLOCK_FIRST_RECORD_NUMBER_OFFSET]),
+d330 1
+a330 1
+	move(TAGGED_ZERO,[R0+RECORDS_BLOCK_LAST_RECORD_NUMBER_OFFSET]),
+d332 1
+a332 1
+	move(TAGGED_ZERO,[R0+RECORDS_BLOCK_FIRST_CALL_OFFSET]),
+d340 1
+a340 1
+	equal(R0,TAGGED_ZERO,L1),
+d355 1
+a355 1
+	move(TAGGED_ZERO,[R0+REF_ID_HASH_BLOCK_PRECEDING_IN_BUCKET_OFFSET]),
+d357 1
+a357 1
+	move(TAGGED_ZERO,[R0+REF_ID_HASH_BLOCK_NEXT_IN_BUCKET_OFFSET]),
+a618 1
+#if BAM_MODS
+a619 3
+#else
+	add(A,1,r(clock)))).
+#endif
+a625 1
+#if BAM_MODS
+a626 3
+#else
+	move(16'3ffffff,A))).
+#endif
+@

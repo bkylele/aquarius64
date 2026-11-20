@@ -1,0 +1,1154 @@
+head     1.7;
+branch   ;
+access   tgetzing csu crago obenland parer bao rhaygood;
+symbols  ;
+locks    ; strict;
+comment  @@;
+
+
+1.7
+date     93.04.09.11.29.52;  author tgetzing;  state Exp;
+branches ;
+next     1.6;
+
+1.6
+date     93.03.24.12.57.03;  author tgetzing;  state Exp;
+branches ;
+next     1.5;
+
+1.5
+date     93.03.24.12.03.24;  author tgetzing;  state Exp;
+branches ;
+next     1.4;
+
+1.4
+date     93.03.17.17.10.41;  author csu;  state Exp;
+branches ;
+next     1.3;
+
+1.3
+date     93.03.05.09.10.14;  author tgetzing;  state Exp;
+branches ;
+next     1.2;
+
+1.2
+date     93.02.13.13.36.28;  author tgetzing;  state Exp;
+branches ;
+next     1.1;
+
+1.1
+date     93.02.12.09.00.09;  author tgetzing;  state Exp;
+branches ;
+next     ;
+
+
+desc
+@This file defines the translation of procedural instructions from BAM
+code into target assembly code.
+@
+
+
+1.7
+log
+@Added conditional procedure entry tracing
+@
+text
+@/*
+ * back_end/sources/Prolog/procedural.cpp is part of Aquarius Prolog.
+ *
+ * Copyright (C) 1992-3 Ralph Clarke Haygood, Thomas W. Getzinger.
+ */
+
+#include "config.h"
+#include "cpu.h"
+#include "memory.h"
+#include "registers.h"
+#include "terms.h"
+
+acc_info(state, X, Out, In, Out=[X|In]).
+acc_info(  dcg, X, Out, In, Out=[X|In]).
+
+pred_info( b_aea_to_i1_register,      2, [state,dcg]).
+pred_info( b_register_to_i1_register, 2, [state,dcg]).
+#if MC68020
+pred_info( b_aea_to_i1_address_register, 2, [state,dcg]).
+#endif
+
+pred_info( fetch_push_term_data, 2, [state]).
+pred_info( store_push_term_data, 2, [state]).
+
+pred_info( procedure,        1, [state,dcg]).
+pred_info( entry,            2, [state,dcg]).
+pred_info( allocate,         1, [state,dcg]).
+#if CONST_TERMS
+pred_info( data_label,       1, [state,dcg]).
+#endif
+pred_info( deallocate,       1, [state,dcg]).
+pred_info( call,             1, [state,dcg]).
+pred_info( return,           0, [state,dcg]).
+pred_info( label,            1, [state,dcg]).
+pred_info( jump,             1, [state,dcg]).
+pred_info( simple_procedure, 1, [state,dcg]).
+pred_info( simple_call,      1, [state,dcg]).
+pred_info( simple_return,    0, [state,dcg]).
+pred_info( jump_ind,         1, [state,dcg]).
+
+% pass 1: BAM (.b) to intermediate 1
+% procedural control flow instructions
+
+
+#if MC68020
+procedure(Procedure) -->> !,
+	[procedure(Procedure)],
+	( profile, !,
+	    [movl(cp, [&(cp)]),
+	     movl([&(initial_stack_pointer)], sp),
+	     lea(Label2, at(0)),
+	     allocate_temporary(at(0)),
+	     jsr(mcount),
+	     free_temporary(at(0)),
+	     movl([&(cp)], cp),
+	     data,
+	     label(Label2),
+	     word(0),
+	     text]
+	; [] ).
+#endif
+
+#if SPARC
+procedure(Procedure) -->> !,
+	[procedure(Procedure)],
+	( profile, !,
+	    [st(cp, [&(cp)]),
+	     sethi(hi(Label2), t(0)),
+	     allocate_temporary(t(0)),
+	     call(mcount),
+	     or(t(0), lo(Label2), t(0)),
+	     free_temporary(t(0)),
+	     bss,
+	     label(Label2),
+	     '.skip'(4),
+	     text,
+	     ld([&(cp)], cp)]
+	; [] ).
+#endif
+	
+#if MIPS | PARISC | VLSI_BAM
+procedure(Procedure) -->>
+	[procedure(Procedure)].
+#endif
+
+
+#if MC68020
+entry(_Procedure, ActiveRegs) -->> !,
+# if GC
+	[cmpb(0, overflow),
+	 jeq(Label),
+	 movl(ActiveRegs, dt(0)),
+	 allocate_data_temporary(dt(0)),
+	 lea(Label, tcp),
+	 jmp(handle_overflows),
+	 free_data_temporary(dt(0)),
+	 label(Label)],
+# endif
+	( etrace, !,
+	    [movl(tatm^(Name/Arity), dt(0)),
+	     allocate_data_temporary(dt(0)),
+	     lea(Label2, tcp),
+	     jmp(trace_procedure),
+	     free_data_temporary(dt(0)),
+	     label(Label2)]
+	; [] ).
+#endif
+
+#if SPARC
+entry(Name/Arity, ActiveRegs) -->> !,
+# if GC
+	[cmp(overflow, zero),
+	 beq(Label),
+	 sethi(hi(handle_overflows), tcp),
+	 jmpl(tcp+lo(handle_overflows), tcp),
+	 mov(ActiveRegs, t(0)),
+	 allocate_temporary(t(0)),
+	 free_temporary(t(0)),
+	 label(Label)],
+# endif
+	( etrace, !,
+	    [set(tatm^(Name/Arity), t(0)),
+	     allocate_temporary(t(0)),
+	     sethi(hi(trace_procedure), tcp),
+	     jmpl(tcp+lo(trace_procedure), tcp),
+	     nop,
+	     free_temporary(t(0))]
+	; [] ).
+#endif
+	
+#if MIPS
+entry(_Procedure, ActiveRegs) -->> !,
+# if GC
+	[beq(overflow, 0, Label),
+	 li(t(0), ActiveRegs),
+	 allocate_temporary(t(0)),
+	 la(tcp, Label),
+	 j(handle_overflows),
+	 free_temporary(t(0)),
+	 label(Label)],
+# endif
+	( etrace, !,
+	    [li(t(0), tatm^(Name/Arity)),
+	     allocate_temporary(t(0)),
+	     la(tcp, Label2),
+	     j(trace_procedure),
+	     free_temporary(t(0)),
+	     label(Label2)]
+	; [] ).
+#endif
+
+#if PARISC
+entry(_Procedure, ActiveRegs) -->> !,
+# if GC
+	['comb,='(overflow, zero, Label),
+	 bl(handle_overflows,tcp),
+	 set(ActiveRegs, t(0)),
+	 allocate_temporary(t(0)),
+	 free_temporary(t(0)),
+	 label(Label)],
+# endif
+	( etrace, !,
+	    [bl(trace_procedure, tcp),
+	     set(tatm^(Name/Arity), t(0)),
+	     allocate_temporary(t(0)),
+	     free_temporary(t(0))]
+	; [] ).
+#endif
+
+#if VLSI_BAM
+entry(_Procedure, ActiveRegs) -->> !,
+# if GC
+	[cmpi(eq, overflow, 0),
+	 bt(Label),
+	 ldi(ActiveRegs, t(0)),
+	 allocate_temporary(t(0)),
+	 rd(pc, tcp),
+	 jmp(handle_overflows),
+	 free_temporary(t(0)),
+	 label(Label)],
+# endif
+	( etrace, !,
+	    [ldi(tatm^(Name/Arity), t(0)),
+	     allocate_temporary(t(0)),
+	     rd(pc, tcp),
+	     jmp(trace_procedure),
+	     free_temporary(t(0))]
+	; [] ).
+#endif
+
+
+#if MC68020
+allocate(NumberOfPermanents) -->>
+	[movl(e, Temporary),
+	 allocate_temporary(Temporary),
+	 cmpl(e, b),
+	 jls(Label),
+	 movl(b, e),
+	 label(Label),
+	 addl(word(NumberOfPermanents), e),
+	 movl(Temporary, [post_increment(e)]),
+	 free_temporary(Temporary),
+	 movl(cp, [post_increment(e)])].
+#endif
+
+#if SPARC
+allocate(NumberOfPermanents) -->>
+	{ Space is NumberOfPermanents + (NumberOfPermanents /\ 1) + 2 },
+	[cmp(b, e),
+	 bleu(Label),
+	 mov(e, Temporary),
+	 allocate_temporary(Temporary),
+	 mov(b, e),
+	 label(Label),
+	 add(e, word(Space), e),
+	 st(Temporary, [e-word(2)]),
+	 free_temporary(Temporary),
+	 st(cp, [e-word(1)])].
+#endif
+
+#if MIPS
+allocate(NumberOfPermanents) -->>
+	[noreorder,
+	 bltu(b, e, Label),
+	 move(Temporary, e),
+	 allocate_temporary(Temporary),
+	 reorder,
+	 move(e, b),
+	 label(Label),
+	 sw(Temporary, e+(word(NumberOfPermanents)+word(0))),
+	 free_temporary(Temporary),
+	 sw(cp, e+(word(NumberOfPermanents)+word(1))),
+	 addu(e, word(NumberOfPermanents)+word(2))].
+#endif
+
+#if PARISC
+allocate(NumberOfPermanents) -->>
+	[copy(e, Temporary),
+	 allocate_temporary(Temporary),
+	 'comclr,>>='(e, b, zero),
+	 copy(b, e),
+	 addi(word(NumberOfPermanents), e, e),
+	 stwm(Temporary, [e+word(1)]),
+	 free_temporary(Temporary),
+	 stwm(cp, [e+word(1)])].
+#endif
+
+#if VLSI_BAM
+allocate(NumberOfPermanents) -->>
+	{ Space is NumberOfPermanents + (NumberOfPermanents /\ 1) },
+	[mov(e, Temporary),
+	 allocate_temporary(Temporary),
+	 umax(b, e, e),
+	 addi(e, word(Space), e),
+	 pushd(Temporary/cp, e),
+	 free_temporary(Temporary)].
+#endif
+
+
+#if MC68020
+deallocate(_) -->>
+	[movl([e-word(1)], cp),
+	 movl([e-word(2)], e)].
+#endif
+
+#if SPARC
+deallocate(_) -->>
+	[ld([e-word(1)], cp),
+	 ld([e-word(2)], e)].
+#endif
+
+#if MIPS
+deallocate(_) -->>
+	[lw(cp, e-word(1)),
+	 lw(e, e-word(2))].
+#endif
+
+#if PARISC
+deallocate(_) -->>
+	[ldw([e-word(1)], cp),
+	 ldw([e-word(2)], e)].
+#endif
+
+#if VLSI_BAM
+deallocate(_) -->>
+	[ldd(e-word(2), e/cp].
+#endif
+
+
+#if MC68020
+call(Procedure) -->>
+	[lea(Label, cp),
+	 jmp(Procedure),
+	 label(Label)].
+#endif
+
+#if SPARC
+call(Procedure) -->>
+	[call(Procedure),
+	 nop].
+#endif
+
+#if MIPS
+call(Procedure) -->>
+	[jal(Procedure)].
+#endif
+
+#if PARISC
+call(Procedure) -->>
+	[bl(Procedure,cp),
+	 nop].
+#endif
+
+#if VLSI_BAM
+call(Procedure) -->>
+	[call(Procedure)].
+#endif
+
+
+#if MC68020
+return -->>
+	[jmp([cp])].
+#endif
+
+#if SPARC
+return -->>
+	[jmp(cp+8),
+	 nop].
+#endif
+
+#if MIPS
+return -->>
+	[j(cp)].
+#endif
+
+#if PARISC
+return -->>
+	[bv(cp),
+	 nop].
+#endif
+
+#if VLSI_BAM
+return -->>
+	[jmpr(cp+word(1))].
+#endif
+
+
+#if MC68020 | VLSI_BAM
+label(Label) -->>
+	[label(Label)].
+#endif
+
+#if SPARC
+label(Label) -->>
+	( fetch_push_term_data(HOffset, Size), Size > 0, !,
+	  Size1 is Size-HOffset,
+	  store_push_term_data(0, Size1),
+	  [add(h, word(HOffset), h)]
+	; []
+	),
+	[label(Label)].
+#endif
+
+#if MIPS
+label(Label) -->>
+	( fetch_push_term_data(HOffset, Size), Size > 0, !,
+	  Size1 is Size-HOffset,
+	  store_push_term_data(0, Size1),
+	  [addu(h, word(HOffset))]
+	; []
+	),
+	[label(Label)].
+#endif
+
+#if PARISC
+label(Label) -->>
+	[label(Label)].
+#endif
+
+
+#if CONST_TERMS
+# if MC68020 | VLSI_BAMs
+data_label(Label) -->>
+#  if HEAP_ALIGN_2
+	[align(8)],
+#  else
+	[align(4)],
+#  endif
+	[label(Label)].
+# endif
+
+# if SPARC
+data_label(Label) -->>
+	( fetch_push_term_data(HOffset, Size), Size > 0, !,
+	  Size1 is Size-HOffset,
+	  store_push_term_data(0, Size1),
+	  [add(h, word(HOffset), h)]
+	; []
+	),
+#  if HEAP_ALIGN_2
+	[align(8)],
+#  else
+	[align(4)],
+#  endif
+	[label(Label)].
+# endif
+
+# if MIPS
+data_label(Label) -->>
+	( fetch_push_term_data(HOffset, Size), Size > 0, !,
+	  Size1 is Size-HOffset,
+	  store_push_term_data(0, Size1),
+	  [addu(h, word(HOffset))]
+	; []
+	),
+#  if HEAP_ALIGN_2
+	[align(8)],
+#  else
+	[align(4)],
+#  endif
+	[label(Label)].
+# endif
+
+# if PARISC
+data_label(Label) -->>
+#  if HEAP_ALIGN_2
+	[align(8)],
+#  else
+	[align(4)],
+#  endif
+	[label(Label)].
+# endif
+#endif
+
+
+#if MC68020
+jump(Address) -->>
+	[jmp(Address)].
+#endif
+
+#if SPARC
+jump(Address) -->>
+	( fetch_push_term_data(HOffset, Size), Size > 0, !,
+	  Size1 is Size-HOffset,
+	  store_push_term_data(0, Size1),
+	  [add(h, word(HOffset), h)]
+	; []
+	),
+	[ba(Address),nop].
+#endif
+
+#if MIPS
+jump(Address) -->>
+	( fetch_push_term_data(HOffset, Size), Size > 0, !,
+	  Size1 is Size-HOffset,
+	  store_push_term_data(0, Size1),
+	  [addu(h, word(HOffset))]
+	; []
+	),
+	[j(Address)].
+#endif
+
+#if PARISC
+jump(Address) -->>
+	[b(Address),
+	 nop].
+#endif
+
+#if VLSI_BAM
+jump(Addres) -->>
+	[jmp(Address)].
+#endif
+
+
+#if MC68020
+jump_ind(Source) -->>
+	b_aea_to_i1_address_register(Source, SourceRegister),
+	[jmp([SourceRegister]),
+	 maybe_free_address_temporary(SourceRegister)].
+#endif
+
+#if SPARC
+jump_ind(Source) -->>
+	b_aea_to_i1_register(Source, SourceRegister),
+	[jmp(SourceRegister),
+	 maybe_free_temporary(SourceRegister),
+	 nop].
+#endif
+
+#if MIPS
+jump_ind(Source) -->>
+	b_aea_to_i1_register(Source, SourceRegister),
+	[j(SourceRegister),
+	 maybe_free_temporary(SourceRegister)].
+#endif
+
+#if PARISC
+jump_ind(Source) -->>
+	b_aea_to_i1_register(Source, SourceRegister),
+	[bv(SourceRegister),
+	 maybe_free_temporary(SourceRegister),
+	 nop].
+#endif
+
+#if VLSI_BAM
+jump_ind(Source) -->>
+	b_aea_to_i1_register(Source, SourceRegister),
+	[jmp(SourceRegister),
+	 maybe_free_temporary(SourceRegister)].
+#endif
+
+
+simple_procedure(Procedure) -->>
+	[simple_procedure(Procedure)].
+
+
+#if MC68020
+simple_call(Procedure) -->>
+	[lea(Label, tcp),
+	 jmp(Procedure),
+	 label(Label)].
+#endif
+
+#if SPARC
+simple_call(Procedure) -->>
+	[sethi(hi(Procedure), tcp),
+	 jmpl(tcp+lo(Procedure), tcp),
+	 nop].
+#endif
+
+#if MIPS
+simple_call(Procedure) -->>
+	[la(tcp, Label),
+	 j(Procedure),
+	 label(Label)].
+#endif
+
+#if PARISC
+simple_call(Procedure) -->>
+	[bl(Procedure,tcp),
+	 nop].
+#endif
+
+#if VLSI_BAM
+simple_call(Procedure) -->>
+	[rd(pc, tcp),
+	 jmp(Procedure)].
+#endif
+
+
+#if MC68020
+simple_return -->>
+	[jmp([tcp])].
+#endif
+
+#if SPARC
+simple_return -->>
+	[jmp(tcp+8),
+	 nop].
+#endif
+
+#if MIPS
+simple_return -->>
+	[j(tcp)].
+#endif
+
+#if PARISC
+simple_return -->>
+	[bv(tcp),
+	 nop].
+#endif
+
+#if VLSI_BAM
+simple_return -->>
+	[jmpr(tcp+word(2))].
+#endif
+@
+
+
+1.6
+log
+@*** empty log message ***
+@
+text
+@d89 2
+a90 3
+	[
+#if GC
+	 cmpb(0, overflow),
+d97 10
+a106 1
+	 label(Label)
+a107 2
+	].
+#endif
+d121 8
+a128 10
+# if YOU_WANT_A_PREDICATE_ENTRY_TRACE
+	[set(tatm^(Name/Arity), t(0)),
+	 allocate_temporary(t(0)),
+	 sethi(hi(trace_procedure), tcp),
+	 jmpl(tcp+lo(trace_procedure), tcp),
+	 nop,
+	 free_temporary(t(0))].
+# else
+	[].
+# endif
+d133 2
+a134 3
+	[
+#if GC
+	 beq(overflow, 0, Label),
+d140 10
+a149 1
+	 label(Label)
+a150 2
+	].
+#endif
+d154 2
+a155 3
+	[
+#if GC
+	'comb,='(overflow, zero, Label),
+d160 8
+a167 1
+	 label(Label)
+a168 2
+	].
+#endif
+d172 2
+a173 3
+	[
+#if GC
+	 cmpi(eq, overflow, 0),
+d180 9
+a188 3
+	 label(Label)
+#endif
+	].
+@
+
+
+1.5
+log
+@Added new data_label instruction for constant terms.
+@
+text
+@d366 3
+a368 1
+	[align(8)].
+d370 1
+a370 1
+	[data_label(Label)].
+d382 3
+a384 1
+	[align(8)].
+d386 1
+a386 1
+	[data_label(Label)].
+d398 3
+a400 1
+	[align(8)].
+d402 1
+a402 1
+	[data_label(Label)].
+d408 3
+a410 1
+	[align(8)].
+d412 1
+a412 1
+	[data_label(Label)].
+@
+
+
+1.4
+log
+@*** empty log message ***
+@
+text
+@d28 3
+d359 47
+@
+
+
+1.3
+log
+@Removed module system stuff
+Fixed problems with new 68K stuff
+@
+text
+@@
+
+
+1.2
+log
+@ Committed to some BAM changes.
+@
+text
+@d4 1
+a4 1
+ * Copyright (C) 1992 Ralph Clarke Haygood, Thomas W. Getzinger.
+a12 32
+#if MODULAR
+module	procedural.
+import	b_register_to_i1_register/6,
+	fetch_push_term_data/4,
+	store_push_term_data/4.
+export	procedure/5,
+	entry/6,
+	allocate/5,
+	deallocate/5,
+	call/5,
+	return/4,
+	label/5,
+	jump/5,
+	simple_procedure/5,
+	simple_call/5,
+	simple_return/4,
+	jump_ind/5.
+#endif
+
+#if MODULAR && SOURCE
+#if AQUARIUS
+#include "b_to_i1.modes"
+:- option(analyze).
+:- option(float).
+:- notoption(comment).
+#endif
+
+:- prolog_flag(character_escapes, _, on).
+
+:- dynamic verbose/0, intermediate_input/0, profile/0.
+#endif
+
+d19 1
+a19 1
+pred_info( b_register_to_i1_address_register, 2, [state,dcg]).
+a41 6
+#if MODULAR && (MODES | SOURCE)
+:- ENTRY(procedure(A,B,C,D,E),(uninit(C),uninit(E)),nonvar(B),
+	(nonvar(B),nonvar(C),nonvar(D)),n).
+#endif
+
+#if SOURCE
+a81 1
+#endif
+a83 6
+#if MODULAR && (MODES | SOURCE)
+:- ENTRY(entry(A,A2,B,C,D,E),(uninit(C),uninit(E)),nonvar(B),
+	(nonvar(B),nonvar(C),nonvar(D)),n).
+#endif
+
+#if SOURCE
+a167 1
+#endif
+a169 6
+#if MODULAR && (MODES | SOURCE)
+:- ENTRY(allocate(A,B,C,D,E),(uninit_reg(C),uninit_reg(E)),nonvar(B),
+	(ground(A),nonvar(B),nonvar(C),nonvar(D)),n).
+#endif
+
+#if SOURCE
+d226 1
+a226 1
+# if VLSI_BAM
+a234 1
+# endif
+a236 4
+#if MODULAR && (MODES | SOURCE)
+:- ENTRY(deallocate(A,B,C,D,E),(uninit_reg(C),uninit_reg(E)),nonvar(B),
+	(nonvar(B),nonvar(C),nonvar(D)),n).
+#endif
+a237 1
+#if SOURCE
+d256 1
+a256 1
+# if PARISC
+d260 1
+a260 1
+# endif
+d262 1
+a262 1
+# if VLSI_BAM
+a264 1
+# endif
+d268 1
+a268 6
+#if MODULAR && (MODES | SOURCE)
+:- ENTRY(call(A,B,C),true,var(C),(nonvar(B),nonvar(C)),n).
+#endif
+
+#if SOURCE
+# if MC68020
+d273 1
+a273 1
+# endif
+d275 1
+a275 1
+# if SPARC
+d279 1
+a279 1
+# endif
+d281 1
+a281 1
+# if MIPS
+d284 1
+a284 1
+# endif
+d286 1
+a286 1
+# if PARISC
+d290 1
+a290 1
+# endif
+d292 1
+a292 1
+# if VLSI_BAM
+a294 1
+# endif
+d298 1
+a298 7
+#if MODULAR && (MODES | SOURCE)
+:- ENTRY(return(A,B,C,D),(uninit_reg(B),uninit_reg(D)),nonvar(A),
+	(nonvar(A),nonvar(B),nonvar(C)),n).
+#endif
+
+#if SOURCE
+# if MC68020
+d301 1
+a301 1
+# endif
+d303 1
+a303 1
+# if SPARC
+d307 1
+a307 1
+# endif
+d309 1
+a309 1
+# if MIPS
+d312 1
+a312 1
+# endif
+d314 1
+a314 1
+# if PARISC
+d318 1
+a318 1
+# endif
+d320 1
+a320 1
+# if VLSI_BAM
+a322 1
+# endif
+d326 1
+a326 7
+#if MODULAR && (MODES | SOURCE)
+:- ENTRY(label(A,B,C,D,E),(uninit_reg(C),uninit_reg(E)),nonvar(B),
+	(nonvar(B),nonvar(C)),n).
+#endif
+
+#if SOURCE
+# if MC68020 | VLSI_BAM
+d329 1
+a329 1
+# endif
+d331 1
+a331 1
+# if SPARC
+d340 1
+a340 1
+# endif
+d342 1
+a342 1
+# if MIPS
+d351 1
+a351 1
+# endif
+d353 1
+a353 1
+# if PARISC
+a355 1
+# endif
+d359 1
+a359 7
+#if MODULAR && (MODES | SOURCE)
+:- ENTRY(jump(A,B,C,D,E),(uninit_reg(C),uninit_reg(E)),nonvar(B),
+	(nonvar(B),nonvar(C)),n).
+#endif
+
+#if SOURCE
+# if MC68020
+d362 1
+a362 1
+# endif
+d364 1
+a364 1
+# if SPARC
+d373 1
+a373 1
+# endif
+d375 1
+a375 1
+# if MIPS
+d384 1
+a384 1
+# endif
+d386 1
+a386 1
+# if PARISC
+d390 1
+a390 1
+# endif
+d392 1
+a392 1
+# if VLSI_BAM
+a394 1
+# endif
+d398 1
+a398 7
+#if MODULAR && (MODES | SOURCE)
+:- ENTRY(jump_ind(A,B,C,D,E),(uninit_reg(C),uninit_reg(E)),nonvar(B),
+	(nonvar(A),nonvar(B)),n).
+#endif
+
+#if SOURCE
+# if MC68020
+d403 1
+a403 1
+# endif
+d405 1
+a405 1
+# if SPARC
+d411 1
+a411 1
+# endif
+d413 1
+a413 1
+# if MIPS
+d418 1
+a418 1
+# endif
+d420 1
+a420 1
+# if PARISC
+d426 1
+a426 1
+# endif
+d428 1
+a428 1
+# if VLSI_BAM
+a432 1
+# endif
+a435 6
+#if MODULAR && (MODES | SOURCE)
+:- ENTRY(simple_procedure(A,B,C,D,E),(uninit_reg(C),uninit_reg(E)),nonvar(B),
+	(nonvar(B),nonvar(C),nonvar(D)),n).
+#endif
+
+#if SOURCE
+a437 1
+#endif
+d440 1
+a440 7
+#if MODULAR && (MODES | SOURCE)
+:- ENTRY(simple_call(A,B,C,D,E),(uninit_reg(C),uninit_reg(E)),nonvar(B),
+	(nonvar(B),nonvar(C),nonvar(D)),n).
+#endif
+
+#if SOURCE
+# if MC68020
+d445 1
+a445 1
+# endif
+d447 1
+a447 1
+# if SPARC
+d452 1
+a452 1
+# endif
+d454 1
+a454 1
+# if MIPS
+d459 1
+a459 1
+# endif
+d461 1
+a461 1
+# if PARISC
+d465 1
+a465 1
+# endif
+d467 1
+a467 1
+# if VLSI_BAM
+a470 1
+# endif
+d474 1
+a474 7
+#if MODULAR && (MODES | SOURCE)
+:- ENTRY(simple_return(A,B,C,D),(uninit_reg(B),uninit_reg(D)),nonvar(A),
+	(nonvar(A),nonvar(B),nonvar(C)),n).
+#endif
+
+#if SOURCE
+# if MC68020
+d477 1
+a477 1
+# endif
+d479 1
+a479 1
+# if SPARC
+d483 1
+a483 1
+# endif
+d485 1
+a485 1
+# if MIPS
+d488 1
+a488 1
+# endif
+d490 1
+a490 1
+# if PARISC
+d494 1
+a494 1
+# endif
+d496 1
+a496 1
+# if VLSI_BAM
+a498 6
+# endif
+#endif
+
+
+#if MODULAR
+end procedural.
+@
+
+
+1.1
+log
+@Initial revision
+@
+text
+@a28 1
+# if BAM_MODS
+a29 3
+# else
+	jump_reg/5.
+# endif
+a67 1
+#if BAM_MODS
+a68 3
+#else
+pred_info( jump_reg,         1, [state,dcg]).
+#endif
+a484 1
+# if BAM_MODS
+a485 3
+# else
+:- ENTRY(jump_reg(A,B,C,D,E),(uninit_reg(C),uninit_reg(E)),nonvar(B),
+# endif
+a490 1
+#  if BAM_MODS
+a492 4
+#  else
+jump_reg(Source) -->>
+	b_register_to_i1_address_register(Source, SourceRegister),
+#  endif
+a497 1
+#  if BAM_MODS
+a499 4
+#  else
+jump_reg(Source) -->>
+	b_register_to_i1_register(Source, SourceRegister),
+#  endif
+a505 1
+#  if BAM_MODS
+a507 4
+#  else
+jump_reg(Source) -->>
+	b_register_to_i1_register(Source, SourceRegister),
+#  endif
+a512 1
+#  if BAM_MODS
+a514 4
+#  else
+jump_reg(Source) -->>
+	b_register_to_i1_register(Source, SourceRegister),
+#  endif
+a520 1
+#  if BAM_MODS
+a522 4
+#  else
+jump_reg(Source) -->>
+	b_register_to_i1_register(Source, SourceRegister),
+#  endif
+@

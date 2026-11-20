@@ -1,0 +1,17 @@
+Dec 22, 1992: Tom Getzinger
+manager/sources/MC68020/support.cpp
+
+general_unify was comparing dt(0) with dt(1) at the beginning to see if it
+had a match.  This was done to fix a problem with a program with circular
+structures (one of the large tests-AND parallel simulator?).  It should have
+been comparing dt(0) with at(0).  Also, arg_general_unify had
+arg_general_unify_var_nonvar at the wrong place (before
+arg_general_unify_nonvar_var), so the unification was trying to go the wrong
+way, resulting in a bus error.
+
+
+Feb 5, 1993: Bud Parer
+manager/sources/SPARC/support.cpp
+
+the hash for the SPARC can be improved if we use a double load. However
+we would then need to do a word align for the table.

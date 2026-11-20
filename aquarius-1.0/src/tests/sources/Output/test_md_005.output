@@ -1,0 +1,120 @@
+test 1: a&b<->b&a
+success
+
+test 2: a#b<->b#a
+success
+
+test 3: (a&b)&c<->(a&b)&c
+success
+
+test 4: (a#b)#c<->a#b#c
+success
+
+test 5: a#b&c<->(a#b)&(a#c)
+success
+
+test 6: a&(b#c)<->a&b#a&c
+success
+
+test 7: a=>(a=>ff)=>ff
+success
+
+test 8: (a=>b=>c)=>a&b=>c
+success
+
+test 9: a=>b=>a
+success
+
+test 10: a=>(a=>ff)=>b
+success
+
+test 11: (a#b=>ff)=>(a=>ff)&(b=>ff)
+success
+
+test 12: (a=>ff)#(b=>ff)=>a&b=>ff
+success
+
+test 13: (a=>ff)#b=>a=>b
+success
+
+test 14: (a=>b)=>(b=>ff)=>a=>ff
+success
+
+test 15: (a=>b)=>(b=>c)=>a=>c
+success
+
+test 16: ff<->a&(a=>ff)
+success
+
+test 17: e(A,p(A)#r(A))=>e(B,p(B))#e(C,r(C))
+success
+
+test 18: a(A,p(A)&r(A))=>a(B,p(B))&a(C,r(C))
+success
+
+test 19: (e(A,p(A))=>ff)=>a(B,p(B)=>ff)
+success
+
+test 20: e(A,p(A)=>ff)=>a(B,p(B))=>ff
+success
+
+test 21: a(A,b=>p(A))=>b=>a(B,p(B))
+success
+
+test 22: e(A,a=>p(A))=>a=>e(B,p(B))
+success
+
+test 23: b#a(A,p(A))=>a(B,b#p(B))
+success
+
+test 24: b&e(A,p(A))=>e(B,b&p(B))
+success
+
+test 25: e(A,p(A)=>b)=>a(B,p(B))=>b
+success
+
+test 26: a(A,p(A)=>b)=>e(B,p(B))=>b
+success
+
+test 27: a(A,e(B,B=A))
+success
+
+test 28: e(A,a(B,B=A))
+success
+
+test 29: e(A,a(B,f(B)=A))
+success
+
+test 30: a(A,professor(A)=>e(B,teaches(A,B)))
+success
+
+test 31: e(A,e(B,A=B=>ff))
+success
+
+test 32: e(A,e(B,(A=B=>ff)&A=1&B=2))
+success
+
+test 32: e(A,a(B,A=B=>A=B))
+success
+
+test 33: e(A,a(B,A=B=>ff))
+success
+
+test 34: a(A,e(B,A=B=>ff))
+success
+
+test 35: a(A,e(B,(A=B=>B=1)&B=1))
+success
+
+test 36: e(A,e(B,(A=B=>ff)&A=1&B=1))
+success
+
+test 100: a(A,brother(A,B)=>male(A))
+success
+
+test 101: e(A,lessall(A,[b,c,d]))
+success
+
+test 102: e(A,lessall(A,[a,b,c,d]))
+success
+

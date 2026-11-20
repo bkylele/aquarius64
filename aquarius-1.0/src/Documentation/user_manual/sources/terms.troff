@@ -1,0 +1,802 @@
+.so initialize.troff
+.bp
+.h1 "7." "Terms"
+.lP
+This chapter describes fundamental predicates
+that inspect or alter the instantiation state of a term.
+.h2 "7-1." "\f(HBvar(\|\f[HBI]\h'-.3'?Term\f(HB)\f(NR"
+.lP
+\fHvar(\|\f(HO\h'-.3'Term\fH)\f(NR succeeds if and only if \f(HOTerm\f(NR is an
+uninstantiated variable. 
+For example:
+.lP
+.nf
+\fC| ?- var(X).
+
+X = _23
+
+| ?- var([X]).
+
+no
+| ?-\f(NR
+.fi
+.lP
+\fHvar/1\f(NR has no associated error conditions.
+.h2 "7-2." "\f(HBnonvar(\|\f[HBI]\h'-.3'?Term\f(HB)\f(NR"
+.lP
+\fHnonvar(\|\f(HO\h'-.3'Term\fH)\f(NR succeeds if and only if \f(HOTerm\f(NR is
+instantiated, that is, 
+not an uninstantiated variable.  For example:
+.lP
+.nf
+\fC| ?- nonvar(X).
+
+no
+| ?- nonvar(foo(X)).
+
+X = _39
+
+| ?-\f(NR
+.fi
+.lP
+\fHnonvar/1\f(NR has no associated error conditions.
+.bp \" by-hand format fix
+.h2 "7-3." "\f(HBatom(\|\f[HBI]\h'-.3'?Term\f(HB)\f(NR"
+.lP
+\fHatom(\|\f(HO\h'-.3'Term\fH)\f(NR succeeds if and only if \f(HOTerm\f(NR is
+instantiated to an atom. 
+For example:
+.lP
+.nf
+\fC| ?- atom(X).
+
+no
+| ?- atom('Aquarius Prolog').
+
+yes
+| ?- atom(['Aquarius Prolog']).
+
+no
+| ?-\f(NR
+.fi
+.lP
+\fHatom/1\f(NR has no associated error conditions.
+.h2 "7-4." "\f(HBatomic(\|\f[HBI]\h'-.3'?Term\f(HB)\f(NR"
+.lP
+\fHatomic(\|\f(HO\h'-.3'Term\fH)\f(NR succeeds if and only if \f(HOTerm\f(NR is
+instantiated to an atomic 
+term.  For example:
+.lP
+.nf
+\fC| ?- atomic(X).
+
+no
+| ?- atomic(5).
+
+yes
+| ?- atomic(3.14).
+
+yes
+| ?- atomic('Aquarius Prolog').
+
+yes
+| ?- atomic(foo(5)).
+
+no
+| ?-\f(NR
+.fi
+.lP
+\fHatomic/1\f(NR has no associated error conditions.
+.bp \" by-hand format fix
+.h2 "7-5." "\f(HBcompound(\|\f[HBI]\h'-.3'?Term\f(HB)\f(NR"
+.lP
+\fHcompound(\|\f(HO\h'-.3'Term\fH)\f(NR succeeds if and only if \f(HOTerm\f(NR
+is instantiated to a 
+compound term.  For example:
+.lP
+.nf
+\fC| ?- compound(X).
+
+no
+| ?- compound(foo(X)).
+
+X = _39
+
+| ?- compound([foo]).
+
+yes
+| ?- compound([]).
+
+no
+| ?-\f(NR
+.fi
+.lP
+Note that Quintus Prolog does not provide \fHcompound/1\f(NR.
+.lP
+\fHcompound/1\f(NR has no associated error conditions.
+.br    \" by-hand format fix
+.sv -1 \" "
+.h2 "7-6." "\f(HBcons(\|\f[HBI]\h'-.3'?Term\f(HB)\f(NR"
+.lP
+\fHcons(\|\f(HO\h'-.3'Term\fH)\f(NR succeeds if and only if \f(HOTerm\f(NR is
+instantiated to a cons 
+cell.  For example:
+.lP
+.nf
+\fC| ?- cons(X).
+
+no
+| ?- cons([]).
+
+no
+| ?- cons([0]).
+
+yes
+| ?- cons([X|foo]).
+
+X = _27
+
+| ?- cons(foo([0])).
+
+no
+| ?-\f(NR
+.fi
+.lP
+Note that Quintus Prolog does not provide \fHcons/1\f(NR.
+.lP
+\fHcons/1\f(NR has no associated error conditions.
+.br      \" by-hand format fix
+.sv -1.5 \" "
+.h2 "7-7." "\f(HBdenumerable(\|\f[HBI]\h'-.3'?Term\f(HB)\f(NR"
+.lP
+\fHdenumerable(\|\f(HO\h'-.3'Term\fH)\f(NR succeeds if and only if
+\f(HOTerm\f(NR is instantiated to an integer or atom.  For example:
+.lP
+.nf
+\fC| ?- denumerable(X).
+
+no
+| ?- denumerable(5).
+
+yes
+| ?- denumerable(3.14).
+
+no
+| ?- denumerable('Aquarius Prolog').
+
+yes
+| ?- denumerable(foo(X)).
+
+no
+| ?-\f(NR
+.fi
+.lP
+Note that Quintus Prolog does not provide \fHdenumerable/1\f(NR.
+.lP
+\fHdenumerable/1\f(NR has no associated error conditions.
+.br      \" by-hand format fix
+.sv -1.5 \" "
+.h2 "7-8." "\f(HBfloat(\|\f[HBI]\h'-.3'?Term\f(HB)\f(NR"
+.lP
+\fHfloat(\|\f(HO\h'-.3'Term\fH)\f(NR succeeds if and only if \f(HOTerm\f(NR is
+instantiated to a floating 
+point number.  For example:
+.lP
+.nf
+\fC| ?- float(X).
+
+no
+| ?- float(3.14).
+
+yes
+| ?- float([3.14]).
+
+no
+| ?-\f(NR
+.fi
+.lP
+\fHfloat/1\f(NR has no associated error conditions.
+.h2 "7-9." "\f(HBinteger(\|\f[HBI]\h'-.3'?Term\f(HB)\f(NR"
+.lP
+\fHinteger(\|\f(HO\h'-.3'Term\fH)\f(NR succeeds if and only if \f(HOTerm\f(NR
+is instantiated to an 
+integer.  For example:
+.lP
+.nf
+\fC| ?- integer(X).
+
+no
+| ?- integer(5).
+
+yes
+| ?- integer(foo(5)).
+
+no
+| ?-\f(NR
+.fi
+.lP
+\fHinteger/1\f(NR has no associated error conditions.
+.h2 "7-10." "\f(HBlist(\|\f[HBI]\h'-.3'?Term\f(HB)\f(NR"
+.lP
+\fHlist(\|\f(HO\h'-.3'Term\fH)\f(NR succeeds if and only if \f(HOTerm\f(NR is
+instantiated to a cons cell 
+or the empty list.  For example:
+.lP
+.nf
+\fC| ?- list(X).
+
+no
+| ?- list([]).
+
+yes
+| ?- list([0]).
+
+yes
+| ?- list([X|foo]).
+
+X = _29
+
+| ?- list(foo([0])).
+
+no
+| ?-\f(NR
+.fi
+.lP
+Note that Quintus Prolog does not provide \fHlist/1\f(NR.
+.lP
+\fHlist/1\f(NR has no associated error conditions.
+.br    \" by-hand format fix
+.sv -1 \" "
+.h2 "7-11." "\f(HBnegative(\|\f[HBI]\h'-.3'?Term\f(HB)\f(NR"
+.lP
+\fHnegative(\|\f(HO\h'-.3'Term\fH)\f(NR succeeds if and only if \f(HOTerm\f(NR
+is instantiated to a 
+negative (strictly less than 0) integer.  For example:
+.lP
+.nf
+\fC| ?- negative(X).
+
+no
+| ?- negative(-5).
+
+yes
+| ?- negative(0).
+
+no
+| ?- negative(-3.14).
+
+no
+| ?- negative(foo(5)).
+
+no
+| ?-\f(NR
+.fi
+.lP
+Note that Quintus Prolog does not provide \fHnegative/1\f(NR.
+.lP
+\fHnegative/1\f(NR has no associated error conditions.
+.br    \" by-hand format fix
+.sv -1 \" "
+.h2 "7-12." "\f(HBnil(\|\f[HBI]\h'-.3'?Term\f(HB)\f(NR"
+.lP
+\fHnil(\|\f(HO\h'-.3'Term\fH)\f(NR succeeds if and only if \f(HOTerm\f(NR is
+instantiated to the empty 
+list.  For example:
+.lP
+.nf
+\fC| ?- nil(X).
+
+no
+| ?- nil([]).
+
+yes
+| ?- nil([X]).
+
+no
+| ?-\f(NR
+.fi
+.lP
+Note that Quintus Prolog does not provide \fHnil/1\f(NR.
+.lP
+\fHnil/1\f(NR has no associated error conditions.
+.br     \" by-hand format fix
+.sv 1.5 \" "
+.h2 "7-13." "\f(HBnonnegative(\|\f[HBI]\h'-.3'?Term\f(HB)\f(NR"
+.lP
+\fHnonnegative(\|\f(HO\h'-.3'Term\fH)\f(NR succeeds if and only if
+\f(HOTerm\f(NR is instantiated to a 
+nonnegative (greater than or equal to 0) integer.  For example:
+.lP
+.nf
+\fC| ?- nonnegative(X).
+
+no
+| ?- nonnegative(-5).
+
+no
+| ?- nonnegative(0).
+
+yes
+| ?- nonnegative(3.14).
+
+no
+| ?- nonnegative(foo(5)).
+
+no
+| ?-\f(NR
+.fi
+.lP
+Note that Quintus Prolog does not provide \fHnonnegative/1\f(NR.
+.lP
+\fHnonnegative/1\f(NR has no associated error conditions.
+.br     \" by-hand format fix
+.sv 1.5 \" "
+.h2 "7-14." "\f(HBnumber(\|\f[HBI]\h'-.3'?Term\f(HB)\f(NR"
+.lP
+\fHnumber(\|\f(HO\h'-.3'Term\fH)\f(NR succeeds if and only if \f(HOTerm\f(NR is
+instantiated to an 
+integer or floating point number.  For example:
+.bp \" by-hand format fix
+.lP
+.nf
+\fC| ?- number(X).
+
+no
+| ?- number(5).
+
+yes
+| ?- number(3.14).
+
+yes
+| ?- number([5]).
+
+no
+| ?-\f(NR
+.fi
+.lP
+\fHnumber/1\f(NR has no associated error conditions.
+.h2 "7-15." "\f(HBsimple(\|\f[HBI]\h'-.3'?Term\f(HB)\f(NR"
+.lP
+\fHsimple(\|\f(HO\h'-.3'Term\fH)\f(NR succeeds if and only if \f(HOTerm\f(NR is
+either an uninstantiated 
+variable or instantiated to an atomic term.  For example:
+.lP
+.nf
+\fC| ?- simple(X).
+
+X = _29
+
+| ?- simple(5).
+
+yes
+| ?- simple(3.14).
+
+yes
+| ?- simple('Aquarius Prolog').
+
+yes
+| ?- simple(foo(X)).
+
+no
+| ?-\f(NR
+.fi
+.lP
+Note that Quintus Prolog does not provide \fHsimple/1\f(NR.
+.lP
+\fHsimple/1\f(NR has no associated error conditions.
+.bp \" by-hand format fix
+.h2 "7-16." "\f(HBstructure(\|\f[HBI]\h'-.3'?Term\f(HB)\f(NR"
+.lP
+\fHstructure(\|\f(HO\h'-.3'Term\fH)\f(NR succeeds if and only if \f(HOTerm\f(NR
+is instantiated to a 
+compound term other than a cons cell.  For example:
+.lP
+.nf
+\fC| ?- structure(X).
+
+no
+| ?- structure(foo(X)).
+
+X = _39
+
+| ?- structure([foo]).
+
+no
+| ?- structure([]).
+
+no
+| ?-\f(NR
+.fi
+.lP
+Note that Quintus Prolog does not provide \fHstructure/1\f(NR.
+.lP
+\fHstructure/1\f(NR has no associated error conditions.
+.in \n($i
+.sz 16
+.sp 1.75
+\f(NB7-17.  \kx\f(HBis_list(\|\f[HBI]\h'-.3'?Term\f(HB), is_partial_list(\|\f[HBI]\h'-.3'?Term\f(HB),
+.br
+\h'|\nxu'is_proper_list(\|\f[HBI]\h'-.3'?Term\f(HB)\f(NR
+.sp -.5
+.hl
+.sp -.9
+.(x
+7-17.  \f(HBis_list(\|\f[HBI]\h'-.3'?Term\f(HB)\f(NR, etc.
+.)x
+.lP
+The following classification is as in Richard A. O'Keefe, ``Practical
+Prolog for Real Programmers,'' page 7.
+.lP
+A proper list is either \fH[\|]\f(NR or \fH[\f(HOH\fH\||\f(HOT\fH\|]\f(NR
+where \f(HOH\f(NR is any term and \f(HOT\f(NR is 
+a proper list.  \fH[a,b,c]\f(NR and \fH[_,_]\f(NR are proper lists,
+but \fH[a|_]\f(NR is 
+not a proper list (because its tail is a variable).
+.lP
+A partial list is either a variable or \fH[\f(HOH\fH\||\f(HOT\fH\|]\f(NR
+where \f(HOH\f(NR is any term 
+and \f(HOT\f(NR is a partial list.  \fH[a,b,c]\f(NR and \fH[_,_]\f(NR
+are not partial lists 
+(because their tails are \fH[\|]\f(NR), but \fH[a|_]\f(NR is a partial list.
+.lP
+A list is either a proper list or a partial list.
+.lP
+This classification suggests a trio of predicates that are useful
+enough that they have been built into Aquarius Prolog:
+.bp \" by-hand format fix
+.lP
+.sp .3
+\fHis_list(\|\f(HO\h'-.3'Term\fH)\f(NR succeeds if and only if
+\f(HOTerm\f(NR is a list. 
+.lP
+.sp .3
+\fHis_partial_list(\|\f(HO\h'-.3'Term\fH)\f(NR succeeds if and only if
+\f(HOTerm\f(NR is a partial list.
+.lP
+.sp .3
+\fHis_proper_list(\|\f(HO\h'-.3'Term\fH)\f(NR succeeds if and only if
+\f(HOTerm\f(NR is a proper list. 
+.lP
+.sp .3
+Note that Quintus Prolog has a library predicate called
+\fHis_list/1\f(NR that behaves like \fHis_proper_list/1\f(NR.
+.lP
+None of these predicates has any associated error conditions.
+.br    \" by-hand format fix
+.sv -1 \" "
+.h2 "7-18." "\f[HBI]?Term1\f(HB\ =\ \f[HBI]?Term2\f(NR"
+.lP
+\f(HOTerm1\fH = \f(HOTerm2\f(NR unifies \f(HOTerm1\f(NR and
+\f(HOTerm2\f(NR.  It fails if \f(HOTerm1\f(NR and 
+\f(HOTerm2\f(NR fail to unify.
+.lP
+\fH= /2\f(NR has no associated error conditions.
+.br    \" by-hand format fix
+.sv -1 \" "
+.h2 "7-19." "\f(HBfunctor(\|\f[HBI]\h'-.3'?Term\f(HB, \f[HBI]?Name\f(HB, \f[HBI]?Arity\f(HB)\f(NR"
+.lP
+If \f(HOTerm\f(NR is instantiated, \fHfunctor(\|\f(HO\h'-.3'Term\fH,
+\f(HOName\fH, \f(HOArity\fH)\f(NR unifies \f(HOName\f(NR
+with the name and \f(HOArity\f(NR with the arity of the principal functor of
+\f(HOTerm\f(NR; if \f(HOTerm\f(NR is 
+not instantiated, \fHfunctor(\|\f(HO\h'-.3'Term\fH, \f(HOName\fH,
+\f(HOArity\fH)\f(NR constructs a term whose principal functor has
+name \f(HOname\f(NR and arity \f(HOArity\f(NR and unifies
+\f(HOTerm\f(NR with it.  Note 
+that the name of the principal functor of an atomic term is the term itself,
+with arity 0.  For example:
+.lP
+.nf
+\fC| ?- functor(foo(0, a), Name, Arity).
+
+Name = foo,
+Arity = 2
+
+| ?- functor(Term, foo, 2).
+
+Term = foo(_85,_86)
+
+| ?- functor(42, Name, Arity).
+
+Name = 42,
+Arity = 0
+
+| ?- functor(Term, a, 0).
+
+Term = a
+
+| ?-\f(NR
+.fi
+.lP
+If both \f(HOTerm\f(NR and \f(HOName\f(NR or both \f(HOTerm\f(NR and
+\f(HOArity\f(NR are not instantiated, an 
+instantiation fault occurs.  If \f(HOName\f(NR is instantiated to
+something other 
+than an atomic term or if \f(HOArity\f(NR is instantiated to something
+other than 
+a nonnegative integer, a type failure occurs.
+.br    \" by-hand format fix
+.sv -1 \" "
+.h2 "7-20." "\f(HBarg(\|\f[HBI]\h'-.3'+Number\f(HB, \f[HBI]+Term\f(HB, \f[HBI]?Arg\f(HB)\f(NR"
+.lP
+\fHarg(\|\f(HO\h'-.3'Number\fH, \f(HOTerm\fH, \f(HOArg\fH)\f(NR unifies
+\f(HOArg\f(NR with the \f(HONumber\f(NR\|th argument of \f(HOTerm\f(NR. 
+\f(HONumber\f(NR must be instantiated to a positive integer, and
+\f(HOTerm\f(NR must be 
+instantiated to something other than a number.  For example:
+.lP
+.nf
+\fC| ?- arg(1, foo(0), Arg).
+
+Arg = 0
+
+| ?- arg(1, foo(X), 0).
+
+X = 0
+
+| ?-\f(NR
+.fi
+.lP
+Note that \fHarg(1, a, \f(HOX\fH\|)\f(NR simply fails, but \fHarg(1, 0,
+\f(HOX\fH\|)\f(NR type fails. 
+This is because \fHa\f(NR might come from a goal \fHfunctor(\f(HOT\fH, a,
+0)\f(NR, and 
+it makes sense to consider it the ``empty'' case of a ``vector'' class.
+But no other kind of atomic term (for example, 0) has any related
+compound term.
+.lP
+If \f(HONumber\f(NR or \f(HOTerm\f(NR is not instantiated, an
+instantiation fault occurs. 
+If \f(HONumber\f(NR is instantiated to something other than a positive integer
+or if \f(HOTerm\f(NR is instantiated to a number, a type failure occurs.
+.br    \" by-hand format fix
+.sv -1 \" "
+.h2 "7-21." "\f[HBI]?Term\f(HB\ =..\ \f[HBI]?List\f(NR"
+.lP
+\f(HOTerm\fH =.. \f(HOList\f(NR unifies \f(HOList\f(NR with a list
+whose head is the name of the principal functor
+of \f(HOTerm\f(NR and whose tail is a list of the arguments of
+\f(HOTerm\f(NR. 
+Note that the name of the principal functor of an atomic term is the term
+itself.
+If \f(HOTerm\f(NR is not instantiated, \f(HOList\f(NR must be
+instantiated to a proper 
+list whose head is an atomic term.  For example:
+.lP
+.nf
+\fC| ?- foo(0, a) =.. List.
+
+List = [foo,0,a]
+
+| ?- Term =.. [0].
+
+Term = 0
+
+| ?- bar(X) =.. [Y, 0].
+
+X = 0,
+Y = bar
+
+| ?-\f(NR
+.fi
+.lP
+\fH=.. /2\f(NR is pronounced ``univ'' after a predicate of that name
+and similar function in the original Marseilles Prolog implementation.
+.lP
+Anything that can be done with \fH=.. /2\f(NR can also be done with some
+combination of \fHarg/3\f(NR and functor/3, and it is generally faster to do
+it this way, as \fHarg/3\f(NR and \fHfunctor/3\f(NR are highly
+optimized in Aquarius 
+Prolog.  \fH=.. /2\f(NR is less optimized, partly because of the complicated
+argument checking it requires.
+.lP
+If \f(HOTerm\f(NR is not instantiated and \f(HOList\f(NR is
+insufficiently instantiated, 
+an instantiation fault occurs.  If \f(HOList\f(NR is instantiated to something
+other than a nonempty list, if the head of \f(HOList\f(NR is instantiated to
+something other than an atomic term or if the tail of \f(HOList\f(NR is
+instantiated to something other than a list, a type failure occurs.
+.br    \" by-hand format fix
+.sv -1 \" "
+.h2 "7-22." "\f(HBlength(\|\f[HBI]\h'-.3'?List\f(HB, \f[HBI]?Length\f(HB)\f(NR"
+.lP
+\fHlength(\|\f(HO\h'-.3'List\fH, \f(HOLength\fH)\f(NR unifies \f(HOList\f(NR
+with a list of length \f(HOLength\f(NR.  If 
+\f(HOList\f(NR is a partial list and \f(HOLength\f(NR is not
+instantiated, \fHlength(\|\f(HO\h'-.3'List\fH, \f(HOLength\fH)\f(NR is
+nondeterminate; on backtracking it generates longer and 
+longer lists whose elements are variables.  For example:
+.lP
+.nf
+\fC| ?- length([1,2,3], Length).
+
+Length = 3
+
+| ?- length(List, 3).
+
+List = [_62,_64,_66]
+
+| ?- length(List, Length).
+
+List = [],
+Length = 0 ;
+
+List = [_82],
+Length = 1 ;
+
+List = [_82,_84],
+Length = 2 ;
+
+\&...\f(NR
+.fi
+.lP
+If \f(HOList\f(NR is instantiated to something other than a list or if
+\f(HOLength\f(NR is instantiated to something other than a nonnegative
+integer, a type failure occurs.
+.br   \" by-hand format fix
+.sv 1 \" "
+.h2 "7-23." "\f(HBatom_chars(\|\f[HBI]\h'-.3'?Atom\f(HB, \f[HBI]?Chars\f(HB)\f(NR"
+.lP
+If \f(HOAtom\f(NR is instantiated to an atom,
+\fHatom_chars(\f(HOAtom\fH, \f(HOChars\fH)\f(NR unifies 
+\f(HOChars\f(NR with the name of \f(HOAtom\f(NR (a proper list of ASCII
+character codes). 
+If \f(HOAtom\f(NR is not instantiated, it is unified with the atom whose
+name is \f(HOChars\f(NR.  For example:
+.lP
+.nf
+\fC| ?- atom_chars(atom, Chars).
+
+Chars = [97,116,111,109]
+
+| ?- atom_chars(Atom, [97,116,111,109]).
+
+Atom = atom
+
+| ?-\f(NR
+.fi
+.lP
+If \f(HOAtom\f(NR is not instantiated and \f(HOChars\f(NR is
+insufficiently instantiated, 
+an instantiation fault occurs.  If \f(HOChars\f(NR is instantiated to something
+other than a list of ASCII character codes, a type failure occurs.
+.br   \" by-hand format fix
+.sv 1 \" "
+.h2 "7-24." "\f(HBnumber_chars(\|\f[HBI]\h'-.3'?Number\f(HB, \f[HBI]?Chars\f(HB)\f(NR"
+.lP
+If \f(HONumber\f(NR is instantiated to an number,
+\fHnumber_chars(\f(HONumber\fH, \f(HOChars\fH)\f(NR 
+unifies \f(HOChars\f(NR with the name of \f(HONumber\f(NR (a proper list
+of ASCII character 
+codes).  If \f(HONumber\f(NR is not instantiated, it is unified with the number
+whose name is \f(HOChars\f(NR.  For example:
+.lP
+.nf
+\fC| ?- number_chars(42, Chars).
+
+Chars = [52,50]
+
+| ?- number_chars(Number, [52,50]).
+
+Number = 42
+
+| ?- number_chars(3.14, Chars).
+
+Chars = [51,46,49,52]
+
+| ?- number_chars(Number, [51,46,49,52]).
+
+Number = 3.14
+
+| ?-\f(NR
+.fi
+.lP
+If \f(HONumber\f(NR is not instantiated and \f(HOChars\f(NR is
+insufficiently instantiated, 
+an instantiation fault occurs.  If \f(HOChars\f(NR is instantiated to something
+other than a list of ASCII character codes, a type failure occurs.
+.br   \" by-hand format fix
+.sv 1 \" "
+.h2 "7-25." "\f(HBname(\|\f[HBI]\h'-.3'?Constant\f(HB, \f[HBI]?Chars\f(HB)\f(NR"
+.lP
+If \f(HOConstant\f(NR is instantiated to an atom or number,
+\fHname(\f(HOConstant\fH, \f(HOChars\fH)\f(NR 
+unifies \f(HOChars\f(NR with the name of \f(HOConstant\f(NR (a proper
+list of ASCII character 
+codes).  If \f(HOConstant\f(NR is not instantiated, it is unified with
+the atom or 
+number whose name is \f(HOChars\f(NR.  If in this case
+\f(HOChars\f(NR corresponds to a 
+number, \f(HOConstant\f(NR is unified with that number, else
+\f(HOConstant\f(NR is unified 
+with an atom.  Thus, atoms such as \fH'0'\f(NR can be converted into
+character strings by \fHname/2\f(NR but cannot be constructed by
+\fHname/2\f(NR, since 
+.lP
+.nf
+\fC| ?- name('0', Chars).
+
+Chars = [48]
+
+| ?-\f(NR
+.fi
+.lP
+but
+.lP
+.nf
+\fC| ?- name(X, [48]), atom(X).
+
+no
+| ?- name(X, [48]), integer(X).
+
+X = 0
+
+| ?-\f(NR
+.fi
+.lP
+Use \fHatom_chars/2\f(NR or \fHnumber_chars/2\f(NR as appropriate to
+avoid this anomaly 
+when the type of \f(HOConstant\f(NR is known in advance.
+.lP
+If \f(HOConstant\f(NR is not instantiated and \f(HOChars\f(NR is
+insufficiently instantiated, 
+an instantiation fault occurs.  If \f(HOChars\f(NR is instantiated to something
+other than a list of ASCII character codes, a type failure occurs.
+.bp \" by-hand format fix
+.h2 "7-26." "\f(HBnumbervars(\|\f[HBI]\h'-.3'?Term\f(HB, \f[HBI]+FirstVar\f(HB, \f[HBI]-LastVar\f(HB\|)\f(NR"
+.lP
+\fHnumbervars(\|\f(HO\h'-.3'Term\fH, \f(HOFirstVar\fH, \f(HOLastVar\fH\|)\f(NR
+instantiates each variable in \f(HOTerm\f(NR 
+to a term of the form \fH'$VAR'(\f(HON\fH\|)\f(NR, where \f(HON\f(NR is
+an integer.  \f(HOFirstVar\f(NR must 
+be an integer.  This integer is the value of \f(HON\f(NR associated
+with the first 
+variable in \f(HOTerm\f(NR, beginning from the left.  The second
+distinct variable 
+in \f(HOTerm\f(NR is instantiated to \fH'$VAR'(\f(HOJ\fH\|)\f(NR, where
+\f(HOJ\f(NR is \f(HOFirstVar\f(NR\|+1, the third 
+to \fH'$VAR'(\f(HOK\fH\|)\f(NR, where \f(HOK\f(NR is \f(HOJ\f(NR\|+1 and
+so on.  \f(HOLastVar\f(NR is unified with the 
+value of \f(HOL\f(NR\|+1, where the last distinct variable in
+\f(HOTerm\f(NR is instantiated 
+to \fH'$VAR'(\f(HOL\fH\|)\f(NR.  For example:
+.lP
+.nf
+\fC| ?- Term = foo([X, Y], X, Y), numbervars(Term, 0, LastVar), display(Term).
+foo(.($VAR(0),.($VAR(1),[])),$VAR(0),$VAR(1))
+Term = foo([A,B],A,B),
+X = A,
+Y = B,
+LastVar = 2
+
+| ?-\f(NR
+.fi
+.lP
+Note that in this example we use \fHdisplay/1\f(NR rather than
+\fHwrite/1\f(NR to see 
+the instantiations.  \fHwrite/1\f(NR, as well as \fHwriteq/1\f(NR,
+which the Aquarius 
+Prolog top-level uses to write variable bindings, treats terms of the
+form \fH'$VAR'(\f(HON\fH\|)\f(NR specially; it writes \fHA\f(NR if
+\f(HON\f(NR is 0, \fHB\f(NR if \f(HON\f(NR is 1, ..., \fHZ\f(NR 
+if \f(HON\f(NR is 25, \fHA1\f(NR if \f(HON\f(NR is 26, \fHA2\f(NR if
+\f(HON\f(NR is 27, ....
+.lP
+If \f(HOFirstVar\f(NR is not instantiated, an instantiation fault occurs.
+If \f(HOFirstVar\f(NR or \f(HOLastVar\f(NR is instantiated to
+something other than 
+an integer, a type failure occurs.
+.h2 "7-27." "\f(HBcopy_term(\|\f[HBI]\h'-.3'+Term\f(HB, \f[HBI]-Copy\f(HB)\f(NR"
+.lP
+\fHcopy_term(\|\f(HO\h'-.3'Term\fH, \f(HOCopy\fH)\f(NR makes a copy of
+\f(HOTerm\f(NR in which all variables have 
+been replaced by variables that occur nowhere else and unifies \f(HOCopy\f(NR
+with it.
+.lP
+\fHclause/[2,3]\f(NR (section 13-4), \fHrecorded/3\f(NR (section 14-3)
+and \fHinstance/2\f(NR (section 12-4) return new copies of database 
+items in precisely the same sense that \fHcopy_term/2\f(NR returns a new copy.
+.lP
+\fHcopy_term/2\f(NR has no associated error conditions.
+.bp \" by-hand format fix
+\&

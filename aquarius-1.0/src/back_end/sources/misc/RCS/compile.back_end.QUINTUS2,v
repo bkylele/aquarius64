@@ -1,0 +1,36 @@
+head     1.1;
+branch   ;
+access   tgetzing csu crago obenland parer bao rhaygood;
+symbols  ;
+locks    ; strict;
+comment  @@;
+
+
+1.1
+date     93.02.12.08.45.27;  author tgetzing;  state Exp;
+branches ;
+next     ;
+
+
+desc
+@Commands to compile the back-end under Quintus Version 2.X.
+@
+
+
+
+1.1
+log
+@Initial revision
+@
+text
+@/*
+ * back_end/sources/misc/compile.back_end.QUINTUS2 is part of Aquarius Prolog.
+ *
+ * Copyright (C) 1992 Ralph Clarke Haygood.
+ */
+
+unix( argv([Back_End,Output]) ),
+compile( Back_End ),
+create( Output ),
+halt.
+@

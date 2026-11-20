@@ -1,0 +1,16 @@
+Mar 29, 1993: Tom Getzinger
+
+Pressing ^C while running an Aquarius program whose input is coming from
+a file (like what happens in the apc script) can cause the SPARC version
+to get a bus error or segmentation violation and abort.  This may be fixed
+by now, when Ralph fixed another ^C problem.  Let's watch for it.
+
+Mar 29, 1993: Tom Getzinger
+
+The MC68020,SUNOS version has some intermittent problem.  When tests are
+run on the Sun-3, they will occasionally die, complaining that ld.so was
+unable to find some C runtime routine (like fprintf!).  I don't know if this
+is an OS bug or if we're wiping out the dynamic linking table used by ld.so.
+Next time I run the Sun-3 tests, I'll provide more details (like which
+tests failed, and what routine they couldn't find).  It happens frequently,
+but not repeatably.

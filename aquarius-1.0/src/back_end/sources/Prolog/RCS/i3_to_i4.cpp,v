@@ -1,0 +1,2257 @@
+head     1.11;
+branch   ;
+access   tgetzing csu crago obenland parer bao rhaygood;
+symbols  ;
+locks    ; strict;
+comment  @@;
+
+
+1.11
+date     93.03.24.12.56.52;  author tgetzing;  state Exp;
+branches ;
+next     1.10;
+
+1.10
+date     93.03.08.14.04.37;  author tgetzing;  state Exp;
+branches ;
+next     1.9;
+
+1.9
+date     93.03.05.09.10.07;  author tgetzing;  state Exp;
+branches ;
+next     1.8;
+
+1.8
+date     93.03.02.08.15.55;  author tgetzing;  state Exp;
+branches ;
+next     1.7;
+
+1.7
+date     93.03.02.07.28.24;  author tgetzing;  state Exp;
+branches ;
+next     1.6;
+
+1.6
+date     93.03.01.22.10.09;  author tgetzing;  state Exp;
+branches ;
+next     1.5;
+
+1.5
+date     93.03.01.17.52.42;  author tgetzing;  state Exp;
+branches ;
+next     1.4;
+
+1.4
+date     93.02.22.17.39.40;  author parer;  state Exp;
+branches ;
+next     1.3;
+
+1.3
+date     93.02.17.07.49.00;  author parer;  state Exp;
+branches ;
+next     1.2;
+
+1.2
+date     93.02.13.13.36.24;  author tgetzing;  state Exp;
+branches ;
+next     1.1;
+
+1.1
+date     93.02.12.09.02.56;  author tgetzing;  state Exp;
+branches ;
+next     ;
+
+
+desc
+@This is the fourth pass of the back-end.  It is responsible for
+normalizing all immediate operands.  This is where atoms are
+assigned ordinal values.
+@
+
+
+1.11
+log
+@*** empty log message ***
+@
+text
+@/*
+ * back_end/sources/Prolog/i3_to_i4.cpp is part of Aquarius Prolog.
+ *
+ * Copyright (C) 1992-3 Ralph Clarke Haygood, Thomas W. Getzinger.
+ */
+
+#include "config.h"
+#include "cpu.h"
+#include "memory.h"
+#include "registers.h"
+#include "terms.h"
+
+acc_info(chain, X, Out, In, Out=In).
+acc_info(  dcg, X, Out, In, Out=[X|In]).
+
+pass_info(first_proc).
+
+pred_info( i3_to_i4_0, 1, [chain,first_proc,dcg]).
+pred_info( i3_to_i4,   1, [chain,first_proc,dcg]).
+
+pred_info( normalize_immediate, 2, [chain]).
+pred_info( normalize_symbol,    2, [chain]).
+pred_info( symbol_to_ordinals,  3, [chain]).
+
+pred_info( declare_initializer, 1, [chain]).
+pred_info( declare_compiled,    1, [chain]).
+pred_info( declare_foreign,     2, [chain]).
+
+pred_info( make_hash_table,     2, [chain,dcg]).
+pred_info( make_hash_table_0,   2, [dcg]).
+pred_info( make_pair,           1, [dcg]).
+pred_info( make_template,       3, [chain]).
+pred_info( hash_pair,           4, [chain]).
+
+
+% pass 4: intermediate 3 (.i) to intermediate 4
+
+i3_to_i4(I3_items, I4_items, Chain0, Chain, FirstProcedure) :-
+	i3_to_i4_0(I3_items, Chain0, Chain, FirstProcedure, I4_items, []),
+	( var(FirstProcedure) ->
+	    FirstProcedure = unknown
+	; true
+	).
+
+
+i3_to_i4_0([]) -->> !.
+i3_to_i4_0([(:- intermediate_input)|Items]) -->> !,
+	i3_to_i4_0(Items).
+i3_to_i4_0([(:- macro((Head :- Body)))|Items]) -->> !,
+	retractall(macro(Head, _)),
+	assert(macro(Head, Body)),
+	i3_to_i4_0(Items).
+i3_to_i4_0([(:- noexpand)|Items]) -->> !,
+	( noexpand, !
+	; assert(noexpand)
+	),
+	i3_to_i4_0(Items).
+i3_to_i4_0([(:- expand)|Items]) -->> !,
+	retractall(noexpand),
+	i3_to_i4_0(Items).
+i3_to_i4_0([Item|Items]) -->>
+	\+ noexpand,
+	macro(Item, Expansion), !,
+	insert_conjunction(Expansion, Items, Items1),
+	i3_to_i4_0(Items1).
+i3_to_i4_0([Item|Items]) -->>
+	( i3_to_i4(Item), !
+	; error('invalid i3 item', Item),
+	  [invalid(i3,Item)]
+	),
+	i3_to_i4_0(Items).
+
+insert_conjunction((X, Xs), Ys, Ys1) :- !,
+	insert_conjunction(X, Ys2, Ys1),
+	insert_conjunction(Xs, Ys, Ys2).
+insert_conjunction(X, Ys, [X|Ys]).
+
+
+#if MC68020
+i3_to_i4(cmpl(Source1, Source2)) -->>
+	normalize_immediate(Source1, NormalSource1), !,
+	[cmpl(NormalSource1, Source2)].
+i3_to_i4(cmpl([Source1Address], Source2)) -->> !,
+	normalize_address(Source1Address, NormalSource1Address),
+	[cmpl([NormalSource1Address], Source2)].
+
+i3_to_i4(cmpb(Tag, Source)) -->>
+	normalize_tag(Tag, NormalTag), !,
+	[cmpb(NormalTag, Source)].
+
+i3_to_i4(movl(val(tatm, Source1, Source2), Destination)) -->> !,
+	Specifier is BITS_PER_SYMBOL_ARITY+BITS_PER_DENUMERABLE_TAG,
+	Hi is Source1 >> (16-Specifier),
+	Lo is ((Source1 /\ ((1 << (16-Specifier))-1)) << Specifier)+
+	      (Source2 << BITS_PER_DENUMERABLE_TAG)+TATM,
+	[movl(immediate(Hi, Lo), Destination)].
+i3_to_i4(movl(ord(atom, Source), Destination)) -->> !,
+	symbol_to_ordinals(Source, AtomOrdinal, _),
+	[movl(AtomOrdinal, Destination)].
+i3_to_i4(movl(Source, [DestinationAddress])) -->>
+	normalize_immediate(Source, NormalSource), !,
+	normalize_address(DestinationAddress, NormalDestinationAddress),
+	[movl(NormalSource, [NormalDestinationAddress])].
+i3_to_i4(movl(Source, [DestinationAddress])) -->>
+	normalize_displacement_expression(Source, NormalSource), !,
+	normalize_address(DestinationAddress, NormalDestinationAddress),
+	[movl(NormalSource, [NormalDestinationAddress])].
+i3_to_i4(movl(Source, Destination)) -->>
+	normalize_immediate(Source, NormalSource), !,
+	[movl(NormalSource, Destination)].
+i3_to_i4(movl(Source, Destination)) -->>
+	normalize_displacement_expression(Source, NormalSource), !,
+	[movl(NormalSource, Destination)].
+i3_to_i4(movl([SourceAddress], [DestinationAddress])) -->> !,
+	normalize_address(SourceAddress, NormalSourceAddress),
+	normalize_address(DestinationAddress, NormalDestinationAddress),
+	[movl([NormalSourceAddress], [NormalDestinationAddress])].
+i3_to_i4(movl([SourceAddress], Destination)) -->> !,
+	normalize_address(SourceAddress, NormalSourceAddress),
+	[movl([NormalSourceAddress], Destination)].
+i3_to_i4(movl(Source, [DestinationAddress])) -->> !,
+	normalize_address(DestinationAddress, NormalDestinationAddress),
+	[movl(Source, [NormalDestinationAddress])].
+
+i3_to_i4(movb(Source, [DestinationAddress])) -->>
+	normalize_immediate(Source, NormalSource), !,
+	normalize_address(DestinationAddress, NormalDestinationAddress),
+	[movb(NormalSource, [NormalDestinationAddress])].
+i3_to_i4(movb([SourceAddress], [DestinationAddress])) -->> !,
+	normalize_address(SourceAddress, NormalSourceAddress),
+	normalize_address(DestinationAddress, NormalDestinationAddress),
+	[movb([NormalSourceAddress], [NormalDestinationAddress])].
+i3_to_i4(movb([SourceAddress], Destination)) -->> !,
+	normalize_address(SourceAddress, NormalSourceAddress),
+	[movb([NormalSourceAddress], Destination)].
+i3_to_i4(movb(Source, [DestinationAddress])) -->> !,
+	normalize_address(DestinationAddress, NormalDestinationAddress),
+	[movb(Source, [NormalDestinationAddress])].
+
+i3_to_i4(addl(tatm, Destination)) -->> !,
+	[addl(immediate(0, TATM), Destination)].
+i3_to_i4(addl(tint, Destination)) -->> !,
+	[addl(immediate(0, TINT), Destination)].
+i3_to_i4(addl(tflt, Destination)) -->> !,
+	[addl(immediate(0, TFLT), Destination)].
+i3_to_i4(addl(Source, Destination)) -->>
+	normalize_displacement_expression(Source, NormalSource), !,
+	[addl(NormalSource, Destination)].
+i3_to_i4(addl(Source, Destination)) -->>
+	normalize_tagged_integer_expression(Source, NormalSource), !,
+	[addl(NormalSource, Destination)].
+
+i3_to_i4(subl(tint, Destination)) -->> !,
+	[subl(immediate(0, TINT), Destination)].
+i3_to_i4(subl(tflt, Destination)) -->> !,
+	[subl(immediate(0, TFLT), Destination)].
+i3_to_i4(subl(Source, Destination)) -->>
+	normalize_displacement_expression(Source, NormalSource), !,
+	[subl(NormalSource, Destination)].
+i3_to_i4(subl(Source, Destination)) -->>
+	normalize_tagged_integer_expression(Source, NormalSource), !,
+	[subl(NormalSource, Destination)].
+
+i3_to_i4(andl(Source, Destination)) -->>
+	normalize_tagged_integer_expression(Source, NormalSource), !,
+	[andl(NormalSource, Destination)].
+
+i3_to_i4(orl(Tag, Destination)) -->>
+	normalize_tag(Tag, NormalizedTag), !,
+        [orl(NormalizedTag, Destination)].
+i3_to_i4(orl(Source, Destination)) -->>
+	normalize_tagged_integer_expression(Source, NormalSource), !,
+	[orl(NormalSource, Destination)].
+
+i3_to_i4(eorl(Tag, Destination)) -->>
+	normalize_tag(Tag, NormalizedTag), !,
+        [eorl(NormalizedTag, Destination)].
+i3_to_i4(eorl(Source, Destination)) -->>
+	normalize_tagged_integer_expression(Source, NormalSource), !,
+	[eorl(NormalSource, Destination)].
+
+i3_to_i4(fadds(Source, Destination)) -->>
+	normalize_immediate(Source, NormalizedSource), !,
+	[fsubs(NormalizedSource, Destination)].
+i3_to_i4(fsubs(Source, Destination)) -->>
+	normalize_immediate(Source, NormalizedSource), !,
+	[fsubs(NormalizedSource, Destination)].
+i3_to_i4(fmuls(Source, Destination)) -->>
+	normalize_immediate(Source, NormalizedSource), !,
+	[fmuls(NormalizedSource, Destination)].
+i3_to_i4(fdivs(Source, Destination)) -->>
+	normalize_immediate(Source, NormalizedSource), !,
+	[fdivs(NormalizedSource, Destination)].
+
+i3_to_i4(procedure(Procedure)) -->> !,
+	FirstProcedure/first_proc,
+	( var(FirstProcedure), !,
+	  FirstProcedure = Procedure
+	; true
+	),
+	( is_initializer(Procedure), !,
+	  declare_initializer(Procedure)
+	; true
+	),
+	declare_compiled(Procedure),
+	[procedure(Procedure)].
+
+i3_to_i4(simple_procedure(Procedure)) -->> !,
+	FirstProcedure/first_proc,
+	( var(FirstProcedure), !,
+	  FirstProcedure = Procedure
+	; true
+	),
+	( is_initializer(Procedure), !,
+	  declare_initializer(Procedure)
+	; true
+	),
+	declare_compiled(Procedure),
+	[simple_procedure(Procedure)].
+
+i3_to_i4((:- declare_foreign(Procedure, Routine))) -->> !,
+	declare_foreign(Procedure, Routine).
+
+i3_to_i4(hash_table(word(Size), Pairs)) -->> !,
+	make_hash_table(Size, Pairs).
+
+i3_to_i4(Item) -->>
+	[Item].
+#endif
+
+#if SPARC
+i3_to_i4(jmp(Address)) -->>
+	normalize_address(Address, NormalAddress),
+	[jmp(NormalAddress)].
+
+i3_to_i4(cmp(Source1, Source2)) -->>
+	normalize_immediate(Source2, NormalSource2), !,
+	[cmp(Source1, NormalSource2)].
+
+i3_to_i4(cmp(Source, Tag)) -->>
+	normalize_tag(Tag, NormalTag), !,
+	[cmp(Source, NormalTag)].
+
+i3_to_i4(set(Source, Destination)) -->>
+	normalize_immediate(Source, immediate(SHi,SLo)), !,
+	( SHi =:= 0, SLo >= 0, SLo =< 4095, !,
+	    [mov(SLo,Destination)]
+        ; SHi =:= -1, SLo < 0, SLo >= -4096, !,
+	    [mov(SLo,Destination)]
+	; SLo /\ 1023 =:= 0, !,
+	    Hi is (SHi << 6) \/ (SLo >> 10),
+	    [sethi(Hi,Destination)]
+	;   Hi is (SHi << 6) \/ ((SLo >> 12) << 2),
+	    Lo is SLo /\ 4095,
+	    [sethi(Hi,Destination),
+	     or(Destination,Lo,Destination)] ).
+
+i3_to_i4(mov(val(tatm, Source1, Source2), Destination)) -->> !,
+	Specifier is BITS_PER_SYMBOL_ARITY+BITS_PER_DENUMERABLE_TAG,
+	Hi is Source1 >> (16-Specifier),
+	Lo is ((Source1 /\ ((1 << (16-Specifier))-1)) << Specifier)+
+	      (Source2 << BITS_PER_DENUMERABLE_TAG)+TATM,
+	[set(immediate(Hi, Lo), Destination)].
+i3_to_i4(set(ord(atom, Source), Destination)) -->> !,
+	symbol_to_ordinals(Source, AtomOrdinal, _),
+	[set(AtomOrdinal, Destination)].
+
+
+#if CONST_TERMS
+%needs to be after the set for normalize_immediate()
+
+i3_to_i4(set(Tag^Label,Destination)) -->>
+	normalize_tag(Tag,NTag),!,
+	[sethi(hi(Label),Destination),
+	 or(Destination,lo(Label+NTag),Destination)].
+
+i3_to_i4(word(Source)) -->>
+	normalize_immediate(Source, NormalImmediate), !,
+	[word(NormalImmediate)].
+
+% This assumes tags at the bottom.  Is that okay?
+i3_to_i4(word(Tag^Label)) -->>
+	normalize_tag(Tag,NTag),!,
+	[word(Label+NTag)].
+#endif
+
+i3_to_i4(st(Source, [DestinationAddress])) -->>
+	normalize_immediate(Source, NormalSource), !,
+	normalize_address(DestinationAddress, NormalDestinationAddress),
+	[st(NormalSource, [NormalDestinationAddress])].
+i3_to_i4(st(Source, [DestinationAddress])) -->> !,
+	normalize_address(DestinationAddress, NormalDestinationAddress),
+	[st(Source, [NormalDestinationAddress])].
+i3_to_i4(std(Source, [DestinationAddress])) -->> !,
+	normalize_address(DestinationAddress, NormalDestinationAddress),
+	[std(Source, [NormalDestinationAddress])].
+i3_to_i4(mov(Source, Destination)) -->>
+	normalize_immediate(Source, NormalSource), !,
+	[mov(NormalSource, Destination)].
+i3_to_i4(mov(Source, Destination)) -->>
+	normalize_displacement_expression(Source, NormalSource), !,
+	[mov(NormalSource, Destination)].
+i3_to_i4(ld([SourceAddress], Destination)) -->> !,
+	normalize_address(SourceAddress, NormalSourceAddress),
+	[ld([NormalSourceAddress], Destination)].
+
+%i3_to_i4(movb(Source, [DestinationAddress])) -->>
+%	normalize_immediate(Source, NormalSource), !,
+%	normalize_address(DestinationAddress, NormalDestinationAddress),
+%	[movb(NormalSource, [NormalDestinationAddress])].
+%i3_to_i4(movb([SourceAddress], [DestinationAddress])) -->> !,
+%	normalize_address(SourceAddress, NormalSourceAddress),
+%	normalize_address(DestinationAddress, NormalDestinationAddress),
+%	[movb([NormalSourceAddress], [NormalDestinationAddress])].
+%i3_to_i4(movb([SourceAddress], Destination)) -->> !,
+%	normalize_address(SourceAddress, NormalSourceAddress),
+%	[movb([NormalSourceAddress], Destination)].
+%i3_to_i4(movb(Source, [DestinationAddress])) -->> !,
+%	normalize_address(DestinationAddress, NormalDestinationAddress),
+%	[movb(Source, [NormalDestinationAddress])].
+
+i3_to_i4(add(Source, Tag, Destination)) -->>
+	normalize_tag(Tag, NormalizedTag), !,
+	[add(Source, NormalizedTag, Destination)].
+i3_to_i4(add(Source1, Source2, Destination)) -->>
+	normalize_displacement_expression(Source2, NormalSource2), !,
+	[add(Source1, NormalSource2, Destination)].
+i3_to_i4(add(Source1, Source2, Destination)) -->>
+	normalize_tagged_integer_expression(Source2, NormalSource2), !,
+	[add(Source1, NormalSource2, Destination)].
+
+i3_to_i4(addcc(Source, Tag, Destination)) -->>
+	normalize_tag(Tag, NormalizedTag), !,
+	[addcc(Source, NormalizedTag, Destination)].
+i3_to_i4(addcc(Source1, Source2, Destination)) -->>
+	normalize_displacement_expression(Source2, NormalSource2), !,
+	[addcc(Source1, NormalSource2, Destination)].
+i3_to_i4(addcc(Source1, Source2, Destination)) -->>
+	normalize_tagged_integer_expression(Source2, NormalSource2), !,
+	[addcc(Source1, NormalSource2, Destination)].
+
+i3_to_i4(sub(Source, Tag, Destination)) -->>
+	normalize_tag(Tag, NormalizedTag), !,
+	[sub(Source, NormalizedTag, Destination)].
+i3_to_i4(sub(Source1, Source2, Destination)) -->>
+	normalize_displacement_expression(Source2, NormalSource2), !,
+	[sub(Source1, NormalSource2, Destination)].
+i3_to_i4(sub(Source1, Source2, Destination)) -->>
+	normalize_tagged_integer_expression(Source2, NormalSource2), !,
+	[sub(Source1, NormalSource2, Destination)].
+
+i3_to_i4(subcc(Source, Tag, Destination)) -->>
+	normalize_tag(Tag, NormalizedTag), !,
+	[subcc(Source, NormalizedTag, Destination)].
+i3_to_i4(subcc(Source1, Source2, Destination)) -->>
+	normalize_displacement_expression(Source2, NormalSource2), !,
+	[subcc(Source1, NormalSource2, Destination)].
+i3_to_i4(subcc(Source1, Source2, Destination)) -->>
+	normalize_tagged_integer_expression(Source2, NormalSource2), !,
+	[subcc(Source1, NormalSource2, Destination)].
+
+i3_to_i4(and(Source1, Source2, Destination)) -->>
+	normalize_tagged_integer_expression(Source2, NormalSource2), !,
+	[and(Source1, NormalSource2, Destination)].
+
+i3_to_i4(or(Source, Tag, Destination)) -->>
+	normalize_tag(Tag, NormalizedTag), !,
+	[or(Source, NormalizedTag, Destination)].
+i3_to_i4(or(Source1, Source2, Destination)) -->>
+	normalize_tagged_integer_expression(Source2, NormalSource2), !,
+	[or(Source1, NormalSource2, Destination)].
+
+i3_to_i4(xor(Source, Tag, Destination)) -->>
+	normalize_tag(Tag, NormalizedTag), !,
+	[xor(Source, NormalizedTag, Destination)].
+i3_to_i4(xor(Source1, Source2, Destination)) -->>
+	normalize_tagged_integer_expression(Source2, NormalSource2), !,
+	[xor(Source1, NormalSource2, Destination)].
+
+i3_to_i4(procedure(Procedure)) -->> !,
+	FirstProcedure/first_proc,
+	( var(FirstProcedure), !,
+	   FirstProcedure = Procedure
+	; true
+	),
+	( is_initializer(Procedure), !,
+	   declare_initializer(Procedure)
+	; true
+	),
+	declare_compiled(Procedure),
+	[procedure(Procedure)].
+
+i3_to_i4(simple_procedure(Procedure)) -->> !,
+	FirstProcedure/first_proc,
+	( var(FirstProcedure), !,
+	   FirstProcedure = Procedure
+	; true
+	),
+	( is_initializer(Procedure), !,
+	   declare_initializer(Procedure)
+	; true
+	),
+	declare_compiled(Procedure),
+	[simple_procedure(Procedure)].
+
+i3_to_i4((:- declare_foreign(Procedure, Routine))) -->> !,
+	declare_foreign(Procedure, Routine).
+
+i3_to_i4(hash_table(word(Size), Pairs)) -->> !,
+	make_hash_table(Size, Pairs).
+
+i3_to_i4(Item) -->>
+	[Item].
+#endif
+
+#if MIPS
+i3_to_i4(beq(Source1, Source2, Address)) -->>
+	normalize_immediate(Source2, NormalSource2), !,
+	[beq(Source1, NormalSource2, Address)].
+
+i3_to_i4(bne(Source1, Source2, Address)) -->>
+	normalize_immediate(Source2, NormalSource2), !,
+	[bne(Source1, NormalSource2, Address)].
+
+i3_to_i4(blt(Source1, Source2, Address)) -->>
+	normalize_tagged_integer_expression(Source2, NormalSource2), !,
+	[blt(Source1, NormalSource2, Address)].
+
+i3_to_i4(bge(Source1, Source2, Address)) -->>
+	normalize_tagged_integer_expression(Source2, NormalSource2), !,
+	[bge(Source1, NormalSource2, Address)].
+
+i3_to_i4(bgt(Source1, Source2, Address)) -->>
+	normalize_tagged_integer_expression(Source2, NormalSource2), !,
+	[bgt(Source1, NormalSource2, Address)].
+
+i3_to_i4(ble(Source1, Source2, Address)) -->>
+	normalize_tagged_integer_expression(Source2, NormalSource2), !,
+	[ble(Source1, NormalSource2, Address)].
+
+i3_to_i4(li(Destination, val(tatm, Source1, Source2))) -->> !,
+	Specifier is BITS_PER_SYMBOL_ARITY+BITS_PER_DENUMERABLE_TAG,
+	Hi is Source1 >> (16-Specifier),
+	Lo is ((Source1 /\ ((1 << (16-Specifier))-1)) << Specifier)+
+	      (Source2 << BITS_PER_DENUMERABLE_TAG)+TATM,
+	[li(Destination, immediate(Hi, Lo))].
+i3_to_i4(li(Destination, ord(atom, Source))) -->> !,
+	symbol_to_ordinals(Source, AtomOrdinal, _),
+	[li(Destination, AtomOrdinal)].
+i3_to_i4(li(Destination, Source)) -->>
+	normalize_immediate(Source, NormalSource), !,
+	[li(Destination, NormalSource)].
+i3_to_i4(li(Destination, Source)) -->>
+	normalize_displacement_expression(Source, NormalSource), !,
+	[li(Destination, NormalSource)].
+
+i3_to_i4(lw(Destination, SourceAddress)) -->> !,
+	normalize_address(SourceAddress, NormalSourceAddress),
+	[lw(Destination, NormalSourceAddress)].
+
+i3_to_i4(lb(Destination, SourceAddress)) -->> !,
+	normalize_address(SourceAddress, NormalSourceAddress),
+	[lb(Destination, NormalSourceAddress)].
+
+i3_to_i4(sw(Source, DestinationAddress)) -->> !,
+	normalize_address(DestinationAddress, NormalDestinationAddress),
+	[sw(Source, NormalDestinationAddress)].
+
+i3_to_i4(sb(Source, DestinationAddress)) -->> !,
+	normalize_address(DestinationAddress, NormalDestinationAddress),
+	[sb(Source, NormalDestinationAddress)].
+
+i3_to_i4(addu(Destination, Source1, tatm)) -->> !,
+	[addu(Destination, Source1, immediate(0, TATM))].
+i3_to_i4(addu(Destination, Source1, tint)) -->> !,
+	[addu(Destination, Source1, immediate(0, TINT))].
+i3_to_i4(addu(Destination, Source1, tflt)) -->> !,
+	[addu(Destination, Source1, immediate(0, TFLT))].
+i3_to_i4(addu(Destination, Source1, Source2)) -->>
+	normalize_displacement_expression(Source2, NormalSource2), !,
+	[addu(Destination, Source1, NormalSource2)].
+i3_to_i4(addu(Destination, Source1, Source2)) -->>
+	normalize_tagged_integer_expression(Source2, NormalSource2), !,
+	[addu(Destination, Source1, NormalSource2)].
+
+i3_to_i4(addu(Destination, tatm)) -->> !,
+	[addu(Destination, immediate(0, TATM))].
+i3_to_i4(addu(Destination, tint)) -->> !,
+	[addu(Destination, immediate(0, TINT))].
+i3_to_i4(addu(Destination, tflt)) -->> !,
+	[addu(Destination, immediate(0, TFLT))].
+i3_to_i4(addu(Destination, Source)) -->>
+	normalize_displacement_expression(Source, NormalSource), !,
+	[addu(Destination, NormalSource)].
+i3_to_i4(addu(Destination, Source)) -->>
+	normalize_tagged_integer_expression(Source, NormalSource), !,
+	[addu(Destination, NormalSource)].
+
+i3_to_i4(subu(Destination, Source1, tint)) -->> !,
+	[subu(Destination, Source1, immediate(0, TINT))].
+i3_to_i4(subu(Destination, Source1, tflt)) -->> !,
+	[subu(Destination, Source1, immediate(0, TFLT))].
+i3_to_i4(subu(Destination, Source1, Source2)) -->>
+	normalize_displacement_expression(Source2, NormalSource2), !,
+	[subu(Destination, Source1, NormalSource2)].
+i3_to_i4(subu(Destination, Source1, Source2)) -->>
+	normalize_tagged_integer_expression(Source2, NormalSource2), !,
+	[subu(Destination, Source1, NormalSource2)].
+
+i3_to_i4(subu(Destination, tint)) -->> !,
+	[subu(Destination, immediate(0, TINT))].
+i3_to_i4(subu(Destination, tflt)) -->> !,
+	[subu(Destination, immediate(0, TFLT))].
+i3_to_i4(subu(Destination, Source)) -->>
+	normalize_displacement_expression(Source, NormalSource), !,
+	[subu(Destination, NormalSource)].
+i3_to_i4(subu(Destination, Source)) -->>
+	normalize_tagged_integer_expression(Source, NormalSource), !,
+	[subu(Destination, NormalSource)].
+
+i3_to_i4(and(Destination, Source1, Source2)) -->>
+	normalize_tagged_integer_expression(Source2, NormalSource2), !,
+	[and(Destination, Source1, NormalSource2)].
+
+i3_to_i4(and(Destination, Source)) -->>
+	normalize_tagged_integer_expression(Source, NormalSource), !,
+	[and(Destination, NormalSource)].
+
+i3_to_i4(or(Destination, Source1, Source2)) -->>
+	normalize_tagged_integer_expression(Source2, NormalSource2), !,
+	[or(Destination, Source1, NormalSource2)].
+
+i3_to_i4(or(Destination, Source)) -->>
+	normalize_tagged_integer_expression(Source, NormalSource), !,
+	[or(Destination, NormalSource)].
+
+i3_to_i4(xor(Destination, Source, Tag)) -->>
+        normalize_tag(Tag, NormalizedTag), !,
+        [xor(Destination, Source, NormalizedTag)].
+i3_to_i4(xor(Destination, Source1, Source2)) -->>
+	normalize_tagged_integer_expression(Source2, NormalSource2), !,
+	[xor(Destination, Source1, NormalSource2)].
+
+i3_to_i4(xor(Destination, Tag)) -->>
+        normalize_tag(Tag, NormalizedTag), !,
+        [xor(Destination, NormalizedTag)].
+i3_to_i4(xor(Destination, Source)) -->>
+	normalize_tagged_integer_expression(Source, NormalSource), !,
+	[xor(Destination, NormalSource)].
+
+i3_to_i4(procedure(Procedure)) -->> !,
+	FirstProcedure/first_proc,
+	( var(FirstProcedure), !,
+	   FirstProcedure = Procedure
+	; true
+	),
+	( is_initializer(Procedure), !,
+	   declare_initializer(Procedure)
+	; true
+	),
+	declare_compiled(Procedure),
+	[procedure(Procedure)].
+
+i3_to_i4(simple_procedure(Procedure)) -->> !,
+	FirstProcedure/first_proc,
+	( var(FirstProcedure), !,
+	   FirstProcedure = Procedure
+	; true
+	),
+	( is_initializer(Procedure), !,
+	   declare_initializer(Procedure)
+	; true
+	),
+	declare_compiled(Procedure),
+	[simple_procedure(Procedure)].
+
+i3_to_i4((:- declare_foreign(Procedure, Routine))) -->> !,
+	declare_foreign(Procedure, Routine).
+
+i3_to_i4(hash_table(word(Size), Pairs)) -->> !,
+	make_hash_table(Size, Pairs).
+
+i3_to_i4(Item) -->>
+	[Item].
+#endif
+
+#if PARISC
+i3_to_i4(set(Source, Destination)) -->>
+	normalize_immediate(Source, immediate(SHi,SLo)), !,
+	( SHi =:= 0, SLo >= 0, SLo =< 8191, !,
+	    [ldi(SLo,Destination)]
+        ; SHi =:= -1, SLo < 0, SLo >= -8192, !,
+	    [ldi(SLo,Destination)]
+	; SLo /\ 2047 =:= 0 , !,
+	    Hi is (SHi << 5) \/ (SLo >> 11),
+	    [ldil(Hi,Destination)]
+	;   Hi is (SHi << 5) \/ (SLo >> 11),
+	    Lo is SLo /\ 2047,
+	    [ldil(Hi,Destination),
+	     ldo([Destination+Lo],Destination)] ).
+i3_to_i4(set(val(tatm, Source1, Source2), Destination)) -->> !,
+	Specifier is BITS_PER_SYMBOL_ARITY+BITS_PER_DENUMERABLE_TAG,
+	SHi is Source1 >> (16-Specifier),
+	SLo is ((Source1 /\ ((1 << (16-Specifier))-1)) << Specifier)+
+	       (Source2 << BITS_PER_DENUMERABLE_TAG)+TATM,
+	( SHi =:= 0, SLo >= 0, SLo =< 8191, !,
+	    [ldi(SLo,Destination)]
+        ; SHi =:= -1, SLo < 0, SLo >= -8192, !,
+	    [ldi(SLo,Destination)]
+	; SLo /\ 2047 =:= 0, !,
+	    Hi is (SHi << 5) \/ (SLo >> 11),
+	    [ldil(Hi,Destination)]
+	;   Hi is (SHi << 5) \/ (SLo >> 11),
+	    Lo is SLo /\ 2047,
+	    [ldil(Hi,Destination),
+	     ldo([Destination+Lo],Destination)] ).
+i3_to_i4(set(ord(atom, Source), Destination)) -->> !,
+	symbol_to_ordinals(Source, AtomOrdinal, _),
+	( AtomOrdinal =< 8191, !,
+	    [ldi(AtomOrdinal,Destination)]
+        ; AtomOrdinal /\ 2047 =:= 0, !,
+	    Hi is AtomOrdinal >> 11,
+	    [ldil(Hi,Destination)]
+	;   Hi is AtomOrdinal >> 11,
+	    Lo is AtomOrdinal /\ 2047,
+	    [ldil(Hi,Destination),
+	     ldo([Destination+Lo],Destination)] ).
+
+i3_to_i4(stw(Source, [DestinationAddress])) -->> !,
+	normalize_address(DestinationAddress, NormalDestinationAddress),
+	[stw(Source, [NormalDestinationAddress])].
+i3_to_i4(fstws(Source, [DestinationAddress])) -->> !,
+	normalize_address(DestinationAddress, NormalDestinationAddress),
+	[fstws(Source, [NormalDestinationAddress])].
+i3_to_i4(stwm(Source, [DestinationAddress])) -->> !,
+	normalize_address(DestinationAddress, NormalDestinationAddress),
+	[stwm(Source, [NormalDestinationAddress])].
+i3_to_i4(ldw([SourceAddress], Destination)) -->> !,
+	normalize_address(SourceAddress, NormalSourceAddress),
+	[ldw([NormalSourceAddress], Destination)].
+i3_to_i4(fldws([SourceAddress], Destination)) -->> !,
+	normalize_address(SourceAddress, NormalSourceAddress),
+	[fldws([NormalSourceAddress], Destination)].
+i3_to_i4(ldwm([SourceAddress], Destination)) -->> !,
+	normalize_address(SourceAddress, NormalSourceAddress),
+	[ldwm([NormalSourceAddress], Destination)].
+
+i3_to_i4('comib,='(Tag, Source, Address)) -->>
+	normalize_tag(Tag, NormalTag), !,
+	['comib,='(NormalTag, Source, Address)].
+i3_to_i4('comib,='(Source1, Source2, Address)) -->>
+	normalize_immediate(Source1, NormalSource1), !,
+	['comib,='(NormalSource1, Source2, Address)].
+i3_to_i4('comib,<>'(Tag, Source, Address)) -->>
+	normalize_tag(Tag, NormalTag), !,
+	['comib,<>'(NormalTag, Source, Address)].
+i3_to_i4('comib,<>'(Source1, Source2, Address)) -->>
+	normalize_immediate(Source1, NormalSource1), !,
+	['comib,<>'(NormalSource1, Source2, Address)].
+i3_to_i4('comib,>'(Source1, Source2, Address)) -->>
+	normalize_immediate(Source1, NormalSource1), !,
+	['comib,>'(NormalSource1, Source2, Address)].
+i3_to_i4('comib,>='(Source1, Source2, Address)) -->>
+	normalize_immediate(Source1, NormalSource1), !,
+	['comib,>='(NormalSource1, Source2, Address)].
+i3_to_i4('comib,<'(Source1, Source2, Address)) -->>
+	normalize_immediate(Source1, NormalSource1), !,
+	['comib,<'(NormalSource1, Source2, Address)].
+i3_to_i4('comib,<='(Source1, Source2, Address)) -->>
+	normalize_immediate(Source1, NormalSource1), !,
+	['comib,<='(NormalSource1, Source2, Address)].
+i3_to_i4('comib,>>'(Source1, Source2, Address)) -->>
+	normalize_immediate(Source1, NormalSource1), !,
+	['comib,>>'(NormalSource1, Source2, Address)].
+i3_to_i4('comib,>>='(Source1, Source2, Address)) -->>
+	normalize_immediate(Source1, NormalSource1), !,
+	['comib,>>='(NormalSource1, Source2, Address)].
+i3_to_i4('comib,<<'(Source1, Source2, Address)) -->>
+	normalize_immediate(Source1, NormalSource1), !,
+	['comib,<<'(NormalSource1, Source2, Address)].
+i3_to_i4('comib,<<='(Source1, Source2, Address)) -->>
+	normalize_immediate(Source1, NormalSource1), !,
+	['comib,<<='(NormalSource1, Source2, Address)].
+
+i3_to_i4(addi(Tag, Source, Destination)) -->>
+	normalize_tag(Tag, NormalizedTag), !,
+	[addi(NormalizedTag, Source, Destination)].
+i3_to_i4(addi(Imm, Source, Destination)) -->>
+	normalize_displacement_expression(Imm, NormalImm), !,
+	[addi(NormalImm, Source, Destination)].
+i3_to_i4(addi(Imm, Source, Destination)) -->>
+	normalize_tagged_integer_expression(Imm, NormalImm), !,
+	[addi(NormalImm, Source, Destination)].
+
+i3_to_i4(subi(Tag, Source, Destination)) -->>
+	normalize_tag(Tag, NormalizedTag), !,
+	[subi(NormalizedTag, Source, Destination)].
+i3_to_i4(subi(Imm, Source, Destination)) -->>
+	normalize_displacement_expression(Imm, NormalImm), !,
+	[subi(NormalImm, Source, Destination)].
+i3_to_i4(subi(Imm, Source, Destination)) -->>
+	normalize_tagged_integer_expression(Imm, NormalImm), !,
+	[subi(NormalImm, Source, Destination)].
+
+%i3_to_i4(andl(Source, Destination)) -->>
+%	normalize_tagged_integer_expression(Source, NormalSource), !,
+%	[andl(NormalSource, Destination)].
+
+%i3_to_i4(orl(Source, Destination)) -->>
+%	normalize_tagged_integer_expression(Source, NormalSource), !,
+%	[orl(NormalSource, Destination)].
+
+%i3_to_i4(eorl(Source, Destination)) -->>
+%	normalize_tagged_integer_expression(Source, NormalSource), !,
+%	[eorl(NormalSource, Destination)].
+
+i3_to_i4(extru(Source, Position, Length, Destination)) -->>
+	normalize_immediate(Position, NormalPosition),
+	normalize_immediate(Length, NormalLength), !,
+	[extru(Source, NormalPosition, NormalLength, Destination)].
+
+i3_to_i4(zdep(Source, Position, Length, Destination)) -->>
+	normalize_immediate(Position, NormalPosition),
+        normalize_immediate(Length, NormalLength), !,
+        [zdep(Source, NormalPosition, NormalLength, Destination)].
+
+i3_to_i4(depi(Source, Position, Length, Destination)) -->>
+	normalize_tag(Source, NormalSource),
+	normalize_immediate(Position, NormalPositio),
+        normalize_immediate(Length, NormalLength), !,
+        [depi(NormalSource, NormalPosition, NormalLength, Destination)].
+i3_to_i4(depi(Source, Position, Length, Destination)) -->>
+	normalize_immediate(Source, NormalSource),
+	normalize_immediate(Position, NormalPosition),
+        normalize_immediate(Length, NormalLength), !,
+        [depi(NormalSource, NormalPosition, NormalLength, Destination)].
+
+i3_to_i4(procedure(Procedure)) -->> !,
+	FirstProcedure/first_proc,
+	( var(FirstProcedure), !,
+	   FirstProcedure = Procedure
+	; true
+	),
+	( is_initializer(Procedure), !,
+	   declare_initializer(Procedure)
+	; true
+	),
+	declare_compiled(Procedure),
+	[procedure(Procedure)].
+
+i3_to_i4(simple_procedure(Procedure)) -->> !,
+	FirstProcedure/first_proc,
+	( var(FirstProcedure), !,
+	   FirstProcedure = Procedure
+	; true
+	),
+	( is_initializer(Procedure), !,
+	   declare_initializer(Procedure)
+	; true
+	),
+	declare_compiled(Procedure),
+	[simple_procedure(Procedure)].
+
+i3_to_i4((:- declare_foreign(Procedure, Routine))) -->> !,
+	declare_foreign(Procedure, Routine).
+
+i3_to_i4(hash_table(word(Size), Pairs)) -->> !,
+	make_hash_table(Size, Pairs).
+
+i3_to_i4(Item) -->>
+	[Item].
+#endif
+
+
+normalize_immediate(Integer, immediate(0,Integer)) -->>
+	integer(Integer), !.
+#if SPARC | PARISC
+normalize_immediate(I1-I2, immediate(Hi,Lo)) -->>
+	integer(I1), integer(I2), !,
+	Imm is I1 - I2,
+	Hi is Imm >> 16,
+	Lo is Imm /\ 16.
+#if FLOAT
+normalize_immediate(Float, Immediate) -->>
+	float(Float), !,
+	normalize_float(Float, Immediate).
+#endif
+#endif
+normalize_immediate(Tag, Immediate) -->>
+	normalize_tag(Tag, Immediate), !.
+#if FLOAT
+normalize_immediate(TaggedFloatExpression, Immediate) -->>
+	normalize_tagged_float(TaggedFloatExpression, Immediate), !.
+#endif
+normalize_immediate(TaggedIntegerExpression, Immediate) -->>
+	normalize_tagged_integer_expression(TaggedIntegerExpression,
+					    Immediate), !.
+normalize_immediate(Symbol, Immediate) -->>
+	normalize_symbol(Symbol, Immediate).
+
+#if MC68020 | MIPS
+normalize_tag(tvar, immediate(0, TVAR)).
+normalize_tag(tlst, immediate(0, TLST)).
+normalize_tag(tstr, immediate(0, TSTR)).
+#if FLOAT
+normalize_tag(tflt, immediate(0, TFLT)).
+#endif
+normalize_tag(tint, immediate(0, TINT)).
+normalize_tag(tatm, immediate(0, TATM)).
+#endif
+#if SPARC | PARISC
+normalize_tag(-Tag, MNormTag) :-
+	normalize_tag(Tag, NormTag),
+	MNormTag is -NormTag.
+normalize_tag(tvar, TVAR).
+normalize_tag(tlst, TLST).
+normalize_tag(tstr, TSTR).
+normalize_tag(tflt, TFLT).
+normalize_tag(tint, TINT).
+normalize_tag(tatm, TATM).
+#endif
+
+#if FLOAT
+normalize_tagged_float(tflt^Float, immediate(Hi, Lo)) :-
+	float_mantissa_exponent(Float, Mantissa, Exponent),
+	mantissa_constant(K),
+	( Mantissa =:= 0.0 ->
+	    IEEE_sign = 0,
+	    IEEE_exponent = 0,
+	    IEEE_mantissa = 0
+	; Mantissa > 0.0 ->
+	    IEEE_sign = 0,
+	    IEEE_exponent is Exponent+127,
+	    IEEE_mantissa is integer((Mantissa-1)*K)
+	; % Mantissa < 0.0 ->
+	    IEEE_sign = 1,
+	    IEEE_exponent is Exponent+127,
+	    IEEE_mantissa is integer(((-Mantissa)-1)*K)
+	),
+	Hi is (IEEE_sign << 15)+(IEEE_exponent << 7)+(IEEE_mantissa >> 13),
+	Lo is ((IEEE_mantissa /\ 8191) << 3)+TFLT.
+
+normalize_float(Float, immediate(Hi, Lo)) :-
+	float_mantissa_exponent(Float, Mantissa, Exponent),
+	mantissa_constant(K),
+	( Mantissa =:= 0.0 ->
+	    IEEE_sign = 0,
+	    IEEE_exponent = 0,
+	    IEEE_mantissa = 0
+	; Mantissa > 0.0 ->
+	    IEEE_sign = 0,
+	    IEEE_exponent is Exponent+127,
+	    IEEE_mantissa is integer((Mantissa-1)*K)
+	; % Mantissa < 0.0 ->
+	    IEEE_sign = 1,
+	    IEEE_exponent is Exponent+127,
+	    IEEE_mantissa is integer(((-Mantissa)-1)*K)
+	),
+	Hi is (IEEE_sign << 15)+(IEEE_exponent << 7)+(IEEE_mantissa >> 13),
+	Lo is ((IEEE_mantissa /\ 8191) << 3).
+
+mantissa_constant(1048576).
+
+float_mantissa_exponent(0.0, 0.0, 0) :- !.
+float_mantissa_exponent(Float, Mantissa, Exponent) :-
+	Float > 0.0, !,
+	float_mantissa_exponent_1(Float, Mantissa, Exponent).
+float_mantissa_exponent(Float, Mantissa, Exponent) :-
+	Float1 is -Float,
+	float_mantissa_exponent_1(Float1, Mantissa0, Exponent),
+	Mantissa is -Mantissa0.
+
+float_mantissa_exponent_1(Float, Mantissa, Exponent) :-
+	Float < 1.0, !,
+	lt_1_mantissa_exponent(Float, Mantissa, 0, Exponent).
+float_mantissa_exponent_1(Float, Mantissa, Exponent) :-
+	Float >= 2.0, !,
+	ge_2_mantissa_exponent(Float, Mantissa, 0, Exponent).
+float_mantissa_exponent_1(Float, Float, 0).
+
+lt_1_mantissa_exponent(Float, Float, Exponent, Exponent) :-
+	Float >= 1.0, !.
+lt_1_mantissa_exponent(Float, Mantissa, Exponent0, Exponent) :-
+	Float1 is Float*2.0,
+	Exponent1 is Exponent0-1,
+	lt_1_mantissa_exponent(Float1, Mantissa, Exponent1, Exponent).
+
+ge_2_mantissa_exponent(Float, Float, Exponent, Exponent) :-
+	Float < 2.0, !.
+ge_2_mantissa_exponent(Float, Mantissa, Exponent0, Exponent) :-
+	Float1 is Float/2.0,
+	Exponent1 is Exponent0+1,
+	ge_2_mantissa_exponent(Float1, Mantissa, Exponent1, Exponent).
+#endif
+
+normalize_tagged_integer_expression(tint^Ordinal-tint, immediate(Hi, Lo)) :- !,
+	Hi is (Ordinal >> (16-BITS_PER_DENUMERABLE_TAG)) /\ 65535,
+	Lo is (Ordinal /\ ((1 << (16-BITS_PER_DENUMERABLE_TAG))-1)) <<
+	      BITS_PER_DENUMERABLE_TAG.
+normalize_tagged_integer_expression(tint-tint^Ordinal, immediate(Hi, Lo)) :- !,
+	MOrdinal is -Ordinal,
+	Hi is (MOrdinal >> (16-BITS_PER_DENUMERABLE_TAG)) /\ 65535,
+	Lo is (MOrdinal /\ ((1 << (16-BITS_PER_DENUMERABLE_TAG))-1)) <<
+	      BITS_PER_DENUMERABLE_TAG.
+normalize_tagged_integer_expression(tint^Ordinal, immediate(Hi, Lo)) :-
+	Hi is (Ordinal >> (16-BITS_PER_DENUMERABLE_TAG)) /\ 65535,
+	Lo is ((Ordinal /\ ((1 << (16-BITS_PER_DENUMERABLE_TAG))-1)) <<
+	       BITS_PER_DENUMERABLE_TAG)+TINT.
+
+normalize_symbol(Symbol, immediate(Hi, Lo)) -->>
+	symbol_to_ordinals(Symbol, AtomOrdinal, Arity),
+	Specifier is BITS_PER_SYMBOL_ARITY+BITS_PER_DENUMERABLE_TAG,
+	Hi is AtomOrdinal >> (16-Specifier),
+	Lo is ((AtomOrdinal /\ ((1 << (16-Specifier))-1)) << Specifier)+
+	      (Arity << BITS_PER_DENUMERABLE_TAG)+TATM.
+
+symbol_to_ordinals(tatm^(Atom/Arity), AtomOrdinal, Arity, AC0+ST+IL, AC+ST+IL)
+:- !,	symbol_table(Atom, Arity, (AtomOrdinal, _), ST),
+	( var(AtomOrdinal) ->
+	    symbol_table(Atom, 0, (AtomOrdinal, _), ST),
+	    ( var(AtomOrdinal) ->
+		AtomOrdinal = AC0,
+		AC is AC0+1
+	    ; AC = AC0
+	    )
+	; AC = AC0
+	).
+symbol_to_ordinals(tatm^Atom, AtomOrdinal, 0, AC0+ST+IL, AC+ST+IL) :-
+	symbol_table(Atom, 0, (AtomOrdinal, _), ST),
+	( var(AtomOrdinal) ->
+	    AtomOrdinal = AC0,
+	    AC is AC0+1
+	; AC = AC0
+	).
+
+normalize_displacement_expression(Integer, Integer) :-
+	integer(Integer), !.
+normalize_displacement_expression(DisplacementExpression1+
+				  DisplacementExpression2, Integer) :- !,
+	normalize_displacement_expression(DisplacementExpression1, Integer1),
+	normalize_displacement_expression(DisplacementExpression2, Integer2),
+	Integer is Integer1+Integer2.
+normalize_displacement_expression(DisplacementExpression1-
+				  DisplacementExpression2, Integer) :- !,
+	normalize_displacement_expression(DisplacementExpression1, Integer1),
+	normalize_displacement_expression(DisplacementExpression2, Integer2),
+	Integer is Integer1-Integer2.
+normalize_displacement_expression(word(Displacement), Integer) :- !,
+	Integer is Displacement << LOG_2_BYTES_PER_WORD.
+normalize_displacement_expression(Tag, Integer) :-
+	normalize_pointer_tag(Tag, Integer).
+
+normalize_pointer_tag(tvar, TVAR).
+normalize_pointer_tag(tlst, TLST).
+normalize_pointer_tag(tstr, TSTR).
+
+normalize_address(&(OffboardRegister), Address) :- !,
+	offboard_register_address(OffboardRegister, Address).
+#if SPARC
+normalize_address(Register+lo(Symbol), Register+lo(Symbol)) :- !.
+#endif
+normalize_address(Register+DisplacementExpression, Register+Integer) :- !,
+	normalize_displacement_expression(DisplacementExpression, Integer).
+normalize_address(Register-DisplacementExpression, Register-Integer) :- !,
+	normalize_displacement_expression(DisplacementExpression, Integer).
+normalize_address(Address, Address).
+
+offboard_register_address(r(I), offboard_registers+Integer) :- !,
+	Integer is (R0_OFFSET+I) << LOG_2_BYTES_PER_WORD.
+offboard_register_address(p(I), e-Integer) :- !,
+	Integer is (3+I) << LOG_2_BYTES_PER_WORD.
+offboard_register_address(SystemRegister, offboard_registers+Integer) :-
+	system_register_offset(SystemRegister, Offset),
+	Integer is Offset << LOG_2_BYTES_PER_WORD.
+
+system_register_offset(name_hash_table,		      NAME_HASH_TABLE_OFFSET).
+system_register_offset(atom_table,			   ATOM_TABLE_OFFSET).
+system_register_offset(atom_count,			   ATOM_COUNT_OFFSET).
+system_register_offset(system_heap_next,	     SYSTEM_HEAP_NEXT_OFFSET).
+system_register_offset(firm_heap_next,		       FIRM_HEAP_NEXT_OFFSET).
+system_register_offset(ref_id_hash_table,	    REF_ID_HASH_TABLE_OFFSET).
+system_register_offset(integer_key_tree,	     INTEGER_KEY_TREE_OFFSET).
+system_register_offset(stream_list,			  STREAM_LIST_OFFSET).
+system_register_offset(terminal_list,			TERMINAL_LIST_OFFSET).
+system_register_offset(current_input_stream,     CURRENT_INPUT_STREAM_OFFSET).
+system_register_offset(current_output_stream,   CURRENT_OUTPUT_STREAM_OFFSET).
+system_register_offset(clock,					CLOCK_OFFSET).
+system_register_offset(call_block_free,		      CALL_BLOCK_FREE_OFFSET).
+system_register_offset(ref_id_hash_block_free, REF_ID_HASH_BLOCK_FREE_OFFSET).
+system_register_offset(clause_block_free,	    CLAUSE_BLOCK_FREE_OFFSET).
+system_register_offset(record_block_free,	    RECORD_BLOCK_FREE_OFFSET).
+system_register_offset(stream_block_free,	    STREAM_BLOCK_FREE_OFFSET).
+system_register_offset(state_block_free,	     STATE_BLOCK_FREE_OFFSET).
+system_register_offset(terminal_block_free,	  TERMINAL_BLOCK_FREE_OFFSET).
+system_register_offset(top_level_b,			  TOP_LEVEL_B_OFFSET).
+system_register_offset(u0,					   U0_OFFSET).
+system_register_offset(u1,					   U1_OFFSET).
+system_register_offset(u2,					   U2_OFFSET).
+system_register_offset(u3,					   U3_OFFSET).
+system_register_offset(hb,					   HB_OFFSET).
+system_register_offset(h,					    H_OFFSET).
+#if SDA
+system_register_offset(sda_queue,			    SDA_QUEUE_OFFSET).
+system_register_offset(sda_queue_next,		       SDA_QUEUE_NEXT_OFFSET).
+#endif
+system_register_offset(tr,					   TR_OFFSET).
+system_register_offset(e,					    E_OFFSET).
+system_register_offset(b,					    B_OFFSET).
+system_register_offset(cp,					   CP_OFFSET).
+system_register_offset(tcp,					  TCP_OFFSET).
+#if GC
+system_register_offset(prolog_context,		       PROLOG_CONTEXT_OFFSET).
+#endif
+system_register_offset(initial_stack_pointer,	INITIAL_STACK_POINTER_OFFSET).
+system_register_offset(overflow,                             OVERFLOW_OFFSET).
+
+is_initializer(Symbol/_) :-
+	atom_chars(Symbol, Chars),
+	is_prefix("$ init_", Chars).
+
+is_prefix([], _) :- !.
+is_prefix(_, []) :- !, fail.
+is_prefix([C|Cs1], [C|Cs2]) :-
+	is_prefix(Cs1, Cs2).
+
+declare_initializer(Procedure, AC+ST+IL, AC+ST+IL) :-
+	member(Procedure, IL).
+
+declare_compiled(Atom/Arity, AC0+ST+IL, AC+ST+IL) :- !,
+	symbol_table(Atom, Arity, (AtomOrdinal, compiled), ST),
+	( var(AtomOrdinal) ->
+	    ( Arity =:= 0 ->
+		AtomOrdinal = AC0,
+		AC is AC0+1
+	    ; symbol_table(Atom, 0, (AtomOrdinal, _), ST),
+	      ( var(AtomOrdinal) ->
+		  AtomOrdinal = AC0,
+		  AC is AC0+1
+	      ; AC = AC0
+	      )
+	    )
+	; AC = AC0
+	).
+declare_compiled(_, Chain, Chain).
+
+declare_foreign(Atom/Arity, Routine, AC0+ST+IL, AC+ST+IL) :-
+	symbol_table(Atom, Arity, (AtomOrdinal, (foreign, Routine)), ST),
+	( var(AtomOrdinal) ->
+	    ( Arity =:= 0 ->
+		AtomOrdinal = AC0,
+		AC is AC0+1
+	    ; symbol_table(Atom, 0, (AtomOrdinal, _), ST),
+	      ( var(AtomOrdinal) ->
+		  AtomOrdinal = AC0,
+		  AC is AC0+1
+	      ; AC = AC0
+	      )
+	    )
+	; AC = AC0
+	).
+
+symbol_table(Atom, Arity, Entry, ST) :-
+	atom_chars(Atom, Chars),
+	hash_name(Chars, 1023, 0, I),
+	Hi is (I >> 5)+1,
+	Lo is (I /\ 31)+1,
+	functor(ST, tree_32, 32),
+	arg(Hi, ST, SubTable),
+	functor(SubTable, tree_32, 32),
+	arg(Lo, SubTable, Bucket),
+	symbol_table_1(Bucket, Atom, Arity, Entry).
+
+symbol_table_1([Atom-[Entry|_]|_], Atom, 0, Entry) :- !.
+symbol_table_1([Atom-_|_], Atom, 0, _) :- !, fail.
+symbol_table_1([Atom-[_|Functors]|_], Atom, Arity, Entry) :- !,
+	symbol_table_2(Functors, Arity, Entry).
+symbol_table_1([_|Rest], Atom, Arity, Entry) :-
+	symbol_table_1(Rest, Atom, Arity, Entry).
+
+symbol_table_2(tree_2(Arity-Entry,_,_), Arity, Entry) :- !.
+symbol_table_2(tree_2(Arity-_,_,_), Arity, _) :- !, fail.
+symbol_table_2(tree_2(Arity1-_,Left,_), Arity, Entry) :-
+	Arity < Arity1, !,
+	symbol_table_2(Left, Arity, Entry).
+symbol_table_2(tree_2(_,_,Right), Arity, Entry) :-
+	symbol_table_2(Right, Arity, Entry).
+
+hash_name([], _, I, I).
+hash_name([C|Cs], N, I0, I) :-
+	I1 is ((I0 << 3)+I0+C) /\ N,
+	hash_name(Cs, N, I1, I).
+
+make_hash_table(Size, Pairs) -->>
+	Mask is (Size >> 2)-1,
+	make_template(Pairs, Mask, Template),
+	make_hash_table_0(Size, Template).
+
+make_template([], _, _) -->> !.
+make_template([Pair|Pairs], Mask, Template) -->>
+	hash_pair(Pair, Mask, NormalPair, I),
+	make_template_0(I, NormalPair, Template),
+	make_template(Pairs, Mask, Template).
+
+hash_pair(Key-Address, Mask, pair(NormalKey, Address), I) -->>
+	normalize_immediate(Key, NormalKey),
+	hash(NormalKey, Mask, I).
+
+#if FLOAT
+hash(immediate(Hi, Lo), Mask, I) :-
+	Lo /\ FLOAT_TAG_MASK =:= TFLT, !,
+	I is ((Hi << (16-BITS_PER_FLOAT_TAG))+
+	      (Lo >> BITS_PER_FLOAT_TAG)) /\ Mask.
+#endif
+hash(immediate(Hi, Lo), Mask, I) :-
+	Lo /\ DENUMERABLE_TAG_MASK =:= TINT, !,
+	I is ((Hi << (16-BITS_PER_DENUMERABLE_TAG))+
+	      (Lo >> BITS_PER_DENUMERABLE_TAG)) /\ Mask.
+hash(immediate(Hi, Lo), Mask, I) :-
+	Specifier is BITS_PER_SYMBOL_ARITY+BITS_PER_DENUMERABLE_TAG,
+	I is ((Hi << (16-Specifier))+
+	      (Lo >> Specifier)) /\ Mask.
+
+make_template_0(0, NormalPair, Template) :- !,
+	make_template(NormalPair, Template).
+make_template_0(I, NormalPair, [_|NormalPairs]) :-
+	I1 is I-1,
+	make_template_0(I1, NormalPair, NormalPairs).
+
+make_template(NormalPair, [NormalPair|_]) :- !.
+make_template(NormalPair, [_|NormalPairs]) :-
+	make_template(NormalPair, NormalPairs).
+
+make_hash_table_0(0, _) -->> !.
+make_hash_table_0(I, [NormalPair|NormalPairs]) -->>
+	make_pair(NormalPair),
+	I1 is I-2,
+	make_hash_table_0(I1, NormalPairs).
+
+make_pair(NormalPair) -->>
+	var(NormalPair), !,
+	[word(0),
+	 word(0)].
+make_pair(pair(NormalKey, Address)) -->>
+	[word(NormalKey),
+	 word(Address)].
+@
+
+
+1.10
+log
+@Added tcp as a system register
+@
+text
+@d278 2
+a279 2
+	normalize_immediate(Source, immediate(SHi,SLo)), !,
+	[word(SHi+SLo)].
+d281 1
+@
+
+
+1.9
+log
+@Removed module system stuff
+Fixed problems with new 68K stuff
+@
+text
+@d1009 1
+@
+
+
+1.8
+log
+@*** empty log message ***
+@
+text
+@d4 1
+a4 1
+ * Copyright (C) 1992 Ralph Clarke Haygood, Thomas W. Getzinger.
+a12 24
+#if MODULAR
+module	i3_to_i4.
+import	error/2,
+	member/2.
+dynamic	macro/2.
+export	i3_to_i4/5,
+	symbol_table/4.
+#endif
+
+#if MODULAR && SOURCE
+#if AQUARIUS
+#include "top.modes"
+:- option(analyze).
+#if FLOAT
+:- option(float).
+#endif
+:- notoption(comment).
+#endif
+
+:- prolog_flag(character_escapes, _, on).
+
+:- dynamic intermediate_input/0, macro/2, noexpand/0.
+#endif
+
+a37 6
+#if MODULAR && (MODES | SOURCE)
+:- ENTRY(i3_to_i4(A,B,C,D,E),(uninit(B),uninit(D),uninit(E)),nonvar(A),
+	nonvar(A),n).
+#endif
+
+#if SOURCE
+d182 13
+a1058 1
+#endif
+a1059 5
+#if MODULAR && (MODES | SOURCE)
+:- ENTRY(symbol_table(A,B,C,D),?,?,?,n).
+#endif
+
+#if SOURCE
+a1143 5
+#endif
+
+#if MODULAR
+end i3_to_i4.
+#endif
+@
+
+
+1.7
+log
+@Added missing accumulators
+@
+text
+@d1148 1
+a1148 1
+	make_template(I1, NormalPair, NormalPairs).
+@
+
+
+1.6
+log
+@Changed to use EDCG symbol table chain, first procedure, and code.
+Fixed bug in maintaining symbol table chain for SPARC jmp instruction.
+@
+text
+@d53 1
+a53 1
+pred_info( make_hash_table,     2, [dcg]).
+d56 2
+d1125 1
+a1125 1
+hash_pair(Key-Address, Mask, pair(NormalKey, Address), I) :-
+@
+
+
+1.5
+log
+@Modified to deal with unnormalized addresses in the jmp instruction.
+@
+text
+@d37 2
+d40 18
+d74 10
+a83 11
+i3_to_i4_0([], Chain, Chain, _) -->
+	{true}.
+i3_to_i4_0([(:- intermediate_input)|Items], Chain0, Chain, FirstProcedure) -->
+!,	i3_to_i4_0(Items, Chain0, Chain, FirstProcedure).
+i3_to_i4_0([(:- macro((Head :- Body)))|Items], Chain0, Chain, FirstProcedure)
+--> !,	{retractall(macro(Head, _)),
+	 assert(macro(Head, Body))},
+	i3_to_i4_0(Items, Chain0, Chain, FirstProcedure).
+i3_to_i4_0([(:- noexpand)|Items], Chain0, Chain, FirstProcedure) --> !,
+	( {noexpand, !}
+	; {assert(noexpand)}
+d85 15
+a99 16
+	i3_to_i4_0(Items, Chain0, Chain, FirstProcedure).
+i3_to_i4_0([(:- expand)|Items], Chain0, Chain, FirstProcedure) --> !,
+	{retractall(noexpand)},
+	i3_to_i4_0(Items, Chain0, Chain, FirstProcedure).
+i3_to_i4_0([Item|Items], Chain0, Chain, FirstProcedure) -->
+	{\+ noexpand,
+	 macro(Item, Expansion), !,
+	 insert_conjunction(Expansion, Items, Items1)},
+	i3_to_i4_0(Items1, Chain0, Chain, FirstProcedure).
+i3_to_i4_0([Item|Items], Chain0, Chain, FirstProcedure) -->
+	( i3_to_i4(Item, Chain0, Chain1, FirstProcedure), !,
+	  i3_to_i4_0(Items, Chain1, Chain, FirstProcedure)
+	; {error('invalid i3 item', Item)},
+	  [invalid(i3,Item)],
+	  i3_to_i4_0(Items, Chain0, Chain, FirstProcedure)
+	).
+d108 2
+a109 2
+i3_to_i4(cmpl(Source1, Source2), Chain0, Chain, _) -->
+	{normalize_immediate(Source1, NormalSource1, Chain0, Chain)}, !,
+d111 2
+a112 2
+i3_to_i4(cmpl([Source1Address], Source2), Chain, Chain, _) --> !,
+	{normalize_address(Source1Address, NormalSource1Address)},
+d115 2
+a116 2
+i3_to_i4(cmpb(Tag, Source), Chain, Chain, _) -->
+	{normalize_tag(Tag, NormalTag)}, !,
+d119 5
+a123 5
+i3_to_i4(movl(val(tatm, Source1, Source2), Destination), Chain, Chain, _) -->
+!,	{Specifier is BITS_PER_SYMBOL_ARITY+BITS_PER_DENUMERABLE_TAG,
+	 Hi is Source1 >> (16-Specifier),
+	 Lo is ((Source1 /\ ((1 << (16-Specifier))-1)) << Specifier)+
+	       (Source2 << BITS_PER_DENUMERABLE_TAG)+TATM},
+d125 2
+a126 2
+i3_to_i4(movl(ord(atom, Source), Destination), Chain0, Chain, _) --> !,
+	{symbol_to_ordinals(Source, AtomOrdinal, _, Chain0, Chain)},
+d128 3
+a130 3
+i3_to_i4(movl(Source, [DestinationAddress]), Chain0, Chain, _) -->
+	{normalize_immediate(Source, NormalSource, Chain0, Chain)}, !,
+	{normalize_address(DestinationAddress, NormalDestinationAddress)},
+d132 3
+a134 3
+i3_to_i4(movl(Source, [DestinationAddress]), Chain, Chain, _) -->
+	{normalize_displacement_expression(Source, NormalSource)}, !,
+	{normalize_address(DestinationAddress, NormalDestinationAddress)},
+d136 2
+a137 2
+i3_to_i4(movl(Source, Destination), Chain0, Chain, _) -->
+	{normalize_immediate(Source, NormalSource, Chain0, Chain)}, !,
+d139 2
+a140 2
+i3_to_i4(movl(Source, Destination), Chain, Chain, _) -->
+	{normalize_displacement_expression(Source, NormalSource)}, !,
+d142 3
+a144 3
+i3_to_i4(movl([SourceAddress], [DestinationAddress]), Chain, Chain, _) --> !,
+	{normalize_address(SourceAddress, NormalSourceAddress),
+	 normalize_address(DestinationAddress, NormalDestinationAddress)},
+d146 2
+a147 2
+i3_to_i4(movl([SourceAddress], Destination), Chain, Chain, _) --> !,
+	{normalize_address(SourceAddress, NormalSourceAddress)},
+d149 2
+a150 2
+i3_to_i4(movl(Source, [DestinationAddress]), Chain, Chain, _) --> !,
+	{normalize_address(DestinationAddress, NormalDestinationAddress)},
+d153 3
+a155 3
+i3_to_i4(movb(Source, [DestinationAddress]), Chain0, Chain, _) -->
+	{normalize_immediate(Source, NormalSource, Chain0, Chain)}, !,
+	{normalize_address(DestinationAddress, NormalDestinationAddress)},
+d157 3
+a159 3
+i3_to_i4(movb([SourceAddress], [DestinationAddress]), Chain, Chain, _) --> !,
+	{normalize_address(SourceAddress, NormalSourceAddress),
+	 normalize_address(DestinationAddress, NormalDestinationAddress)},
+d161 2
+a162 2
+i3_to_i4(movb([SourceAddress], Destination), Chain, Chain, _) --> !,
+	{normalize_address(SourceAddress, NormalSourceAddress)},
+d164 2
+a165 2
+i3_to_i4(movb(Source, [DestinationAddress]), Chain, Chain, _) --> !,
+	{normalize_address(DestinationAddress, NormalDestinationAddress)},
+d168 1
+a168 1
+i3_to_i4(addl(tatm, Destination), Chain, Chain, _) --> !,
+d170 1
+a170 1
+i3_to_i4(addl(tint, Destination), Chain, Chain, _) --> !,
+d172 1
+a172 1
+i3_to_i4(addl(tflt, Destination), Chain, Chain, _) --> !,
+d174 2
+a175 2
+i3_to_i4(addl(Source, Destination), Chain, Chain, _) -->
+	{normalize_displacement_expression(Source, NormalSource)}, !,
+d177 2
+a178 2
+i3_to_i4(addl(Source, Destination), Chain, Chain, _) -->
+	{normalize_tagged_integer_expression(Source, NormalSource)}, !,
+d181 1
+a181 1
+i3_to_i4(subl(tint, Destination), Chain, Chain, _) --> !,
+d183 1
+a183 1
+i3_to_i4(subl(tflt, Destination), Chain, Chain, _) --> !,
+d185 2
+a186 2
+i3_to_i4(subl(Source, Destination), Chain, Chain, _) -->
+	{normalize_displacement_expression(Source, NormalSource)}, !,
+d188 2
+a189 2
+i3_to_i4(subl(Source, Destination), Chain, Chain, _) -->
+	{normalize_tagged_integer_expression(Source, NormalSource)}, !,
+d192 2
+a193 2
+i3_to_i4(andl(Source, Destination), Chain, Chain, _) -->
+	{normalize_tagged_integer_expression(Source, NormalSource)}, !,
+d196 2
+a197 2
+i3_to_i4(orl(Tag, Destination), Chain, Chain, _) -->
+        {normalize_tag(Tag, NormalizedTag)}, !,
+d199 2
+a200 2
+i3_to_i4(orl(Source, Destination), Chain, Chain, _) -->
+	{normalize_tagged_integer_expression(Source, NormalSource)}, !,
+d203 2
+a204 2
+i3_to_i4(eorl(Tag, Destination), Chain, Chain, _) -->
+        {normalize_tag(Tag, NormalizedTag)}, !,
+d206 2
+a207 2
+i3_to_i4(eorl(Source, Destination), Chain, Chain, _) -->
+	{normalize_tagged_integer_expression(Source, NormalSource)}, !,
+d210 5
+a214 4
+i3_to_i4(procedure(Procedure), Chain0, Chain, FirstProcedure) --> !,
+	( {var(FirstProcedure), !,
+	   FirstProcedure = Procedure}
+	; {true}
+d216 3
+a218 3
+	( {is_initializer(Procedure), !,
+	   declare_initializer(Procedure, Chain0, Chain1)}
+	; {Chain1 = Chain0}
+d220 1
+a220 1
+	{declare_compiled(Procedure, Chain1, Chain)},
+d223 5
+a227 4
+i3_to_i4(simple_procedure(Procedure), Chain0, Chain, FirstProcedure) --> !,
+	( {var(FirstProcedure), !,
+	   FirstProcedure = Procedure}
+	; {true}
+d229 3
+a231 3
+	( {is_initializer(Procedure), !,
+	   declare_initializer(Procedure, Chain0, Chain1)}
+	; {Chain1 = Chain0}
+d233 1
+a233 1
+	{declare_compiled(Procedure, Chain1, Chain)},
+d236 2
+a237 2
+i3_to_i4((:- declare_foreign(Procedure, Routine)), Chain0, Chain, _) --> !,
+	{declare_foreign(Procedure, Routine, Chain0, Chain)}.
+d239 2
+a240 2
+i3_to_i4(hash_table(word(Size), Pairs), Chain0, Chain, _) --> !,
+	make_hash_table(Size, Pairs, Chain0, Chain).
+d242 1
+a242 1
+i3_to_i4(Item, Chain, Chain, _) -->
+d247 2
+a248 2
+i3_to_i4(jmp(Address), Chain0, Chain, _) -->
+	{normalize_address(Address, NormalAddress)},
+d251 2
+a252 2
+i3_to_i4(cmp(Source1, Source2), Chain0, Chain, _) -->
+	{normalize_immediate(Source2, NormalSource2, Chain0, Chain)}, !,
+d255 2
+a256 2
+i3_to_i4(cmp(Source, Tag), Chain, Chain, _) -->
+	{normalize_tag(Tag, NormalTag)}, !,
+d259 3
+a261 3
+i3_to_i4(set(Source, Destination), Chain0, Chain, _) -->
+	{normalize_immediate(Source, immediate(SHi,SLo), Chain0, Chain)}, !,
+	( { SHi =:= 0, SLo >= 0, SLo =< 4095 }, !,
+d263 1
+a263 1
+        ; { SHi =:= -1, SLo < 0, SLo >= -4096 }, !,
+d265 2
+a266 2
+	; { SLo /\ 1023 =:= 0 }, !,
+	    { Hi is (SHi << 6) \/ (SLo >> 10) },
+d268 2
+a269 2
+	;   { Hi is (SHi << 6) \/ ((SLo >> 12) << 2),
+	      Lo is SLo /\ 4095 },
+d273 5
+a277 5
+i3_to_i4(mov(val(tatm, Source1, Source2), Destination), Chain, Chain, _) -->
+!,	{Specifier is BITS_PER_SYMBOL_ARITY+BITS_PER_DENUMERABLE_TAG,
+	 Hi is Source1 >> (16-Specifier),
+	 Lo is ((Source1 /\ ((1 << (16-Specifier))-1)) << Specifier)+
+	       (Source2 << BITS_PER_DENUMERABLE_TAG)+TATM},
+d279 2
+a280 2
+i3_to_i4(set(ord(atom, Source), Destination), Chain0, Chain, _) --> !,
+	{symbol_to_ordinals(Source, AtomOrdinal, _, Chain0, Chain)},
+d287 4
+a290 4
+i3_to_i4(set(Tag^Label,Destination), Chain0, Chain, _) -->
+	{normalize_tag(Tag,NTag)},!,
+	[sethi(hi(Label),Destination),or(Destination,lo(Label+NTag),
+		Destination)].
+d292 2
+a293 2
+i3_to_i4(word(Source), Chain0, Chain, _) -->
+	{normalize_immediate(Source, immediate(SHi,SLo), Chain0, Chain)}, !,
+d296 2
+a297 2
+i3_to_i4(word(Tag^Label), Chain0, Chain, _) -->
+	{normalize_tag(Tag,NTag)},!,
+d301 3
+a303 3
+i3_to_i4(st(Source, [DestinationAddress]), Chain0, Chain, _) -->
+	{normalize_immediate(Source, NormalSource, Chain0, Chain)}, !,
+	{normalize_address(DestinationAddress, NormalDestinationAddress)},
+d305 2
+a306 2
+i3_to_i4(st(Source, [DestinationAddress]), Chain, Chain, _) --> !,
+	{normalize_address(DestinationAddress, NormalDestinationAddress)},
+d308 2
+a309 2
+i3_to_i4(std(Source, [DestinationAddress]), Chain, Chain, _) --> !,
+	{normalize_address(DestinationAddress, NormalDestinationAddress)},
+d311 2
+a312 2
+i3_to_i4(mov(Source, Destination), Chain0, Chain, _) -->
+	{normalize_immediate(Source, NormalSource, Chain0, Chain)}, !,
+d314 2
+a315 2
+i3_to_i4(mov(Source, Destination), Chain, Chain, _) -->
+	{normalize_displacement_expression(Source, NormalSource)}, !,
+d317 2
+a318 2
+i3_to_i4(ld([SourceAddress], Destination), Chain, Chain, _) --> !,
+	{normalize_address(SourceAddress, NormalSourceAddress)},
+d321 3
+a323 3
+%i3_to_i4(movb(Source, [DestinationAddress]), Chain0, Chain, _) -->
+%	{normalize_immediate(Source, NormalSource, Chain0, Chain)}, !,
+%	{normalize_address(DestinationAddress, NormalDestinationAddress)},
+d325 3
+a327 3
+%i3_to_i4(movb([SourceAddress], [DestinationAddress]), Chain, Chain, _) --> !,
+%	{normalize_address(SourceAddress, NormalSourceAddress),
+%	 normalize_address(DestinationAddress, NormalDestinationAddress)},
+d329 2
+a330 2
+%i3_to_i4(movb([SourceAddress], Destination), Chain, Chain, _) --> !,
+%	{normalize_address(SourceAddress, NormalSourceAddress)},
+d332 2
+a333 2
+%i3_to_i4(movb(Source, [DestinationAddress]), Chain, Chain, _) --> !,
+%	{normalize_address(DestinationAddress, NormalDestinationAddress)},
+d336 2
+a337 2
+i3_to_i4(add(Source, Tag, Destination), Chain, Chain, _) -->
+	{normalize_tag(Tag, NormalizedTag)}, !,
+d339 2
+a340 2
+i3_to_i4(add(Source1, Source2, Destination), Chain, Chain, _) -->
+	{normalize_displacement_expression(Source2, NormalSource2)}, !,
+d342 2
+a343 2
+i3_to_i4(add(Source1, Source2, Destination), Chain, Chain, _) -->
+	{normalize_tagged_integer_expression(Source2, NormalSource2)}, !,
+d346 2
+a347 2
+i3_to_i4(addcc(Source, Tag, Destination), Chain, Chain, _) -->
+	{normalize_tag(Tag, NormalizedTag)}, !,
+d349 2
+a350 2
+i3_to_i4(addcc(Source1, Source2, Destination), Chain, Chain, _) -->
+	{normalize_displacement_expression(Source2, NormalSource2)}, !,
+d352 2
+a353 2
+i3_to_i4(addcc(Source1, Source2, Destination), Chain, Chain, _) -->
+	{normalize_tagged_integer_expression(Source2, NormalSource2)}, !,
+d356 2
+a357 2
+i3_to_i4(sub(Source, Tag, Destination), Chain, Chain, _) -->
+	{normalize_tag(Tag, NormalizedTag)}, !,
+d359 2
+a360 2
+i3_to_i4(sub(Source1, Source2, Destination), Chain, Chain, _) -->
+	{normalize_displacement_expression(Source2, NormalSource2)}, !,
+d362 2
+a363 2
+i3_to_i4(sub(Source1, Source2, Destination), Chain, Chain, _) -->
+	{normalize_tagged_integer_expression(Source2, NormalSource2)}, !,
+d366 2
+a367 2
+i3_to_i4(subcc(Source, Tag, Destination), Chain, Chain, _) -->
+	{normalize_tag(Tag, NormalizedTag)}, !,
+d369 2
+a370 2
+i3_to_i4(subcc(Source1, Source2, Destination), Chain, Chain, _) -->
+	{normalize_displacement_expression(Source2, NormalSource2)}, !,
+d372 2
+a373 2
+i3_to_i4(subcc(Source1, Source2, Destination), Chain, Chain, _) -->
+	{normalize_tagged_integer_expression(Source2, NormalSource2)}, !,
+d376 2
+a377 2
+i3_to_i4(and(Source1, Source2, Destination), Chain, Chain, _) -->
+	{normalize_tagged_integer_expression(Source2, NormalSource2)}, !,
+d380 2
+a381 2
+i3_to_i4(or(Source, Tag, Destination), Chain, Chain, _) -->
+	{normalize_tag(Tag, NormalizedTag)}, !,
+d383 2
+a384 2
+i3_to_i4(or(Source1, Source2, Destination), Chain, Chain, _) -->
+	{normalize_tagged_integer_expression(Source2, NormalSource2)}, !,
+d387 2
+a388 2
+i3_to_i4(xor(Source, Tag, Destination), Chain, Chain, _) -->
+	{normalize_tag(Tag, NormalizedTag)}, !,
+d390 2
+a391 2
+i3_to_i4(xor(Source1, Source2, Destination), Chain, Chain, _) -->
+	{normalize_tagged_integer_expression(Source2, NormalSource2)}, !,
+d394 5
+a398 4
+i3_to_i4(procedure(Procedure), Chain0, Chain, FirstProcedure) --> !,
+	( {var(FirstProcedure), !,
+	   FirstProcedure = Procedure}
+	; {true}
+d400 3
+a402 3
+	( {is_initializer(Procedure), !,
+	   declare_initializer(Procedure, Chain0, Chain1)}
+	; {Chain1 = Chain0}
+d404 1
+a404 1
+	{declare_compiled(Procedure, Chain1, Chain)},
+d407 5
+a411 4
+i3_to_i4(simple_procedure(Procedure), Chain0, Chain, FirstProcedure) --> !,
+	( {var(FirstProcedure), !,
+	   FirstProcedure = Procedure}
+	; {true}
+d413 3
+a415 3
+	( {is_initializer(Procedure), !,
+	   declare_initializer(Procedure, Chain0, Chain1)}
+	; {Chain1 = Chain0}
+d417 1
+a417 1
+	{declare_compiled(Procedure, Chain1, Chain)},
+d420 2
+a421 2
+i3_to_i4((:- declare_foreign(Procedure, Routine)), Chain0, Chain, _) --> !,
+	{declare_foreign(Procedure, Routine, Chain0, Chain)}.
+d423 2
+a424 2
+i3_to_i4(hash_table(word(Size), Pairs), Chain0, Chain, _) --> !,
+	make_hash_table(Size, Pairs, Chain0, Chain).
+d426 1
+a426 1
+i3_to_i4(Item, Chain, Chain, _) -->
+d431 2
+a432 2
+i3_to_i4(beq(Source1, Source2, Address), Chain0, Chain, _) -->
+	{normalize_immediate(Source2, NormalSource2, Chain0, Chain)}, !,
+d435 2
+a436 2
+i3_to_i4(bne(Source1, Source2, Address), Chain0, Chain, _) -->
+	{normalize_immediate(Source2, NormalSource2, Chain0, Chain)}, !,
+d439 2
+a440 2
+i3_to_i4(blt(Source1, Source2, Address), Chain, Chain, _) -->
+	{normalize_tagged_integer_expression(Source2, NormalSource2)}, !,
+d443 2
+a444 2
+i3_to_i4(bge(Source1, Source2, Address), Chain, Chain, _) -->
+	{normalize_tagged_integer_expression(Source2, NormalSource2)}, !,
+d447 2
+a448 2
+i3_to_i4(bgt(Source1, Source2, Address), Chain, Chain, _) -->
+	{normalize_tagged_integer_expression(Source2, NormalSource2)}, !,
+d451 2
+a452 2
+i3_to_i4(ble(Source1, Source2, Address), Chain, Chain, _) -->
+	{normalize_tagged_integer_expression(Source2, NormalSource2)}, !,
+d455 5
+a459 5
+i3_to_i4(li(Destination, val(tatm, Source1, Source2)), Chain, Chain, _) --> !,
+	{Specifier is BITS_PER_SYMBOL_ARITY+BITS_PER_DENUMERABLE_TAG,
+	 Hi is Source1 >> (16-Specifier),
+	 Lo is ((Source1 /\ ((1 << (16-Specifier))-1)) << Specifier)+
+	       (Source2 << BITS_PER_DENUMERABLE_TAG)+TATM},
+d461 2
+a462 2
+i3_to_i4(li(Destination, ord(atom, Source)), Chain0, Chain, _) --> !,
+	{symbol_to_ordinals(Source, AtomOrdinal, _, Chain0, Chain)},
+d464 2
+a465 2
+i3_to_i4(li(Destination, Source), Chain0, Chain, _) -->
+	{normalize_immediate(Source, NormalSource, Chain0, Chain)}, !,
+d467 2
+a468 2
+i3_to_i4(li(Destination, Source), Chain, Chain, _) -->
+	{normalize_displacement_expression(Source, NormalSource)}, !,
+d471 2
+a472 2
+i3_to_i4(lw(Destination, SourceAddress), Chain, Chain, _) --> !,
+	{normalize_address(SourceAddress, NormalSourceAddress)},
+d475 2
+a476 2
+i3_to_i4(lb(Destination, SourceAddress), Chain, Chain, _) --> !,
+	{normalize_address(SourceAddress, NormalSourceAddress)},
+d479 2
+a480 2
+i3_to_i4(sw(Source, DestinationAddress), Chain, Chain, _) --> !,
+	{normalize_address(DestinationAddress, NormalDestinationAddress)},
+d483 2
+a484 2
+i3_to_i4(sb(Source, DestinationAddress), Chain, Chain, _) --> !,
+	{normalize_address(DestinationAddress, NormalDestinationAddress)},
+d487 1
+a487 1
+i3_to_i4(addu(Destination, Source1, tatm), Chain, Chain, _) --> !,
+d489 1
+a489 1
+i3_to_i4(addu(Destination, Source1, tint), Chain, Chain, _) --> !,
+d491 1
+a491 1
+i3_to_i4(addu(Destination, Source1, tflt), Chain, Chain, _) --> !,
+d493 2
+a494 2
+i3_to_i4(addu(Destination, Source1, Source2), Chain, Chain, _) -->
+	{normalize_displacement_expression(Source2, NormalSource2)}, !,
+d496 2
+a497 2
+i3_to_i4(addu(Destination, Source1, Source2), Chain, Chain, _) -->
+	{normalize_tagged_integer_expression(Source2, NormalSource2)}, !,
+d500 1
+a500 1
+i3_to_i4(addu(Destination, tatm), Chain, Chain, _) --> !,
+d502 1
+a502 1
+i3_to_i4(addu(Destination, tint), Chain, Chain, _) --> !,
+d504 1
+a504 1
+i3_to_i4(addu(Destination, tflt), Chain, Chain, _) --> !,
+d506 2
+a507 2
+i3_to_i4(addu(Destination, Source), Chain, Chain, _) -->
+	{normalize_displacement_expression(Source, NormalSource)}, !,
+d509 2
+a510 2
+i3_to_i4(addu(Destination, Source), Chain, Chain, _) -->
+	{normalize_tagged_integer_expression(Source, NormalSource)}, !,
+d513 1
+a513 1
+i3_to_i4(subu(Destination, Source1, tint), Chain, Chain, _) --> !,
+d515 1
+a515 1
+i3_to_i4(subu(Destination, Source1, tflt), Chain, Chain, _) --> !,
+d517 2
+a518 2
+i3_to_i4(subu(Destination, Source1, Source2), Chain, Chain, _) -->
+	{normalize_displacement_expression(Source2, NormalSource2)}, !,
+d520 2
+a521 2
+i3_to_i4(subu(Destination, Source1, Source2), Chain, Chain, _) -->
+	{normalize_tagged_integer_expression(Source2, NormalSource2)}, !,
+d524 1
+a524 1
+i3_to_i4(subu(Destination, tint), Chain, Chain, _) --> !,
+d526 1
+a526 1
+i3_to_i4(subu(Destination, tflt), Chain, Chain, _) --> !,
+d528 2
+a529 2
+i3_to_i4(subu(Destination, Source), Chain, Chain, _) -->
+	{normalize_displacement_expression(Source, NormalSource)}, !,
+d531 2
+a532 2
+i3_to_i4(subu(Destination, Source), Chain, Chain, _) -->
+	{normalize_tagged_integer_expression(Source, NormalSource)}, !,
+d535 2
+a536 2
+i3_to_i4(and(Destination, Source1, Source2), Chain, Chain, _) -->
+	{normalize_tagged_integer_expression(Source2, NormalSource2)}, !,
+d539 2
+a540 2
+i3_to_i4(and(Destination, Source), Chain, Chain, _) -->
+	{normalize_tagged_integer_expression(Source, NormalSource)}, !,
+d543 2
+a544 2
+i3_to_i4(or(Destination, Source1, Source2), Chain, Chain, _) -->
+	{normalize_tagged_integer_expression(Source2, NormalSource2)}, !,
+d547 2
+a548 2
+i3_to_i4(or(Destination, Source), Chain, Chain, _) -->
+	{normalize_tagged_integer_expression(Source, NormalSource)}, !,
+d551 2
+a552 2
+i3_to_i4(xor(Destination, Source, Tag), Chain, Chain, _) -->
+        {normalize_tag(Tag, NormalizedTag)}, !,
+d554 2
+a555 2
+i3_to_i4(xor(Destination, Source1, Source2), Chain, Chain, _) -->
+	{normalize_tagged_integer_expression(Source2, NormalSource2)}, !,
+d558 2
+a559 2
+i3_to_i4(xor(Destination, Tag), Chain, Chain, _) -->
+        {normalize_tag(Tag, NormalizedTag)}, !,
+d561 2
+a562 2
+i3_to_i4(xor(Destination, Source), Chain, Chain, _) -->
+	{normalize_tagged_integer_expression(Source, NormalSource)}, !,
+d565 5
+a569 4
+i3_to_i4(procedure(Procedure), Chain0, Chain, FirstProcedure) --> !,
+	( {var(FirstProcedure), !,
+	   FirstProcedure = Procedure}
+	; {true}
+d571 3
+a573 3
+	( {is_initializer(Procedure), !,
+	   declare_initializer(Procedure, Chain0, Chain1)}
+	; {Chain1 = Chain0}
+d575 1
+a575 1
+	{declare_compiled(Procedure, Chain1, Chain)},
+d578 5
+a582 4
+i3_to_i4(simple_procedure(Procedure), Chain0, Chain, FirstProcedure) --> !,
+	( {var(FirstProcedure), !,
+	   FirstProcedure = Procedure}
+	; {true}
+d584 3
+a586 3
+	( {is_initializer(Procedure), !,
+	   declare_initializer(Procedure, Chain0, Chain1)}
+	; {Chain1 = Chain0}
+d588 1
+a588 1
+	{declare_compiled(Procedure, Chain1, Chain)},
+d591 2
+a592 2
+i3_to_i4((:- declare_foreign(Procedure, Routine)), Chain0, Chain, _) --> !,
+	{declare_foreign(Procedure, Routine, Chain0, Chain)}.
+d594 2
+a595 2
+i3_to_i4(hash_table(word(Size), Pairs), Chain0, Chain, _) --> !,
+	make_hash_table(Size, Pairs, Chain0, Chain).
+d597 1
+a597 1
+i3_to_i4(Item, Chain, Chain, _) -->
+d602 3
+a604 3
+i3_to_i4(set(Source, Destination), Chain0, Chain, _) -->
+	{normalize_immediate(Source, immediate(SHi,SLo), Chain0, Chain)}, !,
+	( { SHi =:= 0, SLo >= 0, SLo =< 8191 }, !,
+d606 1
+a606 1
+        ; { SHi =:= -1, SLo < 0, SLo >= -8192 }, !,
+d608 2
+a609 2
+	; { SLo /\ 2047 =:= 0 }, !,
+	    { Hi is (SHi << 5) \/ (SLo >> 11) },
+d611 2
+a612 2
+	;   { Hi is (SHi << 5) \/ (SLo >> 11),
+	      Lo is SLo /\ 2047 },
+d615 6
+a620 6
+i3_to_i4(set(val(tatm, Source1, Source2), Destination), Chain, Chain, _) -->
+!,	{Specifier is BITS_PER_SYMBOL_ARITY+BITS_PER_DENUMERABLE_TAG,
+	 SHi is Source1 >> (16-Specifier),
+	 SLo is ((Source1 /\ ((1 << (16-Specifier))-1)) << Specifier)+
+	       (Source2 << BITS_PER_DENUMERABLE_TAG)+TATM},
+	( { SHi =:= 0, SLo >= 0, SLo =< 8191 }, !,
+d622 1
+a622 1
+        ; { SHi =:= -1, SLo < 0, SLo >= -8192 }, !,
+d624 2
+a625 2
+	; { SLo /\ 2047 =:= 0 }, !,
+	    { Hi is (SHi << 5) \/ (SLo >> 11) },
+d627 2
+a628 2
+	;   { Hi is (SHi << 5) \/ (SLo >> 11),
+	      Lo is SLo /\ 2047 },
+d631 3
+a633 3
+i3_to_i4(set(ord(atom, Source), Destination), Chain0, Chain, _) --> !,
+	{symbol_to_ordinals(Source, AtomOrdinal, _, Chain0, Chain)},
+	( { AtomOrdinal =< 8191 }, !,
+d635 2
+a636 2
+        ; { AtomOrdinal /\ 2047 =:= 0 }, !,
+	    { Hi is AtomOrdinal >> 11 },
+d638 2
+a639 2
+	;   { Hi is AtomOrdinal >> 11,
+	      Lo is AtomOrdinal /\ 2047 },
+d643 2
+a644 2
+i3_to_i4(stw(Source, [DestinationAddress]), Chain, Chain, _) --> !,
+	{normalize_address(DestinationAddress, NormalDestinationAddress)},
+d646 2
+a647 2
+i3_to_i4(fstws(Source, [DestinationAddress]), Chain, Chain, _) --> !,
+	{normalize_address(DestinationAddress, NormalDestinationAddress)},
+d649 2
+a650 2
+i3_to_i4(stwm(Source, [DestinationAddress]), Chain, Chain, _) --> !,
+	{normalize_address(DestinationAddress, NormalDestinationAddress)},
+d652 2
+a653 2
+i3_to_i4(ldw([SourceAddress], Destination), Chain, Chain, _) --> !,
+	{normalize_address(SourceAddress, NormalSourceAddress)},
+d655 2
+a656 2
+i3_to_i4(fldws([SourceAddress], Destination), Chain, Chain, _) --> !,
+	{normalize_address(SourceAddress, NormalSourceAddress)},
+d658 2
+a659 2
+i3_to_i4(ldwm([SourceAddress], Destination), Chain, Chain, _) --> !,
+	{normalize_address(SourceAddress, NormalSourceAddress)},
+d662 2
+a663 2
+i3_to_i4('comib,='(Tag, Source, Address), Chain, Chain, _) -->
+	{normalize_tag(Tag, NormalTag)}, !,
+d665 2
+a666 2
+i3_to_i4('comib,='(Source1, Source2, Address), Chain0, Chain, _) -->
+	{normalize_immediate(Source1, NormalSource1, Chain0, Chain)}, !,
+d668 2
+a669 2
+i3_to_i4('comib,<>'(Tag, Source, Address), Chain, Chain, _) -->
+	{normalize_tag(Tag, NormalTag)}, !,
+d671 2
+a672 2
+i3_to_i4('comib,<>'(Source1, Source2, Address), Chain0, Chain, _) -->
+	{normalize_immediate(Source1, NormalSource1, Chain0, Chain)}, !,
+d674 2
+a675 2
+i3_to_i4('comib,>'(Source1, Source2, Address), Chain0, Chain, _) -->
+	{normalize_immediate(Source1, NormalSource1, Chain0, Chain)}, !,
+d677 2
+a678 2
+i3_to_i4('comib,>='(Source1, Source2, Address), Chain0, Chain, _) -->
+	{normalize_immediate(Source1, NormalSource1, Chain0, Chain)}, !,
+d680 2
+a681 2
+i3_to_i4('comib,<'(Source1, Source2, Address), Chain0, Chain, _) -->
+	{normalize_immediate(Source1, NormalSource1, Chain0, Chain)}, !,
+d683 2
+a684 2
+i3_to_i4('comib,<='(Source1, Source2, Address), Chain0, Chain, _) -->
+	{normalize_immediate(Source1, NormalSource1, Chain0, Chain)}, !,
+d686 2
+a687 2
+i3_to_i4('comib,>>'(Source1, Source2, Address), Chain0, Chain, _) -->
+	{normalize_immediate(Source1, NormalSource1, Chain0, Chain)}, !,
+d689 2
+a690 2
+i3_to_i4('comib,>>='(Source1, Source2, Address), Chain0, Chain, _) -->
+	{normalize_immediate(Source1, NormalSource1, Chain0, Chain)}, !,
+d692 2
+a693 2
+i3_to_i4('comib,<<'(Source1, Source2, Address), Chain0, Chain, _) -->
+	{normalize_immediate(Source1, NormalSource1, Chain0, Chain)}, !,
+d695 2
+a696 2
+i3_to_i4('comib,<<='(Source1, Source2, Address), Chain0, Chain, _) -->
+	{normalize_immediate(Source1, NormalSource1, Chain0, Chain)}, !,
+d699 2
+a700 2
+i3_to_i4(addi(Tag, Source, Destination), Chain, Chain, _) -->
+	{normalize_tag(Tag, NormalizedTag)}, !,
+d702 2
+a703 2
+i3_to_i4(addi(Imm, Source, Destination), Chain, Chain, _) -->
+	{normalize_displacement_expression(Imm, NormalImm)}, !,
+d705 2
+a706 2
+i3_to_i4(addi(Imm, Source, Destination), Chain, Chain, _) -->
+	{normalize_tagged_integer_expression(Imm, NormalImm)}, !,
+d709 2
+a710 2
+i3_to_i4(subi(Tag, Source, Destination), Chain, Chain, _) -->
+	{normalize_tag(Tag, NormalizedTag)}, !,
+d712 2
+a713 2
+i3_to_i4(subi(Imm, Source, Destination), Chain, Chain, _) -->
+	{normalize_displacement_expression(Imm, NormalImm)}, !,
+d715 2
+a716 2
+i3_to_i4(subi(Imm, Source, Destination), Chain, Chain, _) -->
+	{normalize_tagged_integer_expression(Imm, NormalImm)}, !,
+d719 2
+a720 2
+%i3_to_i4(andl(Source, Destination), Chain, Chain, _) -->
+%	{normalize_tagged_integer_expression(Source, NormalSource)}, !,
+d723 2
+a724 2
+%i3_to_i4(orl(Source, Destination), Chain, Chain, _) -->
+%	{normalize_tagged_integer_expression(Source, NormalSource)}, !,
+d727 2
+a728 2
+%i3_to_i4(eorl(Source, Destination), Chain, Chain, _) -->
+%	{normalize_tagged_integer_expression(Source, NormalSource)}, !,
+d731 3
+a733 3
+i3_to_i4(extru(Source, Position, Length, Destination), Chain0, Chain, _) -->
+	{normalize_immediate(Position, NormalPosition, Chain0, Chain1)},
+	{normalize_immediate(Length, NormalLength, Chain1, Chain)}, !,
+d736 3
+a738 3
+i3_to_i4(zdep(Source, Position, Length, Destination), Chain0, Chain, _) -->
+	{normalize_immediate(Position, NormalPosition, Chain0, Chain1)},
+        {normalize_immediate(Length, NormalLength, Chain1, Chain)}, !,
+d741 4
+a744 4
+i3_to_i4(depi(Source, Position, Length, Destination), Chain0, Chain, _) -->
+	{normalize_tag(Source, NormalSource)},
+	{normalize_immediate(Position, NormalPosition, Chain0, Chain1)},
+        {normalize_immediate(Length, NormalLength, Chain1, Chain)}, !,
+d746 4
+a749 4
+i3_to_i4(depi(Source, Position, Length, Destination), Chain0, Chain, _) -->
+	{normalize_immediate(Source, NormalSource, Chain0, Chain1)},
+	{normalize_immediate(Position, NormalPosition, Chain1, Chain2)},
+        {normalize_immediate(Length, NormalLength, Chain2, Chain)}, !,
+d752 5
+a756 4
+i3_to_i4(procedure(Procedure), Chain0, Chain, FirstProcedure) --> !,
+	( {var(FirstProcedure), !,
+	   FirstProcedure = Procedure}
+	; {true}
+d758 3
+a760 3
+	( {is_initializer(Procedure), !,
+	   declare_initializer(Procedure, Chain0, Chain1)}
+	; {Chain1 = Chain0}
+d762 1
+a762 1
+	{declare_compiled(Procedure, Chain1, Chain)},
+d765 5
+a769 4
+i3_to_i4(simple_procedure(Procedure), Chain0, Chain, FirstProcedure) --> !,
+	( {var(FirstProcedure), !,
+	   FirstProcedure = Procedure}
+	; {true}
+d771 3
+a773 3
+	( {is_initializer(Procedure), !,
+	   declare_initializer(Procedure, Chain0, Chain1)}
+	; {Chain1 = Chain0}
+d775 1
+a775 1
+	{declare_compiled(Procedure, Chain1, Chain)},
+d778 2
+a779 2
+i3_to_i4((:- declare_foreign(Procedure, Routine)), Chain0, Chain, _) --> !,
+	{declare_foreign(Procedure, Routine, Chain0, Chain)}.
+d781 2
+a782 2
+i3_to_i4(hash_table(word(Size), Pairs), Chain0, Chain, _) --> !,
+	make_hash_table(Size, Pairs, Chain0, Chain).
+d784 1
+a784 1
+i3_to_i4(Item, Chain, Chain, _) -->
+d789 1
+a789 1
+normalize_immediate(Integer, immediate(0,Integer), Chain, Chain) :-
+d792 1
+a792 1
+normalize_immediate(I1-I2, immediate(Hi,Lo), Chain, Chain) :-
+d798 1
+a798 1
+normalize_immediate(Float, Immediate, Chain, Chain) :-
+d803 1
+a803 1
+normalize_immediate(Tag, Immediate, Chain, Chain) :-
+d806 1
+a806 1
+normalize_immediate(TaggedFloatExpression, Immediate, Chain, Chain) :-
+d809 1
+a809 1
+normalize_immediate(TaggedIntegerExpression, Immediate, Chain, Chain) :-
+d812 2
+a813 2
+normalize_immediate(Symbol, Immediate, Chain0, Chain) :-
+	normalize_symbol(Symbol, Immediate, Chain0, Chain).
+d924 2
+a925 2
+normalize_symbol(Symbol, immediate(Hi, Lo), Chain0, Chain) :-
+	symbol_to_ordinals(Symbol, AtomOrdinal, Arity, Chain0, Chain),
+d1112 4
+a1115 4
+make_hash_table(Size, Pairs, Chain0, Chain) -->
+	{Mask is (Size >> 2)-1,
+	 make_template(Pairs, Mask, Template, Chain0, Chain)},
+	make_hash_table(Size, Template).
+d1117 5
+a1121 5
+make_template([], _, _, Chain, Chain).
+make_template([Pair|Pairs], Mask, Template, Chain0, Chain) :-
+	hash_pair(Pair, Mask, NormalPair, I, Chain0, Chain1),
+	make_template(I, NormalPair, Template),
+	make_template(Pairs, Mask, Template, Chain1, Chain).
+d1123 2
+a1124 3
+hash_pair(Key-Address, Mask, pair(NormalKey, Address), I,
+	  Chain0, Chain) :-
+	normalize_immediate(Key, NormalKey, Chain0, Chain),
+d1142 1
+a1142 1
+make_template(0, NormalPair, Template) :- !,
+d1144 1
+a1144 1
+make_template(I, NormalPair, [_|NormalPairs]) :-
+d1152 2
+a1153 2
+make_hash_table(0, _) --> !.
+make_hash_table(I, [NormalPair|NormalPairs]) -->
+d1155 2
+a1156 2
+	{I1 is I-2},
+	make_hash_table(I1, NormalPairs).
+d1158 2
+a1159 2
+make_pair(NormalPair) -->
+	{var(NormalPair)}, !,
+d1162 1
+a1162 1
+make_pair(pair(NormalKey, Address)) -->
+@
+
+
+1.4
+log
+@*** empty log message ***
+@
+text
+@d227 4
+@
+
+
+1.3
+log
+@changed const_term to word for #if CONST_TERM
+@
+text
+@d262 1
+d271 1
+@
+
+
+1.2
+log
+@ Committed to some BAM changes.
+@
+text
+@d267 1
+a267 1
+i3_to_i4(const_term(Source), Chain0, Chain, _) -->
+d270 1
+a270 1
+i3_to_i4(const_term(Tag^Label), Chain0, Chain, _) -->
+@
+
+
+1.1
+log
+@Initial revision
+@
+text
+@a1090 1
+#if BAM_MODS
+a1091 3
+# else
+hash_pair(pair(Key,Address), Mask, pair(NormalKey, Address), I,
+#endif
+@

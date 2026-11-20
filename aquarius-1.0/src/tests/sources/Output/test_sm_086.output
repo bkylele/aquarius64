@@ -1,0 +1,11 @@
+hamilton 1:
+hamilton 2:
+[a,c,e,d,b]
+stree1 1:
+[a-b,b-c,b-d]
+stree2 1:
+[b-d,b-c,a-b]
+stree1 2:
+[a-b,b-d,b-c,d-e]
+stree2 2:
+[d-e,b-c,b-d,a-b]

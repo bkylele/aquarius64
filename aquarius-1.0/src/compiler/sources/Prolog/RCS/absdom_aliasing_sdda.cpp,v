@@ -1,0 +1,708 @@
+head     1.1;
+branch   ;
+access   rhaygood;
+symbols  ;
+locks    ; strict;
+comment  @@;
+
+
+1.1
+date     93.02.12.11.11.45;  author tgetzing;  state Exp;
+branches ;
+next     ;
+
+
+desc
+@This is an abstract domain for aliasing, as given by SDDA.
+@
+
+
+
+1.1
+log
+@Initial revision
+@
+text
+@/*
+ * compiler/sources/Prolog/absdom_aliasing_sdda.cpp is part of Aquarius Prolog.
+ *
+ * Copyright (C) 1992 Tom Getzinger.
+ */
+
+#include "config.h"
+#include "compile_options.h"
+
+#if FAIL && FAIL_ALIASING
+
+%
+% This file implements the operations needed to perform abstract interpretation
+% using a given abstract domain.  It operates on abstract descriptions,
+% which are typically represented as terms with the functor 'desc' and an
+% arity sufficient to hold the number of different pieces of the description
+% that are required.  These sub-descriptions could be lists of
+% variable-mode pairs (see aiutil.pl), sets of variables, sets of sets of
+% variables, propositional statements, or any other representation which
+% simplifies the implementation of the operations for a given abstract
+% domain.
+%
+% The specific abstract domain implemented in this file is the aliasing
+% domain defined by Chang and Citrin for Static Data Dependency Analysis.
+% This domain is the set of definitely ground variables, independent variables,
+% and coupled variables. The description of the domain is a triple, as follows:
+% desc( [set of ground variables], [ [1st coupling group], ...,
+%	[Nth coupling group] ] ).
+% For example: desc( [X,Y,Z], [ [U], [V], [W], [A,B,C], [D,E,F] ] ).
+% Note that independent variables are represented as singleton coupling groups.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Accumulator definition
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%
+% Define accumulators
+%
+
+pass_info( prinfo ).
+pass_info( clinfo ).
+
+acc_info( defs,     T, In, Out, table_command(T,In,Out) ).
+acc_info( entry,    T, In, Out, table_command(T,In,Out) ).
+acc_info( exit,     T, In, Out, table_command(T,In,Out) ).
+acc_info( builtins, T, In, Out, table_command(T,In,Out) ).
+
+pred_info( prepare_head,       2, [entry]           ).
+pred_info( prepare_clause,     5, [entry]           ).
+pred_info( prepare_tail,       3, [entry]           ).
+pred_info( abs_int_entry,      5, [prinfo]          ).
+pred_info( initialize,         3, [prinfo,clinfo]   ).
+pred_info( terminate,          3, [prinfo,clinfo]   ).
+pred_info( abs_int_exit,       6, [prinfo]          ).
+pred_info( abs_int_builtin,    3, [builtins,clinfo] ).
+pred_info( abs_int_unknown,    3, [clinfo]          ).
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% init_absdom
+%
+% This predicate performs any initialization required for the abstract domain
+% implementation.  Since there are no arguments, the only impact this can have
+% is on dynamic predicates.  Hopefully, people aren't using this style of
+% programming, since it makes debugging with backtracking hard to do, but
+% we provide the hook, just in case.
+
+%init_absdom.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% term_absdom
+%
+% This predicate performs any termination required for the abstract domain
+% implementation.  Since there are no arguments, the only impact this can have
+% is on dynamic predicates.  Hopefully, people aren't using this style of
+% programming, since it makes debugging with backtracking hard to do, but
+% we provide the hook, just in case.
+
+%term_absdom.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% top_desc( Top )
+%
+% This predicate can be used to test if a description is equivalent to 'top'
+% or to return a top description.  Usually, 'top' will be given by the atom,
+% top.  This should be tested for (returned by) the first clause, followed by
+% a cut.  If there are other descriptions equivalent to 'top', they should be
+% tested for in subsequent clauses.  This ensures that using this predicate
+% to obtain a 'top' description will only succeed once.
+
+%top_desc( top ).
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% write_desc( Desc, ClVars, Indent )
+%
+% This predicate is used to produce a human-readable form of a description.
+% ClVars is a list of variables in the clause, starting with the head vars.
+% Every line it writes must be preceded by Indent.  FAIL assumes this predicate
+% writes its output on one or more lines.  A simple implementation of this is:
+% write_desc( Desc, _, Indent ) :- write(Indent), write(Desc), nl.
+
+write_desc( bottom, _, Indent ) :-
+	write( Indent ), write( 'BOTTOM' ), nl.
+write_desc( desc([],[]), _, Indent ) :-
+	write( Indent ), write( 'TOP' ), nl.
+write_desc( Desc, ClVars, Indent ) :-
+	copy_term( ClVars+Desc, NewVars+desc(Ground,Coupled) ),
+	numbervars( NewVars, 0, _ ),
+	( Ground == [] ->
+	    true
+	;
+	    write( Indent ), write( 'Ground:      ' ),
+	    write_vars( Ground ), nl
+	),
+	( Coupled == [] ->
+	    true
+	;
+	    write_coupled( Coupled, Indent )
+	).
+
+write_coupled( [], _ ).
+write_coupled( [[V]|Cs], Indent ) :-
+	write( Indent ), write( 'Independent: ' ), write( V ), nl,
+	write_coupled( Cs, Indent ).
+write_coupled( [C|Cs], Indent ) :-
+	write( Indent ), write( 'Coupled:     ' ), write_vars( C ), nl,
+	write_coupled( Cs, Indent ).
+
+write_vars( [] ).
+write_vars( [V|Vs] ) :-
+	write( V ),
+	write( ' ' ),
+	write_vars( Vs ).
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% desc_implies( State, Desc )
+%
+% This predicate determines if the given execution State is implied by the
+% given Description.  State can be used to describe any execution state
+% representable by your abstract descriptions.  It is meant, however, to
+% provide information useful to the compiler.  The compiler performs the
+% following state tests:
+%     nonvar(X) - the variable X has a principle functor
+%     unbound(X) - the variable X does not have a principle functor
+
+%desc_implies( nonvar(X), GroundVars ) :- !,
+%	inv( X, GroundVars ).
+%
+%desc_implies( unbound(X), _ ) :- !, fail.
+%
+%desc_implies( State, _ ) :- fatal( ['test for unknown state: ',State] ).
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% prepare_head( Head, PrInfo )
+%
+% This predicate is called before analysis begins, to obtain domain-specific
+% static information (PrData) about a predicate (Head), that is useful in the
+% analysis.  By doing this before the analysis, work that would otherwise need
+% to be done each time a predicate is reanalyzed can be done once.  An example
+% of this type of information is a list of variables in the head.  This
+% This information can be updated as each clause in the predicate is prepared.
+%
+% For our domain, this consists of collecting the set of variables in the
+% head (i.e., sorting the arguments).
+
+prepare_head( Head, HeadVars ) -->>
+	Head =.. [_|HeadArgs],
+	sort( HeadArgs, HeadVars ).
+
+	
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% prepare_clause( Head, Clause, ClInfo, PrInfI, PrInfO )
+%
+% This predicate is called before analysis begins, to obtain domain-specific
+% static information (ClInfo) about a clause (Head:-Clause), that is useful in
+% the analysis.  By doing this before the analysis, work that would otherwise
+% need to be done each time a clause is reanalyzed can be done once.  Examples
+% of this type of information are a list of variables in the clause, a list of
+% duplicate variables in the clause, or other things which can be determined
+% by looking at the clause, itself.
+%
+% For our domain, this collects the set of variables appearing only in the
+% body.
+
+prepare_clause( _Head, Body, BodyOnlyVars, HeadVars, HeadVars ) -->>
+	varset( Body, BodyVars ),
+	diffv( BodyVars, HeadVars, BodyOnlyVars ).
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% prepare_tail( NaAr, PrInfoI, PrInfoO )
+%
+% This predicate is called before analysis begins, to update a predicate's
+% entry description with domain-specific static information gathered using
+% prepare_pred and prepare_clause.
+%
+% For our domain, this is not needed.
+
+prepare_tail( _NaAr, PrInfo, PrInfo ) -->> !.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% formulas_to_descs( Head, Entry_Formula, Exit_Formula, BindVars, Entry_Desc,
+%                    Exit_Desc )
+%
+% This predicate converts Aquarius-style mode formulas (Entry_Formula and
+% Exit_Formula) describing the state of a predicate whose head is given by Head
+% into abstract descriptions (Entry_Desc and Exit_Desc).  BindVars is a set
+% of variables possibly bound by the predicate.
+%
+% This is done by the following:
+% 1) If the mode formulas only contain "true" which means no mode information,
+%    then put all the variables in the head into one coupled group.
+% 2) If the mode formulas contain some mode information, then
+%    i.  use var_mode_set to get the ground and independent variables.
+%    ii. use vars_mode_set to get the coupled variable sets.
+
+formulas_to_descs( Head, Entry_Formula, Exit_Formula, _,
+		   Entry_Desc, Exit_Desc ) :-
+	formula_to_desc( Entry_Formula, Head, Entry_Desc ),
+	formula_to_desc( Exit_Formula,  Head, Exit_Desc  ).
+
+formula_to_desc( fail, _, bottom ) :- !.
+formula_to_desc( true, Head, desc( [], CGs ) ) :- !,
+	varset( Head, Head_Vars ),
+	( Head_Vars == [] ->
+	    CGs = []
+	;
+	    CGs = [Head_Vars]
+	).
+formula_to_desc( Formula, Head, desc( Ground_Vars, CGs ) ) :-
+	ground_set( Formula, Ground_Vars ),
+        var_mode_set( Formula, ind, Ind_Vars ),
+	vars_mode_set( Formula, coupled, Coupled_Vars ),
+	vars_to_coupling_groups( Ind_Vars, CGs, Coupled_Vars ).
+
+vars_to_coupling_groups( [] ) --> !.
+vars_to_coupling_groups( [V|Vs] ) -->
+	[[V]],
+	vars_to_coupling_groups( Vs ).
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% descs_to_formulas( Head, Entry_Desc, Exit_Desc, Entry_Formula, Exit_Formula )
+%
+% This predicate converts abstract descriptions (Entry_Desc and Exit_Desc)
+% defined over the variables in the head of a predicate (Head) into Aquarius-
+% style mode formulas (Entry_Formula and Exit_Formula).
+%
+% Notes:
+%  1) Desc might be bottom (indicating unreachable) or variable (indicating
+%     never reached),in this case the Formula is Fail.
+%  2) Convert desc( Gnd_Vars, Coupled_Var_Sets ) to
+%     ground(Var1_g),..,ground(VarI_g),ind(Var1_ind),..,ind(VarJ_ind),
+%           coupled(Vars1),..,coupled(VarsN),true.
+
+descs_to_formulas( _Head, Entry_Desc, Exit_Desc, Entry_Formula,
+	           Exit_Formula ) :-
+	% Convert entry description
+	( Entry_Desc = bottom -> % This handles bottom and var
+	    Entry_Formula = fail
+	;
+	    convert_formula( Entry_Desc, Entry_Formula, true )
+	),
+	% Convert exit description
+	( Exit_Desc = bottom -> % This handles bottom and var
+	    Exit_Formula = fail
+	;
+	    convert_formula( Exit_Desc, Exit_Formula, true )
+	).
+
+convert_formula( desc( Gnd_Vars, Cpl_Var_Sets ) ) -->
+      ground_formula( Gnd_Vars ),
+      coupled_formula( Cpl_Var_Sets ).
+
+
+ground_formula( [] ) --> !.
+ground_formula( [Var|Vars] ) -->
+	co( ground(Var) ),
+	ground_formula( Vars ).
+
+coupled_formula( [] ) --> !.
+coupled_formula( [[Var]|Rest] ) --> !,
+	co( ind(Var) ),
+	coupled_formula( Rest ).
+coupled_formula( [Coupled_Vars|Rest] ) -->
+        co( coupled(Coupled_Vars) ), 
+        coupled_formula( Rest ).
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% less_than( Desc1, Desc2 )
+%
+% This predicate provides the order relation for values in the abstract
+% domain (abstract descriptions).  It succeeds if Desc1 is <= Desc2.
+% Otherwise, it fails.  It assumes that Desc1 and Desc2 are descriptions over
+% the same set of variables.
+%
+% Desc1 is <= Desc2 iff
+% 1. Desc1 is bottom, or
+% 2. Independent variables for Desc1 do not appear in Ground variables set for
+%    Desc2 and coupled groups for Desc1 are covered by coupled groups for
+%    Desc2.
+
+less_than( bottom, _Desc2 ) :- !.		% case 1
+less_than( desc(G1,C1), desc(G2,C2) ) :-	% case 2
+	subsetv( G2, G1 ),
+	coupled_less_than( C1, C2 ).
+
+coupled_less_than( [], _C2 ) :- !.
+coupled_less_than( _C1, [] ) :- !, fail.
+coupled_less_than( [C1|C1s], C2s ) :-
+	coupled_covers( C2s, C1 ),
+	coupled_less_than( C1s, C2s ).
+
+% coupled_covers( CGs, CG ) succeeds if a coupling group in CGs "covers" CG.
+coupled_covers( [], _C1 ) :- fail.
+coupled_covers( [C2|C2s], C1 ) :-
+	( subsetv( C1, C2 ), !
+	; coupled_covers( C2s, C1 ) ).
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% upper_bound( Desc1, Desc2, Upper_Desc )
+%
+% This predicate takes the least upper bound of two abstract descriptions
+% (Desc1 and Desc2) and returns it as Upper_Desc.  It assumes that the set of
+% variables in both descriptions are the same.
+%
+% 1. The upper_bound of (bottom,X) or (X,bottom) = X
+% 2. Rules:  (ground, ground)=ground
+%            (ground,ind)=ind
+%            (ground,coupled)=coupled
+%            (ind, coupled)=coupled
+%            (ind,ind)=ind
+%            (coupled_group1, coupled_group2)=
+%		Union(coupled_group1,coupled_group2)  
+
+upper_bound( bottom, Upper_Desc, Upper_Desc ) :- !.
+upper_bound( Upper_Desc, bottom, Upper_Desc ) :- !.
+upper_bound( desc(G1,C1), desc(G2,C2), desc(UG,UC) ) :-
+	intersectv( G1, G2, UG ),
+	combine_coupling( C1, C2, UC ).
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% abs_int_entry( Last,Goal, Head, Init_Desc, Head_Desc )
+%
+% This predicate performs abstract interpretation of predicate entry.
+% Given the description valid before interpreting a Goal (Init_Desc), it
+% computes the description valid after unification with the predicate head
+% (Head_Desc).  Currently, the Head contains unique variables as arguments.
+% Abstract interpretation consists of things like restricting the description
+% to information about only those variables involved in the predicate and
+% renaming to the names in the predicate head.
+%
+% If Init_Desc = bottom, bottom is returned for Head_Desc.  This shouldn't
+% happen, however, since if it does there is no point in continuing with the
+% predicate.  Otherwise, Head_Desc is computed as follows:
+%   1) For each head argument:
+%        - The argument is ground iff all variables in the call argument are
+%          ground.
+%        - The argument is independent iff no variables in the argument are
+%          coupled, no variables are duplicated in the call, and at least one
+%          is independent.
+%	 - Otherwise, the argument is coupled with whatever other arguments
+%	   contain the same variables, or variables coupled with variables in
+%          this argument.
+
+abs_int_entry( _Last, _Goal, _Head, bottom, bottom ) -->> !. % shouldn't happen
+abs_int_entry( _Last, Goal, Head, Init_Desc, Head_Desc ) -->>
+        init( Head, Head_Desc0 ),
+	pass( Head, Goal, Head_Desc0, Init_Desc, Head_Desc ).
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% initialize( Clause, Head_Desc, First_Desc )
+%
+% This predicate extends the description valid after unification with the
+% head of a clause to include information obtainable from the clause. This
+% can include information such as all variables in the clause, not in the
+% head, are unbound.
+%
+% For our abstract domain, this adds the variables appearing only in the
+% body as independent variables.
+
+initialize( Clause, desc(G,Head_C), desc(G,First_C) ) -->> 
+        Body_Vars/clinfo,
+	vars_to_coupling_groups( Body_Vars, First_C, Head_C ).
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% terminate( Clause, Last_Desc, Succ_Desc )
+%
+% This predicate modifies the description valid at the end of a clause to
+% include or exclude information because the clause is completed.  This can
+% be such things as restricting the description to only head variables.
+% Doing this reduces the amount of information saved in the predicate exit
+% description and can therefore reduce the number of iterations required to
+% reach a fixpoint.
+%
+% For our domain, this consists of restricting the description to only those
+% variables in the head of the clause.
+
+terminate( _Clause, bottom, bottom ) -->> !.
+
+terminate( Clause, desc(Last_G,Last_C), desc(Succ_G,Succ_C) ) -->>
+	Head_Vars/prinfo,
+	intersectv( Last_G, Head_Vars, Succ_G ),
+        restrict_c( Last_C, Head_Vars, Succ_C, [] ).
+
+% restrict_c( CG, Vars, CG_Out, CG_Accum )
+% Restrict coupling groups (CG) to variables in Vars.
+
+restrict_c( [], _ ) --> !.
+restrict_c( [CG|CGs], Vars ) -->
+	{intersectv( Vars, CG, NewCG )},
+	( {NewCG = []} ->
+	    {true}
+	;
+	    [NewCG]
+	),
+	restrict_c( CGs, Vars ).
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% abs_int_exit( Head, Goal, Init_Desc, Tail_Desc, Next_Desc )
+%
+% This predicate performs abstract interpretation of predicate exit.
+% Given the description valid before interpreting a Goal (Init_Desc) and
+% the description valid after interpreting a predicate whose head is
+% Head (Tail_Desc), it updates the description to reflect the state of
+% things after returning from the predicate (Next_Desc).  Currently, the
+% head contains unique variables.  Abstract interpretation consists of
+% things like renaming the variables in Tail_Desc back to names from the
+% original context, and extending the original description.
+%
+% For our abstract domain, this consists of adding ground information from
+% Tail_Desc to Init_Desc to result in Next_Desc. (TBD --- expand)
+
+abs_int_exit( _Last, _Head, _Goal, _Init_Desc, bottom, bottom ) -->> !.
+abs_int_exit( _Last, Head, Goal, Init_Desc, Tail_Desc, Next_Desc ) -->>
+        pass( Goal, Head, Init_Desc, Tail_Desc, Next_Desc ).
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% abs_int_builtin( Call, Call_Desc, Succ_Desc )
+%
+% This predicate performs abstract interpretation of a built-in predicate.
+% This includes unification.  For unification, the first value is always a
+% variable, where the second can be either a variable or a term.
+%
+% For unification under our abstract domain, this consists of updating the
+% mode information and adding a description of the unification to the Unis
+% list.  (TBD--correct this!)
+%
+% For built-in predicates under our abstract domain, this consists of adding
+% variables grounded by the built-in to the previous set of ground variables.
+% TBD--correct this!
+
+abs_int_builtin( _Call, bottom, bottom ) -->> !.
+
+abs_int_builtin( A=B, desc(Call_G,Call_C),
+		      desc(Succ_G,Succ_C) ) -->>
+	varset( B, B_Vars ),
+	( memberv( A, Call_G ) ->
+	    unionv( Call_G, B_Vars, Succ_G ),
+	    remove_ground_from_coupling( Call_C, B_Vars, Succ_C )
+	; subsetv( B_Vars, Call_G ) ->
+	    includev( A, Call_G, Succ_G ),
+	    remove_ground_from_coupling( Call_C, [A], Succ_C )
+	;
+	    Succ_G = Call_G,
+	    includev( A, B_Vars, AB_Vars ),
+	    diffv( AB_Vars, Call_G, NG_Vars ),
+	    add_coupling( Call_C, NG_Vars, Succ_C, [] )
+	).
+
+% for all builtin besides " = "
+
+abs_int_builtin( Call, Init_Desc, Next_Desc ) -->>
+	functor( Call, Name, Arity ),
+	[ fget( Name/Arity, builtin(Head,Entry_Desc,Tail_Desc) ) ] : builtins,
+	abs_int_entry( fail, Call, Head, Init_Desc, Head_Desc ),
+	( less_than( Head_Desc, Entry_Desc ) ->
+	    true
+	;   warning( ['Builtin ',Name,'/',Arity,' called with wrong mode: ',
+	              Head_Desc] ) ),
+	abs_int_exit( fail, Head, Call, Init_Desc, Tail_Desc, Next_Desc ).
+
+%abs_int_builtin( Call, Call_Desc, Succ_Desc ) -->>
+%	abs_int_unknown( Call, Call_Desc, Succ_Desc ).
+	
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% abs_int_unknown( Call, Call_Desc, Succ_Desc )
+%
+% This predicate performs abstract interpretation of an unknown predicate.
+% This computes the worst-case results of predicate execution.
+%
+% If a variable was ground before the call, it must still be ground
+% afterwords.  We must assume all other variables in the call are coupled.
+    
+abs_int_unknown( Call, desc(G,Call_C), desc(G,Succ_C) ) -->>
+	varset( Call, Call_Vars ),
+	diffv( Call_Vars, G, Nonground_Vars ),
+	( Nonground_Vars = [_,_|_] ->
+	    add_coupling( Call_C, Nonground_Vars, Succ_C, [] )
+	;
+	    Succ_C = Call_C
+	).
+    
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Utility predicates
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% init( Head, Head_Desc )
+%
+% This predicate returns the initial description (Head_Desc) for the
+% given predicate head (Head).
+%
+% This consists of a description in which all head variables are independent.
+
+init( Head, desc([],CGs) ) :-
+	Head =.. [_|Head_Vars],
+	vars_to_coupling_groups( Head_Vars, CGs, [] ).
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+% pass( A, B, X, Y, NewX )
+%
+% This predicate updates an abstract description, based on passing information
+% from one term to another term.  A is the term into which information is being
+% propagating and B is the term from which the information is coming.  X is the
+% description valid for the scope in which A appears.  Y is the description
+% valid for the scope in which B appears.  On exit, NewX is updated to describe
+% the state of things after passing from B to A.
+
+pass( A, B, desc(XG1,XC1), desc(YG,YC), desc(XG2,XC3) ) :-
+	functor( A, _, Arity ),
+	linearize_unification( Arity, A, B, Unis, [] ),
+	pass_ground( Unis, XG1, YG, XG2 ),
+	remove_ground_from_unis( Unis, XG2, Unis2 ),
+	remove_ground_from_coupling( XC1, XG2, XC2 ),
+	pass_coupling( Unis2, XC2, YC, XC3 ).
+
+linearize_unification( 0, _, _ ) --> !.
+linearize_unification( I, A, B ) -->
+	{arg( I, A, A_Arg )},
+	{arg( I, B, B_Arg )},
+	( ( {nonvar(A_Arg), nonvar(B_Arg)} ) ->
+	    {functor( A_Arg, Name, Arity )},
+	    {functor( B_Arg, Name, Arity )},
+	    linearize_unification( Arity, A_Arg, B_Arg )
+	;
+	    {varset( A_Arg, A_Vars )},
+	    {varset( B_Arg, B_Vars )},
+	    [ B_Vars - A_Vars ]
+	),
+	{I1 is I - 1},
+	linearize_unification( I1, A, B ).
+
+pass_ground( [], XG, _, XG ).
+pass_ground( [Y_Vars-X_Vars|Unis], XG1, YG, XG3 ) :-
+	( subsetv( Y_Vars, YG ) ->
+	    unionv( X_Vars, XG1, XG2 )
+	;
+	    XG2 = XG1
+	),
+	pass_ground( Unis, XG2, YG, XG3 ).
+
+% Remove grounded vars from linearized unification list
+remove_ground_from_unis( [], _, [] ).
+remove_ground_from_unis( [YVs-XVs|Unis], GVs, Unis2 ) :-
+	diffv( XVs, GVs, XVs2 ),
+	( XVs2 = [] ->
+	    Unis2 = Unis3
+	;
+	    Unis2 = [YVs-XVs2|Unis3]
+	),
+	remove_ground_from_unis( Unis, GVs, Unis3 ).
+
+% Remove grounded vars from coupling groups
+remove_ground_from_coupling( [], _, [] ).
+remove_ground_from_coupling( [CG1|CGs], GVs, CGs2 ) :-
+	diffv( CG1, GVs, CG2 ),
+	( CG2 = [] ->
+	    CGs2 = CGs3
+	;
+	    CGs2 = [CG2|CGs3]
+	),
+	remove_ground_from_coupling( CGs, GVs, CGs3 ).
+
+pass_coupling( [], XC, _, XC ).
+pass_coupling( [Y_Vars-X_Vars|Unis], XC1, YC, XC3 ) :-
+	coupled_vars( YC, Y_Vars, Coupled_Vars ),
+	% Find any new coupling caused by Y variable coupling.  Handles
+	% possible non-linearity, also.
+	new_coupling( Unis, Coupled_Vars, X_Vars, NewC ),
+	( NewC = [_,_|_] ->
+	    add_coupling( XC1, NewC, XC2, [] )
+	;
+	    XC2 = XC1
+	),
+	pass_coupling( Unis, XC2, YC, XC3 ).
+
+% Find all variables coupled with any variables in a set
+coupled_vars( [], Vs, Vs ).
+coupled_vars( [CG|CGs], Vs, CV2 ) :-
+	( disjointv( CG, Vs ) ->
+	    CV1 = Vs
+	;
+	    unionv( CG, Vs, CV1 )
+	),
+	coupled_vars( CGs, CV1, CV2 ).
+
+% Find new coupling caused by a set of unifications
+new_coupling( [], _, XC, XC ).
+new_coupling( [Y_Vars-X_Vars|Unis], YCVs, XCV1, XCV3 ) :-
+	( disjointv( Y_Vars, YCVs ) ->
+	    XCV2 = XCV1
+	;
+	    unionv( XCV1, X_Vars, XCV2 )
+	),
+	new_coupling( Unis, YCVs, XCV2, XCV3 ).
+
+
+% Combine two sets of coupling groups.  1st two args = sets of coupling
+% groups.  3rd arg returns combined set of coupling groups.
+%
+combine_coupling( [], CG2, CG2 ).
+combine_coupling( [CG|CGs], OtherCGs, NewCGs ) :-
+	add_coupling( OtherCGs, CG, MidCGs, [] ),
+	combine_coupling( CGs, MidCGs, NewCGs ).
+
+
+% Add coupling between a set of variables to a set of coupling groups.
+% 1st arg is original coupling groups.
+% 2nd arg is new coupling.
+% Accumulator returns coupling groups, after including coupling from 2nd arg.
+%
+add_coupling( [], NewCoupling ) --> [NewCoupling].
+add_coupling( [CG|CGs], NewCoupling ) -->
+	( {disjointv( CG, NewCoupling )} ->
+	    [CG],
+	    add_coupling( CGs, NewCoupling )
+	;
+	    {unionv( CG, NewCoupling, NewCoupling2 )},
+	    add_coupling( CGs, NewCoupling2 )
+	).
+
+#endif
+@

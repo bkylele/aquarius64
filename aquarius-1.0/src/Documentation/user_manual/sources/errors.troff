@@ -1,0 +1,246 @@
+.so initialize.troff
+.bp
+.h1 "5." "Errors"
+.lP
+Aquarius Prolog error handling is meant to be comprehensive,
+consistent and informative.  For example, the arguments of
+every call to a built-in predicate are checked for
+appropriateness.  If they are inappropriate in a way thought
+likely to result from a mistake of some sort, an error
+condition is entered and in general reported to the user.
+The cost of this is kept acceptable for compiled code by
+checking as much as possible at compile time rather than
+execution time.  When the Aquarius Prolog compiler can determine (as it
+often can) that a particular condition on the arguments of a
+built-in goal is certainly satisfied, it tries to generate a
+call to a so-called modal entry point to the built-in
+predicate that omits checking that condition.  For example,
+for the goal
+.sp .75
+\fHarg(1, \f(HOX\fH, \f(HOY\fH\|)\f(NR
+.sp .75
+the compiler generates a call to an entry point to
+\fHarg/3\f(NR (section 7-20) that assumes the first argument is appropriate
+(that is, instantiated to a positive integer).  This modal
+entry point scheme is used even if global dataflow analysis
+(section 2-2-5) is not.  However, it is likely to be
+significantly more effective in conjunction with analysis,
+since from analysis the compiler can gain considerable
+information about the arguments of built-in goals.
+.h2 "5-1." "Error Conditions"
+.lP
+An error condition is continuable if and only if when the
+condition arises there is some reasonable way to continue
+the computation.  Usually, the only reasonable way to
+continue in Prolog is to fail the goal that produces the
+condition, though occasionally there are alternatives.  The
+run-time system need not necessarily report a continuable
+error condition to the user.  In Aquarius Prolog, you may use
+\fHprolog_flag/3\f(NR (section 11-6) to specify
+whether to report such conditions (as warnings) and then
+continue (the default behavior) or simply continue with no
+report.  A user-defined error handler (section 5-2) may also
+choose how to handle such conditions.
+.lP
+Error conditions fall into several categories:
+.iP "\(bu" .2i
+unknown predicate failure
+.sp .3
+A predicate is called for which
+no clauses are or ever have been (at least since the most
+recent \fHabolish/[1,2]\f(NR of the predicate) defined.
+Equivalently, the predicate has no clauses and is not known
+to be dynamic.  This is a continuable error condition - logically,
+the goal should simply fail.  With \fHprolog_flag/3\f(NR, you may
+specify whether to report the condition (as a
+warning) and then fail (the default behavior) or simply fail
+with no report.
+.iP "\(bu" .2i
+type failure
+.sp .3
+An argument to a built-in predicate is
+inappropriately instantiated (for example, the first
+argument of \fHarg(a, \f(HOX\fH, \f(HOY\fH\|)\f(NR).  This is a
+continuable error condition -
+logically, the goal should simply fail.  With \fHprolog_flag/3\f(NR,
+you may specify whether to report the
+condition (as a warning) and then fail (the default
+behavior) or simply fail with no report.
+.iP "\(bu" .2i
+instantiation fault
+.sp .3
+The arguments to a built-in predicate
+are insufficiently instantiated.  It may be that an
+uninstantiated variable is passed where an input value is
+required (for example, the first argument to \fHarg/3\f(NR).  There
+are also built-in predicates at least some subset of the
+arguments to which must be instantiated (for example,
+\fHfunctor/3\f(NR).  Logically, there is nothing wrong with this.
+The Herbrand universe of a set of clauses is countable, so a
+Prolog implementation could in principle backtrack over all
+possible solutions for an ``underinstantiated'' goal.  There
+are of course good reasons not to do this.  Generally, the
+cost would be large and the benefit small.  However, the
+choice not to backtrack is a choice of the implementation,
+so this condition is considered an implementation fault
+rather than a logical error.  It is not continuable.  The
+system reports it (as a fault) and then aborts.
+.iP "\(bu" .2i
+representation fault
+.sp .3
+For example, an attempt is made to construct a term with an arity that
+exceeds the limit of the functor representation.  See Appendix A for the
+limits of Aquarius Prolog.  Such a condition is not
+continuable.  The system reports it (as a fault) and then aborts.
+.iP "\(bu" .2i
+I/O error
+.sp .3
+For example, an attempt is made to read past the
+end of a stream.  Such a condition is not continuable with
+one exception: it is logically acceptable and convenient in
+some circumstances that predicates that open files
+simply fail, rather than report the condition (as an
+error) and then abort (the default behavior), when the
+specified file cannot be opened.  You may select a behavior
+for such file errors with \fHprolog_flag/3\f(NR.  The system always
+reports other I/O error conditions (as errors) and then aborts.
+.iP "\(bu" .2i
+system restriction violation
+.sp .3
+For example, an attempt is
+made to assert a clause for a built-in predicate.  Such a
+condition is not continuable.  The system reports it (as an
+error) and then aborts.
+.iP "\(bu" .2i
+system limit violation
+.sp .3
+For example, virtual memory is exhausted.  This is an implementation
+fault so severe that it may be impossible to continue even to the
+extent of executing the usual error handler.  The system reports it
+(as a disaster) and terminates execution (with exit code \(mi1).
+This is done through an error handling mechanism dedicated to this
+sort of condition.
+.iP "\(bu" .2i
+syntax error
+.tm index('syntax errors',\n%).
+.sp .3
+This can occur only during read operations.  It is continuable - when
+a syntax error is encountered, it is reported (as a syntax error), and
+the read operation tries again.  This is done through an error
+handling mechanism dedicated to this sort of condition.
+.lP
+Error messages generally have the form
+
+\fH[<error phrase>: <detail>:
+ \|<culprit>]\f(NR
+
+except for system limit violation messages, which have the forms
+
+\fH[DISASTER: <detail>]\f(NR
+
+\fH[DISASTER: <detail>:
+ \|<culprit>]\f(NR
+
+\fH[DISASTER: <detail>:
+ \|<culprit>
+ \|{advice}]\f(NR
+
+and syntax error messages, which have the forms
+.tm index('syntax errors',\n%).
+
+\fH[SYNTAX ERROR: <detail>]\f(NR
+
+\fH[SYNTAX ERROR: <detail>...
+ \|<part of term>
+ \|...HERE:
+ \|<rest of term>]\f(NR
+.in \n($i
+.sz 16
+.sp 1.75
+\f(NB5-2.  \kx\f(HBhandle_error(\|\f[HBI]\h'-.3'+ErrorNumber\f(HB, \f[HBI]+Blanks\f(HB, \f[HBI]+Goal\f(HB\|),
+.br
+\h'|\nxu'error_data(\|\f[HBI]\h'-.3'\ky+ErrorNumber\f(HB, \f[HBI]-ErrorPhrase\f(HB,
+.br
+\h'|\nyu'\f[HBI]-DetailTemplate\f(HB, \f[HBI]-Action\f(HB),
+.br
+\h'|\nxu'unknown_predicate_condition(\|\f[HBI]\h'-.3'+ErrorNumber\f(HB\|),
+.br
+\h'|\nxu'type_failure_condition(\|\f[HBI]\h'-.3'+ErrorNumber\f(HB\|),
+.br
+\h'|\nxu'file_error_condition(\|\f[HBI]\h'-.3'+ErrorNumber\f(HB\|)\f(NR
+.sp -.5
+.hl
+.sp -.9
+.(x
+5-2.  \f(HBhandle_error(\|\f[HBI]\h'-.3'+ErrorNumber\f(HB, \f[HBI]+Blanks\f(HB, \f[HBI]+Goal\f(HB\|)\f(NR, etc.
+.)x
+.lP
+The default error handler behaves as described
+above for each category of error condition.  You may
+supersede this by defining \fHhandle_error/3\f(NR.
+If defined, \fHhandle_error/3\f(NR is called in place of the
+default error handler when an error condition is
+entered.  \f(HOErrorNumber\f(NR is a unique number associated with the error
+condition.  \f(HOBlanks\f(NR contains whatever terms are necessary to
+fill in the blanks in the default error message associated
+with \f(HOErrorNumber\f(NR\|; it is in a form suitable for use with
+\fHformat/[2,3]\f(NR (section 10-1-8).  \f(HOGoal\f(NR is
+the culprit goal.  Ordinarily it is a user-level goal,
+but for a few built-in predicates such as \fHcall/1\f(NR
+(section 6-7) that operate recursively, it may be a subgoal of a
+user-level goal.
+.lP
+\f(HOErrorNumber\f(NR may be expanded via \fHerror_data/4\f(NR.
+\f(HOErrorPhrase\f(NR is one of \fH'WARNING'\f(NR, \fH'FAULT'\f(NR
+or \fH'ERROR'\f(NR.  \f(HODetailTemplate\f(NR is a template for the
+detail of the default error message associated with
+\f(HOErrorNumber\f(NR\|; it is in a form suitable for use with
+\fHformat/[2,3]\f(NR (section 10-1-8).  Action is one of \fHabort\f(NR,
+\fHfail\f(NR, \fHhalt\f(NR or \fHtrue\f(NR.  See Appendix B for an effective
+definition of \fHerror_data/4\f(NR.
+.lP
+It is possible to determine whether 
+\f(HOErrorNumber\f(NR corresponds to an unknown predicate failure,
+a type failure or a file error via \fHunknown_predicate_condition/1\f(NR,
+\fHtype_failure_condition/1\f(NR or
+\fHfile_error_condition/1\f(NR, respectively.
+.lP
+The default error handler actually behaves as if
+\fHhandle_error/3\f(NR were defined with four clauses:
+.lP
+.nf
+\fHhandle_error(\f(HOErrorNumber\fH, _, _) :-
+	unknown_predicate_condition(\f(HOErrorNumber\fH),
+	prolog_flag(unknown_predicate, fail), !,
+	fail.
+handle_error(\f(HOErrorNumber\fH, _, _) :-
+	type_failure_condition(\f(HOErrorNumber\fH),
+	prolog_flag(type_failure, fail), !,
+	fail.
+handle_error(\f(HOErrorNumber\fH, _, _) :-
+	file_error_condition(\f(HOErrorNumber\fH),
+	prolog_flag(file_error, fail), !,
+	fail.
+handle_error(\f(HOErrorNumber\fH, \f(HOBlanks\fH, \f(HOGoal\fH\|) :-
+	error_data(\f(HOErrorNumber\fH, \f(HOErrorPhrase\fH, \f(HODetailTemplate\fH, \f(HOAction\fH),
+	current_output(\f(HOOutput\fH\|),
+	set_output(user_error),
+	format("~N[~a: ", \f(HOErrorPhrase\fH),
+	format(\f(HODetailTemplate\fH, \f(HOBlanks\fH),
+	format(":~n ~q]~n", [\f(HOGoal\fH\|]),
+	set_output(\f(HOOutput\fH\|),
+	call(\f(HOAction\fH).\f(NR
+.fi
+.lP
+If you wish to handle only a few error conditions in an
+unusual way, you should include these clauses or something
+like them to handle the rest in the usual way.  Note that you
+may do anything you wish with an error condition, but you
+should be careful; if, for example, you try to continue an
+instantiation fault, you are asking for a disaster.
+.lP
+System limit violations and syntax errors
+.tm index('syntax errors',\n%).
+are handled
+separately.  There is no provision for superseding the
+default handlers for these error conditions.

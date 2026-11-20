@@ -1,0 +1,289 @@
+.so initialize.troff
+.bp
+.h1 "8." "Term Comparison"
+.lP
+This chapter describes predicates that compare and sort terms
+according to a standard order.
+.br    \" by-hand format fix
+.sv .5 \" "
+.h2 "8-1." "The Standard Order"
+.lP
+The standard order is a total ordering on Prolog terms as follows:
+.lP
+variables @< numbers @< atoms @< compound terms
+.lP
+Within each category of term, the standard order is as follows:
+.iP "\(bu" .2i
+Variables are put in temporal order, the older of two
+variables coming first.  Note that this order is unrelated
+to variable names.
+.iP "\(bu" .2i
+Numbers are put in numerical order.  For a number that may be
+represented by an integer or a floating point number, as in
+1 and 1.0, the integer is regarded as infinitesimally less
+than the floating point number.
+.iP "\(bu" .2i
+Atoms are put in (ASCII) alphabetical order by name.
+.iP "\(bu" .2i
+Compound terms are ordered first by arity, then by principal
+functor name and finally by arguments from left to right.  Lists
+are regarded as compound terms with principal functor \fH'.'/2\f(NR.
+.lP
+For example,
+.sp .75
+\fH[\f(HOX\fH, 1, 1.0, a, foo(\f(HOX\fH), foo(a), [1], \f(HOX\fH=a]\f(NR
+.sp .75
+is a list of terms in standard order.
+.h2 "8-2." "\f[HBI]?Term1\f(HB == \f[HBI]?Term2\f(NR"
+.lP
+\f(HOTerm1\fH == \f(HOTerm2\f(NR succeeds if \f(HOTerm1\f(NR and
+\f(HOTerm2\f(NR are the same term.  Note 
+that
+.lP
+.nf
+\fC| ?- X == Y.
+
+no
+| ?- X = Y, X == Y.
+
+X = _15,
+Y = _15
+
+| ?-\f(NR
+.fi
+.lP
+The first goal fails because \f(HOX\f(NR and \f(HOY\f(NR are distinct
+uninstantiated 
+variables.  The second goal succeeds because the \f(HOX\fH =
+\f(HOY\f(NR goal unifies the two variables.
+.lP
+\fH== /2\f(NR has no associated error conditions.
+.br      \" by-hand format fix
+.sv -1.5 \" "
+.h2 "8-3." "\f[HBI]?Term1\f(HB \e== \f[HBI]?Term2\f(NR"
+.lP
+\f(HOTerm1\fH \e== \f(HOTerm2\f(NR succeeds if \f(HOTerm1\f(NR and
+\f(HOTerm2\f(NR are not the same term. 
+Note that
+.lP
+.nf
+\fC| ?- X \e== Y.
+
+X = _15,
+Y = _33
+
+| ?- X = Y, X \e== Y.
+
+no
+| ?-\f(NR
+.fi
+.lP
+The first goal succeeds because \f(HOX\f(NR and \f(HOY\f(NR are distinct
+uninstantiated 
+variables.  The second goal fails because the \f(HOX\fH = \f(HOY\f(NR
+goal unifies the two variables.
+.lP
+\fH\e== /2\f(NR has no associated error conditions.
+.br      \" by-hand format fix
+.sv -1.5 \" "
+.h2 "8-4." "\f[HBI]?Term1\f(HB @< \f[HBI]?Term2\f(NR"
+.lP
+\f(HOTerm1\fH @< \f(HOTerm2\f(NR succeeds if \f(HOTerm1\f(NR precedes
+\f(HOTerm2\f(NR in the standard order. 
+For example:
+.lP
+.nf
+\fC| ?- 0 @< atom.
+
+yes
+| ?- atom @< X.
+
+no
+| ?- foo(0) @< foo(0).
+
+no
+| ?-\f(NR
+.fi
+.lP
+\fH@< /2\f(NR has no associated error conditions.
+.br   \" by-hand format fix
+.sv 1 \" "
+.h2 "8-5." "\f[HBI]?Term1\f(HB @>= \f[HBI]?Term2\f(NR"
+.lP
+\f(HOTerm1\fH @>= \f(HOTerm2\f(NR succeeds if \f(HOTerm1\f(NR does not
+precede \f(HOTerm2\f(NR in the 
+standard order.  For example:
+.lP
+.nf
+\fC| ?- 0 @>= atom.
+
+no
+| ?- atom @>= X.
+
+X = _2f
+
+| ?- foo(0) @>= foo(0).
+
+yes
+| ?-\f(NR
+.fi
+.lP
+\fH@>= /2\f(NR has no associated error conditions.
+.br   \" by-hand format fix
+.sv 1 \" "
+.h2 "8-6." "\f[HBI]?Term1\f(HB @> \f[HBI]?Term2\f(NR"
+.lP
+\f(HOTerm1\fH @> \f(HOTerm2\f(NR succeeds if \f(HOTerm1\f(NR succeeds
+\f(HOTerm2\f(NR in the standard order. 
+For example:
+.lP
+.nf
+\fC| ?- 0 @> atom.
+
+no
+| ?- atom @> X.
+
+X = _2d
+
+| ?- foo(0) @> foo(0).
+
+no
+| ?-\f(NR
+.fi
+.lP
+\fH@> /2\f(NR has no associated error conditions.
+.h2 "8-7." "\f[HBI]?Term1\f(HB @=< \f[HBI]?Term2\f(NR"
+.lP
+\f(HOTerm1\fH @=< \f(HOTerm2\f(NR succeeds if \f(HOTerm1\f(NR does not
+succeed \f(HOTerm2\f(NR in the 
+standard order.  For example:
+.lP
+.nf
+\fC| ?- 0 @=< atom.
+
+yes
+| ?- atom @=< X.
+
+no
+| ?- foo(0) @=< foo(0).
+
+yes
+| ?-\f(NR
+.fi
+.lP
+\fH@=< /2\f(NR has no associated error conditions.
+.br     \" by-hand format fix
+.sv 1.5 \" "
+.h2 "8-8." "\f(HBcompare(\|\f[HBI]\h'-.3'?Relation\f(HB, \f[HBI]?Term1\f(HB, \f[HBI]?Term2\f(HB\|)\f(NR"
+.lP
+\fHcompare(\|\f(HO\h'-.3'Relation\fH, \f(HOTerm1\fH,
+\f(HOTerm2\fH\|)\f(NR unifies \f(HORelation\f(NR with \fH<\f(NR if
+\f(HOTerm1\f(NR  
+precedes \f(HOTerm2\f(NR in the standard order, \fH>\f(NR if
+\f(HOTerm1\f(NR succeeds \f(HOTerm2\f(NR in 
+the standard order or \fH=\f(NR if \f(HOTerm1\f(NR and \f(HOTerm2\f(NR
+are the same term.  For 
+example:
+.lP
+.nf
+\fC| ?- compare(Relation, 0, atom).
+
+Relation = <
+
+| ?- compare(>, atom, X).
+
+X = _47
+
+| ?-\f(NR
+.fi
+.lP
+If \f(HORelation\f(NR is instantiated to something other than
+\fH<\f(NR, \fH>\f(NR or \fH=\f(NR, a 
+type failure occurs.
+.bp \" by-hand format fix
+.h2 "8-9." "\f(HBsort(\|\f[HBI]\h'-.3'+List\f(HB, \f[HBI]-Sorted\f(HB\|)\f(NR"
+.lP
+\fHsort(\|\f(HO\h'-.3'List\fH, \f(HOSorted\fH\|)\f(NR sorts the elements
+of \f(HOList\f(NR into standard order, 
+removing any duplicate occurrences of an element, and unifies the
+sorted list with \f(HOSorted\f(NR.  For example:
+.lP
+.nf
+\fC| ?- sort([foo(a),0,foo(X),X,a,[0],foo(X)], Sorted).
+
+X = _61,
+Sorted = [_61,0,a,foo(_61),foo(a),[0]]
+
+| ?-\f(NR
+.fi
+.lP
+The algorithm is a merge sort.  The time required to sort a list of
+length \f(HON\f(NR\| is at worst order \f(HON\f(NR\|\(**log(\f(HON\f(NR\|).
+.lP
+If \f(HOList\f(NR is a partial list, an instantiation fault occurs.
+If \f(HOList\f(NR 
+is otherwise instantiated to something other than a proper list or
+if \f(HOSorted\f(NR is instantiated to something other than a list, a type
+failure occurs.
+.br     \" by-hand format fix
+.sv 1.5 \" "
+.h2 "8-10." "\f(HBmsort(\|\f[HBI]\h'-.3'+List\f(HB, \f[HBI]-Sorted\f(HB\|)\f(NR"
+.lP
+\fHmsort(\|\f(HO\h'-.3'List\fH, \f(HOSorted\fH\|)\f(NR sorts the
+elements of \f(HOList\f(NR into standard order 
+and unifies the sorted list with \f(HOSorted\f(NR.  It does not remove
+duplicate 
+occurrences of an element.  \fHmsort/2\f(NR is identical to
+\fHsort/2\f(NR except that 
+it does not remove duplicates.  For example:
+.lP
+.nf
+\fC| ?- msort([foo(a),0,foo(X),X,a,[0],foo(X)], Sorted).
+
+X = _65,
+Sorted = [_65,0,a,foo(_65),foo(_65),foo(a),[0]]
+
+| ?-\f(NR
+.fi
+.lP
+The algorithm is a merge sort.  The time required to sort a list of
+length \f(HON\f(NR\| is at worst order \f(HON\f(NR\|\(**log(\f(HON\f(NR\|).
+.lP
+Note that Quintus Prolog does not provide \fHmsort/2\f(NR.
+.lP
+If \f(HOList\f(NR is a partial list, an instantiation fault occurs.
+If \f(HOList\f(NR 
+is otherwise instantiated to something other than a proper list or
+if \f(HOSorted\f(NR is instantiated to something other than a list, a type
+failure occurs.
+.h2 "8-11." "\f(HBkeysort(\|\f[HBI]\h'-.3'+List\f(HB, \f[HBI]-Sorted\f(HB\|)\f(NR"
+.lP
+\fHkeysort(\|\f(HO\h'-.3'List\fH, \f(HOSorted\fH\|)\f(NR sorts the
+elements of \f(HOList\f(NR into standard order 
+by \f(HOKey\f(NR, where each element of \f(HOList\f(NR has the form
+\f(HOKey\fH\|\(mi\f(HOValue\f(NR, and unifies 
+the sorted list with \f(HOSorted\f(NR.  It scans \f(HOList\f(NR from
+left to right, and it 
+does not remove duplicate occurrences of an element.  For example:
+.lP
+.nf
+\fC| ?- keysort([0-foo(X),1-[0],0-a,2-X,0-foo(X),1-0,0-foo(a)], Sorted).
+
+X = _57,
+Sorted = [0-foo(_57),0-a,0-foo(_57),0-foo(a),1-[0],1-0,2-_57]
+
+| ?-\f(NR
+.fi
+.lP
+Note that \f(HOValue\f(NR in each \f(HOKey\fH\|\(mi\f(HOValue\f(NR element
+is ignored. 
+.lP
+The algorithm is a merge sort.  The time required to sort a list of
+length \f(HON\f(NR\| is at worst order \f(HON\f(NR\|\(**log(\f(HON\f(NR\|).
+.lP
+If \f(HOList\f(NR is a partial list, an instantiation fault occurs.
+If \f(HOList\f(NR 
+is otherwise instantiated to something other than a proper list of
+\f(HOKey\fH\|\(mi\f(HOValue\f(NR elements or if \f(HOSorted\f(NR is
+instantiated to something other 
+than a list, a type failure occurs.

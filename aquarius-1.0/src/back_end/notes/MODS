@@ -1,0 +1,22 @@
+Nov 11, 1992: Tom Getzinger
+Affected files: top.cpp
+The input splitting could cause the back-end to fail if it split in the middle
+of intermediate code within a .b file.  I modified the input splitter to
+correctly set the intermediate_input flag.
+
+Nov 11, 1992: Tom Getzinger
+Affected files: *.cpp
+I modified invalid item error messages to report where the invalid item was
+detected (which pass).
+
+Nov 13, 1992: Tom Getzinger
+Affected files: AQUARIUS_comp_head.pl
+Added entry declarations for save_registers, call, restore registers.  These
+are predicates defined in macros.cpp, which are called from the dynamic
+predicate, macro.
+
+Dec 29, 1992: Tom Getzinger
+Affected files: peephole.cpp
+SPARC heap (h) offsets got too large when pushing a large term onto the
+heap.  I added a check to ensure the new offset created in peep_1_5 was
+valid.

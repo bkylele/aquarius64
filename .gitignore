@@ -1,0 +1,11 @@
+/ThesisMain.pdf
+/ThesisAppendix.pdf
+/user_manual.pdf
+/aquarius-1.0/dist/
+/Compiler/
+/result
+/result-*
+/.agents/
+/.codex/
+/.aws/
+__pycache__/

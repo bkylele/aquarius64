@@ -1,0 +1,14 @@
+Procedures 
+[[a/2,a(A,B),a(C,C)|D],
+ [c/3,(c(E,F,G):-a(E,F))|H]|_].
+
+Entry points 
+[c(A,B,C)|_].
+
+Exit modes 
+[[a/2,[A,B],[C,C]],
+ [c/3,[D,E,F],[C,C,G]]|_].
+
+Exit modes = [[a/2,[A,B],[C,C]],[c/3,[D,E,F],[C,C,G]]|H]
+Back list =  I
+Pred list =  J

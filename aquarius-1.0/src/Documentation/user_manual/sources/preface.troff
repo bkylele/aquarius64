@@ -1,0 +1,81 @@
+.so initialize.troff
+.eh ''''
+.oh ''''
+.bp
+.sz 20
+.ce
+\f(NBPreface\f(NR
+.lP
+This document corresponds to Aquarius Prolog version 1.0 for the
+following processor, operating system pairs: SPARC, SunOS (SPARCstations);
+MIPS R3000, ULTRIX (DECstations); MIPS R3000, RISC/os (M/2000s);
+MC68020 (or higher), SunOS (Sun 3s); MC68020 (or higher), HP-UX (HP 9000
+Series 300s).  As of this
+publication, Aquarius Prolog is available as a stand-alone system for
+these platforms only, but others may be added.  For up-to-date
+information or to obtain the software, send electronic mail to
+aquarius-prolog@acal.usc.edu.
+.lP
+If you find a bug, in the software or this document, we do not promise
+to fix it, but we would like to hear about it.  Send bug reports to
+aquarius-prolog@acal.usc.edu.  Your bug is more likely to be
+fixed if you send us a complete (though preferably small) example
+with a complete description of how to make the example
+manifest the bug.
+.lP
+Your comments on Aquarius Prolog are welcome.  Send them to
+aquarius-prolog@acal.usc.edu or contact
+.sp .75
+.nf
+Peter Van Roy
+Digital Equipment Corporation Paris Research Laboratory
+85, avenue Victor Hugo
+92500 Rueil Malmaison
+France
+vanroy@prl.dec.com
+.sp .75
+Tom Getzinger
+Advanced Computer Architecture Laboratory
+3740 South McClintock Avenue Suite 131
+Los Angeles, CA 90089-2561
+USA
+tgetzing@acal.usc.edu
+.sp .75
+Ralph Clarke Haygood
+Swedish Institute of Computer Science
+Box 1263
+164 28 Kista
+Sweden
+rch@sics.se
+.fi
+.lP
+The Aquarius Project at the University of California, Berkeley and the
+Trojan Project at the University of Southern California have
+undertaken research during the last several years on many aspects of
+logic programming implementation and application, and much of this
+research has influenced Aquarius Prolog.  In its present form,
+Aquarius Prolog is primarily the work of Peter Van Roy, Tom Getzinger, and
+Ralph Clarke Haygood, but we
+gratefully acknowledge the contributions of our colleagues,
+particularly Michael Carlton and Bruce K. Holmer.  Among other
+contributions, Mike wrote the original ``BAM-to-intermediate
+translator,'' and  Bruce wrote the original ``intermediate-to-target
+assembler,'' precursors of the present back-end.  We especially thank
+Professor Alvin M. Despain of the University of Southern California,
+principal investigator of the Aquarius Project and the Trojan Project,
+for his consistent encouragement and support.
+.lP
+Code for some built-in predicates of Aquarius Prolog derives from public domain
+code for the same predicates by Alan Mycroft, Richard A. O'Keefe, and David
+H. D. Warren.  We appreciate their making this code available to the logic
+programming community.  Also, we thank Michael Schroeder for contributing his
+implementation of malloc.
+.lP
+This work was sponsored by the Defense Advanced Research Projects
+Agency and monitored by the Federal Bureau of Investigation under
+contract number J-FBI 91-194.  Some computing resources were provided under
+National Science Foundation Infrastructure Grant number CDA-8722788.
+Part of this work was done with the facilities of Digital Equipment
+Corporation, and their support is gratefully acknowledged.  Likewise, the
+hospitality of the Swedish Institute of Computer Science is gratefully
+acknowledged.

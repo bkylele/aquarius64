@@ -1,0 +1,384 @@
+INTRODUCTION
+------------
+
+One of the areas where Aquarius Prolog may be slower than Quintus is in the
+use of dynamic predicates, since Quintus "compiles" them, where we interpret
+them.  In the following, I describe the use of dynamic predicates in the
+Aquarius compiler.  First, I describe the purpose for the predicates and
+provide some notes on frequency of use, usefulness of selectability, and
+hard-coding that has been done already.  At the end, I recommend changes to
+the compiler.
+
+Predicates are declared dynamic in compile.cpp and utility.cpp, as well as
+XXX_comp_head.pl.  They should really only be in XXX_comp_head.pl, since they
+are lost when the preprocessor generates compiler.pl from *.cpp.
+
+
+DYNAMIC PREDICATE DESCRIPTIONS AND NOTES:
+-----------------------------------------
+
+The dynamic predicates are:
+
+    compile_cputime/3:
+	This is used in stats/2 in utility.cpp for recording CPU time.  It is
+	not used unless a debugging version of the compiler is built.  Note: 
+	we should conditionalize the declaration of this and the stats
+	predicates.
+
+    gensym_integer/1:
+	This is used in gensym/[1,2,3] and gennum/1 in utility.cpp to generate
+	unique integers.  This shouldn't be happening too much; besides, I
+	don't know of a better way, other than providing a built-in which does
+	this more efficiently--which, by the way, Quintus has.
+
+    include_stack/1:
+	This is used to maintain a stack of included files.  The overhead
+	should be minimal, since it is only accessed at the beginning and
+	end of each included file.
+
+    compile_option/1:
+	This is used to maintain a large number of compile options.  See
+	below for a more detailed description.
+
+    mode_option/5:
+	This is used to record the entry and exit modes for predicates, either
+	declared by the user, propagated through source transformations, or
+	determined through analysis.  Usage of this shouldn't be too high
+	(it's not as if it accesses it within the analysis loop).
+
+    modal_entry/2:
+	This is used to store modal entry trees, either for built-ins or as
+	declared by the user.  This is accessed within the analysis loop, so
+	it could be a problem, but we currently are not using modal entries.
+	We really need to use them.  If we aren't going to, we should
+	conditionalize the code to remove access to them.  When we do use
+	them, if they are expensive to access, we should consider hard-coding
+	the built-in modal entries.
+
+    save_clause/2:
+	This is used in the top-level of the compiler to save a clause.  We
+	collect a bunch of clauses (and one beyond what we want), compile the
+	clauses, save the extra clause, fail (to reclaim memory?), and then
+	get the saved clause back and continue.  I'm not sure what the
+	splitting criteria is, but this won't be a problem.
+
+    macro/6:
+	This is used to store BAM assembly macros.  These are currently only
+	used in the library.  This predicate will be called once for each
+	non-built-in goal being compiled.  This doesn't sound too bad.
+
+    select_option/2:
+	This is used to record the argument used to record the argument used
+	for selection for each predicate.  This is accessed from goal_type/3,
+	which is called from valid_option/3, which used to be called from
+	valid_testset/10, but as of 9/24 is no longer used.  So, this shouldn't
+	be a problem.
+
+    dyn_pred/1:
+	This is used to record the predicates which have been declared to be
+	dynamic.  It is used in source transformation to put a '$ call_dynamic'
+	wrapper around dynamic calls.  This won't be a problem.
+
+    init_clause/1:
+	This is used to record the set of clauses to execute during program
+	initialization.  This won't be a problem.
+
+    init_directive/1:
+	This is used to record the set of directives to execute during program
+	initialization.  This won't be a problem.
+
+    global_copy/1:
+	This is used in an implementation of copy_term (copy1).  It is no
+	longer used.  We could comment it out.
+
+    '$ module'/1
+    '$ import'/1
+    '$ dynamic'/1
+    '$ export'/1:
+	These are used for the (incomplete) module system.  They are not
+	used (calling the module system code is commented out in compile.cpp).
+
+Now for compile_option, the most widely used dynamic predicate.  We really
+need to look at it on a case-by-case basis.
+
+    compile_option(Machine): (mips, sparc, mc68020, parisc, vlsi_bam)
+	This specifies the target machine.  It's nice having this be an
+	option, since we can then have one compiler for multiple targets.
+	These are tested by the predicates mips, sparc, etc.  They are
+	tested in testset.cpp, when determining the 'goodness' of a test-set
+	and in peephole.cpp, when determining if an optimization applies.
+	Although these options may not be a problem in themselves (although
+	they might), they affect the setting of a number of other options
+	(see below), and therefore, might be better off hard-coded (build the
+	compiler for a specific target).
+
+    compile_option(align(N)):
+	This specifies the required alignment of the heap.  It is 2 for the
+	SPARC and VLSI-BAM and 1 for all other targets.  This is set for the
+	back-end inside config.h.  The compiler should get it from there also.
+
+    compile_option(analyze):
+	This selects whether or not to perform dataflow analysis.  This should
+	be user-selectable.
+
+    compile_option(analyze_uninit_reg):
+	This selects whether or not to perform dataflow analysis for
+	uninitialized registers.  It is only checked once.  This occurs by
+	default if analysis is selected.
+
+    compile_option(arithmetic_error_check):
+	This is enabled by default.  It enables generation of arithmetic
+	argument type and value checking.  It's checked whenever compiling
+	arithmetic operations.  This shouldn't be too bad.  I don't have
+	a strong opinion one way or the other about hard-coding this.
+
+    compile_option(comment):
+	This enables generation of some comments on the compilation process.
+	Most of these are either commented out or conditionalized based on
+	DEBUG_COMPILER, so this won't be a problem.
+
+    compile_option(compile):
+	This enables code generation.  It is on by default.  It is only
+	tested once, so it won't be a problem.
+
+    compile_option(complexity):
+	This is used in complexity/2 in multiple.cpp, which is never called.
+	Perhaps we should comment it out.
+
+    compile_option(contiguous):
+	This disables bringing together clauses for each predicate (when
+	set, it assumes clauses are already contiguous).  It is only tested
+	once.
+
+    compile_option(debug):
+	This causes the compiler to write some debugging messages.  They
+	should be conditionalized based on DEBUG_COMPILER (most are).
+
+    compile_option(depth_limit(N)):
+	This limits the depth of unifications.  Currently, it is set to 2.
+	Perhaps it should be hard-coded.
+
+    compile_option(entry(H,SB)):
+	This records user-specified entry declarations.  It is needed and
+	shouldn't be too bad.
+
+    compile_option(entry_comment):
+	This is used to generate some compile-time comments.  It's use is
+	conditionalized based on DEBUG_COMPILER.  The definition of
+	entry_comment/3 should be also.
+
+    compile_option(factor):
+	This enables source factoring and is enabled by default.  It is worth
+	having this as an option, since it can actually slow down execution.
+	It should only be tested once, so this isn't a problem.
+
+    compile_option(firstarg):
+	This limits clause selection to the first argument.  It is tested once
+	per predicate, so it shouldn't be bad.
+
+    compile_option(flat):
+	This was used to flatten switch(unify).  This code is commented out.
+
+    compile_option(float):
+	This enables support for floating point.  It is off by default (?).
+	Perhaps this should be conditionalized based on NOFLOAT, just like the
+	back-end.  It could also be based on the target.  In any case, it is
+	probably tested a lot during code generation.
+
+    compile_option(functor_limit(N)):
+	This specifies the arity limit for translation of functor (?).  It is
+	currently commented out, and replaced by a hard-coded value of 5.
+
+    compile_option(hash_size(N)):
+	This specifies the minimum size that a hash table must be.  If the
+	table isn't that large, the hash instruction isn't used for indexing.
+	It is currently commented out, and replaced by a hard-coded value of 5.
+
+    compile_option(high_reg(N)):
+	This specifies the highest temporary register number (1000, by
+	default).  It is used in register allocation.  It might be worth
+	hard-coding it.
+
+    compile_option(include_limit(N)):
+	This specifies the limit on the nesting of include files.  It is only
+	tested when a file is included.  It shouldn't be a problem.
+
+    compile_option(inline):
+	This selects inlining of code for small procedures.  It is currently
+	commented out.  We should also remove inline.pl from the list of
+	files included in the compiler, since we never use it.
+
+    compile_option(low_perm(N)):
+	This specifies the lowest permanent register number (0, by default).
+	It is used in register allocation.  It might be worth hard-coding it.
+
+    compile_option(low_reg(N)):
+	This specifies the lowest temporary register number (0, by default).
+	It is used in register allocation and a few other places.  It might be
+	worth hard-coding it.
+
+    compile_option(merge_add):
+	This enables merging of adda and push during peephole optimization.
+	It is disabled by default.  Why don't we either always do it, not
+	do it, or do it based on the target, but in any case, hard-code it.
+
+    compile_option(peep):
+	This enables peephole optimization.  It is on by default.  It is only
+	tested once, so it should be kept around.
+
+    compile_option(print_stree):
+	This causes the s-tree (intermediate code) to be printed before code
+	generation.  This should be conditionalized based on DEBUG_COMPILER.
+
+    compile_option(protect_builtins):
+	This causes the compiler to complain if the name of a predicate being
+	compiled is the same as that of a builtin.  It is enabled by default.
+	It is tested once per predicate.  It should be kept around for when
+	we compile the library.
+
+    compile_option(rearr_debug):
+	This causes the BAM code to be printed during jump rearranging in
+	peephole.cpp.  It is conditionalized based on DEBUG_COMPILER.
+
+    compile_option(same_number_solutions):
+	This causes the compiler to retain the same number of solutions as
+	specified in normal Prolog semantics.  It is enabled by default.
+	It is used in source transformations, so it shouldn't be too costly.
+
+    compile_option(same_order_solutions):
+	This causes the compiler to retain the same order of solutions as
+	specified in normal Prolog semantics.  It is enabled by default.
+	It is used in factoring.  Perhaps it should be hard-coded.
+
+    compile_option(save_analysis_results):
+	This causes my analysis framework to save intermediate (between
+	goal) results in the s-trees.  It is only tested once.
+
+    compile_option(select_limit(N)):
+	This specifies the number of levels of mode enrichment performed.
+	It's only tested twice per predicate, so it shouldn't be a big deal.
+
+    compile_option(short_block(N)):
+	This specifies the length of a basic block which is considered "short"
+	during peephole optimization.  It is currently commented out, and
+	replaced with a hard-coded 6.
+
+    compile_option(source):
+	This causes the compiler to write the source code.  It is used from
+	predicates not accessible (they were used during development).
+	Perhaps all of this stuff should be commented out.
+
+    compile_option(split_integer):
+	This selects split integer tags (tpos, tneg) as opposed to 'tint'.
+	This should be selected based on the target.
+
+    compile_option(stats(S)):
+	This is used to generate compile-time statistics.  This is
+	conditionalized based on DEBUG_COMPILER.
+
+    compile_option(system(Name)): (cprolog, quintus, aquarius)
+	This selects the name of the Prolog system on which the compiler
+	is executing.  All of this code should be moved to XXX_comp_head.pl,
+	which is used for Prolog system-specific things.
+
+    compile_option(test):
+    compile_option(test_arith):
+    compile_option(test_typecheck):
+    compile_option(test_unify):
+	These select which tests are valid for determinism selection.  They
+	are used from valid_option, which isn't used.  Perhaps they should be
+	commented out.
+
+    compile_option(user_test_size(N,M)):
+	This is used is controlling segmentation.  It is currently commented
+	out, and replaced with hard-coded values.
+
+    compile_option(write):
+	This controls writing of the BAM code.  It is tested once per
+	predicate.  This doesn't sound too bad.
+
+    compile_option(write_once):
+	This selects 'write once' permanent registers; that is, they will
+	never be rewritten.  Since disabling it causes code to be generated
+	which isn't handled by the back-end (deref(X)), this should be
+	permanently enabled.
+
+    compile_option(uni):
+	This enables generation of the unify_atomic instruction (as opposed
+	to using general unification).  This has been commented out, and
+	permanently enabled.
+
+
+RECOMMENDED CHANGES TO THE COMPILER:
+------------------------------------
+
+1) Identify those predicates which are not used (entry=fail from analysis).
+   Either comment them out, or make them conditional, based on something in
+   config.h.
+
+2) Rather than merely commenting out options and providing default values in
+   the code, use cpp #define's in config.h.  These should be depth_limit,
+   functor_limit, high_reg, include_limit, low_reg, low_perm, select_limit,
+   short_block, user_test_size
+   
+
+3) Conditionalize or comment out declarations of dynamic predicates which are
+   not going to be used.
+
+4) Conditionalize (based on DEBUG_COMPILER) stats/?, calls to comment, debug,
+   entry_comment, print_stree
+
+5) Generate multiple versions of the compiler, one for each target.  Set
+   options based on the target (by changing how they are #define'd in
+   config.h).  The options that should be set this way are: align(N),
+   split_integer, float.
+
+6) Hard-code, as disabled, merge_add, source, test, test_XXX.  Hard-code, as
+   enabled, same_number_solutions, same_order_solutions, write_once, uni.
+
+7) Move any Prolog system-dependent code to XXX_comp_head.pl.  Remove
+   compile_option(system(_)).
+
+
+Peter's changes:
+----------------
+
+
+To speed up the compilation process, I have removed a number of
+mostly useless options.  They are listed here along with what goal
+I replaced them by and the files that were changed.  I have kept
+the _definitions_ of the utilities related to these options and
+replaced only the _calls_ to the option checkers.  All other options
+have been kept.
+
+      * uni                     true (compile.pl, unify.pl)
+      * functor_limit(A)        A=5  (compile.pl, conditions.pl)
+      * hash_size(A)            A=5  (compile.pl, testset.pl)
+      * short_block(A)          A=6  (compile.pl, peephole.pl)
+      * user_test_size(A,B)     A=1,B=2 (compile.pl, peephole.pl)
+      * align(X)                X=1  (clause_code.pl, compile.pl,
+                                      conditions.pl, peephole.pl,
+                                      proc_code.pl, unify.pl)
+      * comment(_)              true (Some comments kept) (clause_code.pl,
+                                     compile.pl, conditions.pl, multiple.pl,
+                                     peephole.pl, proc_code.pl, segment.pl,
+                                     selection.pl, testset.pl, unify.pl)
+      * flat                    true (compile.pl, peephole.pl, utility.pl)
+      * peep                    true (compile.pl, peephole.pl)
+      * stats(_)                true (clause_code.pl, compile.pl,
+                                      conditions.pl, peephole.pl,
+                                      preamble.pl, proc_code.pl,
+                                      regalloc.pl, selection.pl)
+      * split_integer           fail (compile.pl, conditions.pl, mutex.pl,
+                                      tables.pl, testset.pl
+      * complexity              fail (multiple.pl is dead code)
+      * debug                   fail (selection.pl, peephole.pl)
+      * rearr_debug             fail (peephole.pl)
+      * inline                  fail (compile.pl)
+      * firstarg                fail (selection.pl)
+      * test                    fail (selection.pl)
+      * test_unify              fail (selection.pl)
+      * test_arith              fail (selection.pl)
+      * test_typecheck          fail (selection.pl)
+      * entry_comment           fail (clause_code.pl)
+

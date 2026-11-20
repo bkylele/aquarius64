@@ -1,0 +1,12 @@
+#! /bin/csh
+
+set TARGET = $AQ_TARGET_PROC,$AQ_TARGET_OS
+
+tar cvf Aquarius.Object.$TARGET.tar \
+	back_end/$AQ_TARGET_VERSION/$TARGET/*.o \
+	compiler/$AQ_TARGET_VERSION/$TARGET/*.o \
+	library/$AQ_TARGET_VERSION/$TARGET/*.o \
+	manager/$AQ_TARGET_VERSION/$TARGET/*.o \
+	top_level/$AQ_TARGET_VERSION/top_level.$TARGET,AQUARIUS.o
+
+compress -f Aquarius.Object.$TARGET.tar

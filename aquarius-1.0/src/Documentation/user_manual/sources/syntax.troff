@@ -1,0 +1,383 @@
+.so initialize.troff
+.bp
+.h1 "4." "Syntax"
+.lP
+Aquarius Prolog recognizes and generates almost the same
+syntax as Quintus Prolog.\s-2\v'-.4m'*\v'.4m'\s+2
+.(f
+\s-2\v'-.4m'*\v'.4m'\s+2 
+'in +.08i
+The differences are largely obscure cases.  For example, if
+\fH[]\f(NR is defined to be a postfix operator, Aquarius
+Prolog can read \fHfoo[]\f(NR, which Quintus Prolog
+considers a syntax error.
+.tm index('syntax errors',\n%).
+For compatibility with Quintus
+Prolog, Aquarius Prolog \fHwriteq/[1,2]\f(NR generates
+\fHfoo'[]'\f(NR.  See section 4-2 for a discussion of one
+difference that is less obscure.
+.in -.08i
+.)f
+Both may be said largely to
+extend the syntax set forth in Clocksin & Mellish.  Assuming
+familiarity with the latter, this chapter primarily describes
+the extensions Aquarius Prolog provides.
+.h2 "4-1." "Terms"
+.lP
+A term is either a variable, a constant or a compound term.
+A constant is either a number or an atom.  A number is either
+an integer or a floating point number (float).  A compound
+term is either a structure or a list.  The following
+paragraphs discuss each type of term successively.
+.lP
+A variable is written as \fH_\f(HO<digits>\f(NR.  The number
+thereby associated with the variable is sensitively
+dependent on the internal workings of Aquarius Prolog.
+Because of garbage collection (chapter 19), it may vary from
+one time to another during execution.  Therefore, programs
+that write terms containing multiple instances of some
+variable should first apply \fHnumbervars/3\f(NR (section
+7-26) to the term (or a copy made using \fHcopy_term/2\f(NR,
+section 7-27) so that each instance of the variable is
+sure to be written the same way.
+.lP
+Integers are usually read and written in base 10, but it is
+possible to use any base from 2 to 36.  To be read properly,
+the digits must be preceded by the base written in base 10
+followed by an apostrophe.  In bases greater than 10, the
+letters \fHa\f(NR-\fHz\f(NR or \fHA\f(NR-\fHZ\f(NR are used
+for digits greater than 9.  For example, \fH16'f\f(NR is
+equivalent to 15. Use \fHformat/[2,3]\f(NR (section 10-1-8)
+to write integers in bases other than 10.
+.lP
+As a further extension of the integer syntax, a ``base'' of
+0 yields the ASCII character code of the character
+following the apostophe.  For example, \fH0'\(**\f(NR is
+equivalent to 42.
+.lP
+Floats may be read or written in nonexponential format, as
+in 123.456, or exponential format using e or E, as
+in 1.23456e+02 or 1.23456E+02.  Use
+\fHformat/[2,3]\f(NR (section 10-1-8) to write floats in any
+of these styles.  At least one digit must precede the
+decimal point, and at least one digit must follow the
+decimal point.  No base other than 10 is recognized.
+.lP
+An atom may be any of the following:
+.iP "\(bu" .2i
+Any sequence of alphanumeric characters, including \fH_\f(NR\^,
+beginning with a lowercase letter.
+.iP "\(bu" .2i
+Any sequence of characters from the set
+{\fH+\f(NR, \fH\(mi\f(NR, \fH\(**\f(NR, \fH/\f(NR, \fH\e\f(NR,
+\fH^\f(NR, \fH<\f(NR, \fH>\f(NR, \fH=\f(NR, \fH`\f(NR,
+\fH~\f(NR, \fH:\f(NR, \fH.\f(NR, \fH?\f(NR, \fH@\f(NR,
+\fH#\f(NR, \fH$\f(NR, \fH&\f(NR}
+except \fH/\(**\f(NR, which begins a comment.  Note that \fH%\f(NR, \fH;\f(NR
+and \fH!\f(NR are not in this set.
+.iP "\(bu" .2i
+Any of \fH;\f(NR\^, \fH!\f(NR, \fH[]\f(NR and \fH{}\f(NR.  The
+bracket pairs are special;
+none of the characters \fH[\f(NR, \fH]\f(NR, \fH{\f(NR or
+\fH}\f(NR is an atom by itself.
+.iP "\(bu" .2i
+Any sequence of characters delimited by single quotes.  Two
+consecutive single quotes within such a quoted atom yield a
+single quote, as in \fH'isn'\^'t'\f(NR.  Note that delimiting
+any of the above forms by single quotes does not make a new
+atom.
+.lP
+Programs should avoid using atoms of the form
+\fH'$ ...'\f(NR, \fH'# ...'\f(NR or \fH'@ ...'\f(NR, as
+many such atoms have special meanings within the Aquarius
+Prolog run-time system.
+.lP
+A compound term has a principal functor, often known as a functor
+for short, which is characterized by a name and an arity.
+The name is an atom, and the arity is a positive integer that
+counts the arguments of the term.  It is important not to
+confuse the name of a functor with the name of an atom,
+which is a string (see below).  A functor is denoted
+\f(HOName\fH/\f(HOArity\f(NR when it is necessary to refer
+to it explicitly.  To improve the legibility of compound
+terms such as arithmetic expressions, names of unary
+functors may be declared to be prefix and/or postfix
+operators, and names of binary functors may be declared to
+be infix operators; see section 4-2 for a discussion of
+operators.
+.lP
+Lists are an important special case of compound term.
+Formally, a list is either the empty list \fH[]\f(NR or a
+compound term whose principal functor is \fH'.'/2\f(NR, for example,
+\fH'.'(foo, bar)\f(NR.  However, Aquarius
+Prolog reads and usually writes the latter as
+\fH[foo|bar]\f(NR; the standard syntax is generated only by
+\fHwrite_canonical/[1,2]\f(NR (section 10-1-5) and
+\fHdisplay/1\f(NR (section 10-1-6).  If the second argument,
+or tail, of a list is \fH[]\f(NR, as in \fH'.'(foo,
+[])\f(NR, the other term writing predicates omit
+the tail, as in \fH[foo]\f(NR.
+.lP
+A further notational convenience exists for proper
+lists (section 7-17) of ASCII character codes, known as strings.  For example,
+\fH"foo"\f(NR is equivalent to \fH[102,111,111]\f(NR; this
+is the name of the atom \fHfoo\f(NR.
+.h2 "4-2." "Operators"
+.lP
+Aquarius Prolog, like Quintus Prolog, permits any atom to be
+declared an operator of precedence between 1 and 1200 and
+type \fHfx\f(NR, \fHfy\f(NR, \fHxfx\f(NR, \fHxfy\f(NR,
+\fHyfx\f(NR, \fHxf\f(NR or \fHyf\f(NR.  Briefly, operator
+precedence and type mean the following.  The operator of
+highest precedence in an expression is the principal
+functor, and the expression is said to have that precedence.
+For example, if \fH+\f(NR and \fH\(**\f(NR are defined to be
+infix operators of precedences 500 and 300, respectively,
+\fHa+b\(**c\f(NR is equivalent to \fHa+(b\(**c)\f(NR, not
+\fH(a+b)\(**c\f(NR and has precedence 500.  An expression
+enclosed in parentheses is said to have precedence 0.  If an
+expression contains two or more operators of the same
+highest precedence, the ambiguity is resolved by the
+operator types, which are meant to serve as mnemonic
+pictograms.  A \fHy\f(NR means the corresponding operand may
+be of the same or lower precedence than the operator, while
+an \fHx\f(NR means the corresponding operand must be of
+strictly lower precedence than the operator.  For example, if
+\fH+\f(NR is defined to be an operator of type \fHyfx\f(NR,
+\fHa+b+c\f(NR is equivalent to \fH(a+b)+c\f(NR, not
+\fHa+(b+c)\f(NR.  Applying these precedence and type rules
+can be laborious, so it is usually desirable to
+use parentheses when order is significant.
+.lP
+An atom may be declared an operator of more than one type
+up to one operator in each type class, where {\fHfx\f(NR,
+\fHfy\f(NR} is the prefix type class, {\fHxfx\f(NR,
+\fHxfy\f(NR, \fHyfx\f(NR} is the infix type class and
+{\fHxf\f(NR, \fHyf\f(NR} is the postfix type class.  For
+example, \fH\(mi\f(NR is ordinarily both a prefix and an infix
+operator.
+.lP
+A number of operators are predefined in Aquarius Prolog, as
+by the goal
+.lP
+.nf
+\fC
+| ?- op(1200, xfx, [(:-),-->]),
+|    op(1200, fx, [(:-),(?-)]),
+|    op(1150, fx, [(dynamic),(meta_predicate),(mode),(multifile),(public)]),
+|    op(1100, xfy, ;),
+|    op(1050, xfy, ->),
+|    op(1000, xfy, ','),
+|    op(900, fy, [\+,nospy,spy]),
+|    op(700, xfx, [=,is,=..,==,\==,@<,@>,@=<,@>=,=:=,=\=,<,>,=<,>=]),
+|    op(600, xfy, :),
+|    op(500, yfx, [+,-,\/,/\]),
+|    op(500, fx, [+,-]),
+|    op(400, yfx, [*,/,//,<<,>>]),
+|    op(300, xfx, mod),
+|    op(200, xfy, ^).\f(NR
+.fi
+.lP
+See section 4-2-1 for a discussion of \fHop/3\f(NR.  These
+operators may be redefined if desired, though this is seldom
+desirable, as output written with respect to one set of
+operator definitions may not be readable with respect to
+another set.  Note that \fHmeta_predicate\f(NR,
+\fHmode\f(NR, \fHmultifile\f(NR, \fHpublic\f(NR,
+\fHnospy\f(NR and \fHspy\f(NR are predefined for Quintus Prolog
+compatibility only; they are otherwise irrelevant to
+Aquarius Prolog.
+.lP
+Several restrictions exist to avoid potential problems
+with prefix operators:
+.iP "\(bu" .2i
+An argument of a compound term in standard syntax must have
+precedence strictly less than 1000.  Thus, it is necessary
+to write
+
+.nf
+\fHassert((a:\(mib))\f(NR
+.fi
+
+instead of
+
+.nf
+\fHassert(a:\(mib)\f(NR
+.fi
+
+because \fH:\(mi\f(NR has precedence 1200.
+.iP "\(bu" .2i
+There must be no space between the principal functor name of a
+compound term in standard syntax and the open parenthesis
+that follows.
+.iP "\(bu" .2i
+There must be at least one space between a prefix operator
+and an argument that is enclosed in parentheses.
+.iP "\(bu" .2i
+If a prefix operator is written without an argument, that
+is, simply as an atom, it has the precedence of the prefix
+operator.  Thus, it is necessary to write
+
+.nf
+\fHpredicate_property(a, (dynamic))\f(NR
+.fi
+
+instead of
+
+.nf
+\fHpredicate_property(a, dynamic)\f(NR
+.fi
+
+because \fHdynamic\f(NR is a prefix operator of precedence 1150.
+.lP
+Unlike Quintus Prolog, Aquarius Prolog \fHwrite/[1,2]\f(NR
+(section 10-1-2) and \fHwriteq/[1,2]\f(NR (section 10-1-3)
+do not write a space between an infix operator and a
+following argument that is enclosed in parentheses.  For
+example, Quintus Prolog writes \fHa\(**(b+c)\f(NR as
+\fHa\(**\| (b+c)\f(NR, with a space between the star and the
+open parenthesis; Aquarius Prolog omits the space.
+.h3 "4-2-1." "\f(HBop(\|\f[HBI]\h'-.3'+Precedence\f(HB, \f[HBI]+Type\f(HB, \f[HBI]+Ops\f(HB)\f(NR"
+.lP
+\fHop(\|\f(HO\h'-.3'Precedence\fH, \f(HOType\fH, \f(HOOps\fH)\f(NR
+declares the atoms specified by \f(HOOps\f(NR to be 
+operators of type \f(HOType\f(NR and precedence \f(HOPrecedence\f(NR.
+\f(HOOps\f(NR should be an 
+atom or a list of atoms.  If \f(HOPrecedence\f(NR is 0, operator definitions
+(if any) in the type class of \f(HOType\f(NR for the atoms specified
+by \f(HOOps\f(NR 
+are cancelled.
+.lP
+If \f(HOPrecedence\f(NR, \f(HOType\f(NR or \f(HOOps\f(NR is not
+instantiated, an instantiation 
+fault occurs.  If \f(HOPrecedence\f(NR is instantiated to something other
+than an integer between 0 and 1200, if \f(HOType\f(NR is instantiated to
+something other than \fHfx\f(NR, \fHfy\f(NR, \fHxfx\f(NR, \fHxfy\f(NR,
+\fHyfx\f(NR, \fHxf\f(NR or \fHyf\f(NR or if \f(HOOps\f(NR 
+is instantiated to something other than an atom or a list of
+atoms, a type failure occurs.
+.h3 "4-2-2." "\f(HBcurrent_op(\|\f[HBI]\h'-.3'?Precedence\f(HB, \f[HBI]?Type\f(HB, \f[HBI]?Op\f(HB)\f(NR"
+.lP
+\fHcurrent_op(\|\f(HO\h'-.3'Precedence\fH, \f(HOType\fH,
+\f(HOOp\fH)\f(NR succeeds when atom \f(HOOp\f(NR is defined to be 
+an operator of type \f(HOType\f(NR and precedence
+\f(HOPrecedence\f(NR.  If either \f(HOType\f(NR or 
+\f(HOOp\f(NR is not instantiated, backtracking generates every
+possible solution. 
+.lP
+Note that a nondeterminate
+\fHcurrent_op/3\f(NR goal generates solutions in arbitrary order and sees
+changes to the operator definition ``database'' immediately.  Aquarius
+Prolog differs from Quintus Prolog in this respect.
+.lP
+If \f(HOPrecedence\f(NR is instantiated to something other than an integer
+between 1 and 1200, if \f(HOType\f(NR is instantiated to something other
+than \fHfx\f(NR, \fHfy\f(NR, \fHxfx\f(NR, \fHxfy\f(NR, \fHyfx\f(NR,
+\fHxf\f(NR or \fHyf\f(NR or if \f(HOOp\f(NR is instantiated to 
+something other than an atom, a type failure occurs.
+.h2 "4-3" "Character Escapes"
+.lP
+Aquarius Prolog, like Quintus Prolog, provides a facility
+that permits escape sequences to occur within quoted atoms,
+strings and character codes.  This facility may be
+enabled by the goal
+.lP
+.nf
+\fC
+| ?- prolog_flag(character_escapes, _, on).\f(NR
+.fi
+.lP
+and disabled by the goal
+.lP
+.nf
+\fC
+| ?- prolog_flag(character_escapes, _, off).\f(NR
+.fi
+.lP
+See section 11-6 for a discussion of \fHprolog_flag/3\f(NR.
+Character escapes are disabled by default.
+.lP
+With character escapes enabled, the following escape
+sequences are recognized within quoted atoms,
+strings and character codes by \fHread/[1,2]\f(NR (section
+10-1-1) and \fHconsult/1\f(NR and company (section 3-1):
+.iP "\fH\eb\f(NR" 1.5i
+denotes backspace		(ASCII 8).
+.iP "\fH\et\f(NR" 1.5i
+denotes horizontal tab		(ASCII 9).
+.iP "\fH\en\f(NR" 1.5i
+denotes newline		(ASCII 10).
+.iP "\fH\ev\f(NR" 1.5i
+denotes vertical tab		(ASCII 11).
+.iP "\fH\ef\f(NR" 1.5i
+denotes form feed		(ASCII 12).
+.iP "\fH\er\f(NR" 1.5i
+denotes carriage return	(ASCII 13).
+.iP "\fH\ee\f(NR" 1.5i
+denotes escape			(ASCII 27).
+.iP "\fH\ed\f(NR" 1.5i
+denotes delete			(ASCII 127).
+.iP "\fH\e\f(HO<octal\ digits>\f(NR" 1.5i
+denotes the character whose code is \f(HO<octal digits>\f(NR
+base 8, where \f(HO<octal digits>\f(NR may be one, two or
+three octal digits.
+.iP "\fH\e^\f(HO<control\ character>\f(NR" 1.5i
+denotes the character whose code is the code of
+\f(HO<control character>\f(NR mod 32.
+.iP "\fH\e\f(HO<layout\ character>\f(NR" 1.5i
+denotes no character, where the code of \f(HO<layout
+character>\f(NR is less than or equal to 32 or greater than
+or equal to 127.  Thus, for example, a newline in a quoted
+atom is ignored if it is preceded by a backslash.
+.iP "\fH\ec\f(NR" 1.5i
+denotes no character, and all characters up to but not
+including the next nonlayout character are ignored.  This is
+sometimes useful when formatting quoted atoms
+and strings for readability.
+.iP "\fH\e\f(HO<other\ character>\f(NR" 1.5i
+denotes \f(HO<other character>\f(NR, where \f(HO<other
+character>\f(NR is any character not mentioned
+above.  Thus, for example, a backslash should be written
+\fH\e\e\f(NR\^.
+.lP
+Note also that with character escapes enabled, the escape
+sequence \fH\e'\f(NR within a quoted atom denotes
+the same character as \fH'\^'\f(NR, namely one single quote, and the
+escape sequence \fH\e"\f(NR within a string denotes the same
+character as \fH"\^"\f(NR, namely one double quote.
+.lP
+Depending on whether character escapes are on or off,
+\fHwriteq/[1,2]\f(NR (section 10-1-3) and \fHwrite_canonical/[1,2]\f(NR
+(section 10-1-4) write quoted atoms differently.  With character
+escapes enabled:
+.iP "\(bu" .2i
+ASCII 9 (horizontal tab), 32 (space) and 33-38, 40-91 and
+93-126 (nonlayout characters except single quote and
+backslash) are written as themselves.
+.iP "\(bu" .2i
+ASCII 8, 10, 11, 12, 13, 27 and 127 are written as
+\fH\e\f(HO<lowercase letter>\f(NR, where the corresponding
+\f(HO<lowercase letter>\f(NR for each character is
+given above.
+.iP "\(bu" .2i
+ASCII 39 (single quote) is written as two consecutive single
+quotes.
+.iP "\(bu" .2i
+ASCII 92 (backslash) is written as two consecutive
+backslashes.
+.iP "\(bu" .2i
+All other characters are written as \fH\e^\f(HO<control
+character>\f(NR, where \f(HO<control character>\f(NR is the
+nonlayout character of minimum code such that the code of the
+character to be written is the code of \f(HO<control
+character>\f(NR mod 32.
+.lP
+With character escapes disabled:
+.iP "\(bu" .2i
+ASCII 39 (single quote) is written as two consecutive single
+quotes.
+.iP "\(bu" .2i
+All other characters are written as themselves.
+.lP \" by-hand format fix
+\&
+
