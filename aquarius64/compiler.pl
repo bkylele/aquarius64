@@ -27,8 +27,11 @@ load_compiler(Build) :-
     load_files(user:Head, [if(true)]),
     aq_aquarius_ops,
     compiler_clauses(Build, Clauses0),
-    fold_with_runtime_semantics(Clauses0, Clauses),
-    install_clauses(Clauses).
+    fold_with_runtime_semantics(Clauses0, Clauses1),
+    exclude(peephole_set_clause, Clauses1, Clauses),
+    install_clauses(Clauses),
+    atom_concat(Dir, '/peephole_sets.pl', Sets),
+    load_files(user:Sets, [if(true)]).
 
 % expression.cpp arith_one_tab/2 folds constant subexpressions with the host
 % Prolog's is/2. Under SWI-Prolog that differs from Aquarius run-time
@@ -39,6 +42,12 @@ fold_with_runtime_semantics(Clauses0, Clauses) :-
     length(Clauses0, N0), length(Clauses1, N1),
     ( N0 - N1 =:= 20 -> true ; throw(error(unexpected_fold_table(N0-N1), _)) ),
     append(Clauses1, [(arith_one_tab(Op, R) :- aq_folding:aq_fold(Op, R))], Clauses).
+% peephole.cpp's dead-code pass, replaced by aquarius64/peephole_sets.pl
+% (same result, set lookups instead of member/2 on growing lists).
+peephole_set_clause(C) :-
+    clause_head(C, H), functor(H, N, A),
+    memberchk(N/A, [peep_dead/3, peep_dead/4, gather_closure/2, gather_closure/3,
+                    gather_end_closure/4, gather_labels/3, next_code/4, to_next_label/4]).
 fold_table_clause((arith_one_tab(_, _) :- _)).
 fold_table_clause(arith_one_tab(_, _)).
 

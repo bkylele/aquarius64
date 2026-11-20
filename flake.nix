@@ -63,6 +63,25 @@
         bash aquarius64/stage2.sh
         touch $out
       '';
+      # The 1.0 regression suite (all four option sets) and the Appendix F
+      # benchmarks, with the packaged 64-bit library and prebuilt objects.
+      suite = pkgs.runCommand "aquarius-suite" {
+        nativeBuildInputs = [ pkgs.swi-prolog pkgs.llvmPackages_23.clang pkgs.bc ];
+      } ''
+        cd ${self}
+        export AQ64_BUILD=${self.packages.${system}.default}/share/aquarius64/build
+        bash tests/llvm_suite/run.sh -O2 -keep $TMPDIR/suite
+        bash tests/llvm_suite/benchmarks.sh -O2
+        touch $out
+      '';
+      suite-sanitizers = pkgs.runCommand "aquarius-suite-sanitizers" {
+        nativeBuildInputs = [ pkgs.swi-prolog pkgs.llvmPackages_23.clang ];
+      } ''
+        cd ${self}
+        export AQ64_BUILD=${self.packages.${system}.default}/share/aquarius64/build
+        bash tests/llvm_suite/run.sh -O2 -sanitize -keep $TMPDIR/suite
+        touch $out
+      '';
       constant-folding = pkgs.runCommand "aquarius-constant-folding" {
         nativeBuildInputs = [ pkgs.swi-prolog pkgs.gcc pkgs.llvmPackages_23.clang ];
       } ''

@@ -2,6 +2,8 @@
 # Appendix F benchmarks (tak, fib, hanoi, quicksort): compile each Prolog
 # version with aqpc, check its answer, and report run times next to
 # SWI-Prolog's and the C version's (for information only).
+# The C sources are K&R C (Appendix F): gnu89, with -Wno-return-mismatch as
+# current compilers reject their bare return in non-void functions.
 # Usage: benchmarks.sh [-O0|-O2]
 set -euo pipefail
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
@@ -22,7 +24,7 @@ for b in tak fib hanoi quicksort; do
   "$work/$b" > "$work/$b.out" < /dev/null
   expect "$b" > "$work/$b.want"
   cmp -s "$work/$b.want" "$work/$b.out" || { echo "$b: wrong answer"; cat "$work/$b.out"; exit 1; }
-  cc -std=gnu89 -O2 -w -o "$work/$b.c.bin" "$root/Benchmarks/$b.c"
+  cc -std=gnu89 -Wno-return-mismatch -O2 -w -o "$work/$b.c.bin" "$root/Benchmarks/$b.c"
   printf '%-10s %10s %10s %10s\n' "$b" "$(seconds "$work/$b")" \
     "$(seconds swipl --traditional -q -g main -t halt "$root/Benchmarks/$b.pl")" \
     "$(seconds "$work/$b.c.bin")"

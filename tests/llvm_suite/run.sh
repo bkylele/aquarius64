@@ -84,3 +84,4 @@ for t in "${tests[@]}"; do for s in $sets; do echo "$t $s"; done; done |
 pass=$(grep -c '^PASS' "$work/results" || true)
 total=$(wc -l < "$work/results")
 echo "suite: $pass of $total passed (O$opt${sanitize:+, sanitizers})"
+(( pass == total ))

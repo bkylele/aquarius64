@@ -10,6 +10,7 @@ Tests explicitly adapt their Appendix C fixtures to this dialect.
 | Instruction | Reference | Current lowering |
 | --- | --- | --- |
 | `procedure/1`, `simple_procedure/1` | Appendix C p. 196; `procedural.cpp` | Aligned named `tailcc` entries |
+| `label/1` | Appendix C p. 196 | A basic block; a separate `tailcc` function only when it is a split point (retry label, call target, stored address or cross-function reference) |
 | `return` | Appendix C p. 196; `procedural.cpp`, `return` | Load CP from offboard registers; indirect `musttail` call |
 | `move/2` | Appendix C p. 194; `unification.cpp`, `move` | Tagged constants, register and indirect loads/stores |
 | `push/3` | Appendix C p. 194; `unification.cpp`, `push` | Store then increment pointer by word-scaled count |
