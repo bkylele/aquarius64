@@ -655,3 +655,39 @@ Expected differences (`tests/llvm_suite/expected_differences.md`):
   table (128 clauses: 9 min, 256: 38 min; about 2.5 h expected for 512). A
   profile is being taken to see whether this is inherent to `factor.cpp` or
   SWI-specific.
+
+## Checkpoint F status: one developer decision left (2026-11-20)
+
+`nix flake check` at `7591597`: every check passes except
+`suite-sanitizers`.
+
+- **Suite, O2, all four option sets: 784 of 784** in the Nix sandbox, with
+  `test_lg_001` and `test_lg_007` compared against `expected64/`.
+- **Suite, ASan/UBSan: 780 of 784.** No sanitizer reports. The four failures
+  are `test_lg_003`: identical output, but 118 s against the 60 s timeout
+  (24 s without sanitizers). The prompt allows raising this timeout for
+  `lg_003` only after asking: **decision needed**.
+- **Benchmarks:** all four answers correct. Times in s, aquarius64 / SWI / C:
+  tak 0.22 / 3.04 / 0.016; fib 0.22 / 3.84 / 0.011; hanoi 0.12 / 1.88 /
+  0.010; quicksort 0.26 / 0.72 / 0.008.
+- Constant-stack tests, earlier checkpoints, stage 2 and constant folding all
+  pass.
+
+Done since E:
+- `test_lg_006` passes in all sets. The hosted compiler's dead-code peephole
+  pass (`peephole.cpp`, quadratic `member/2` on label lists) is replaced at
+  load time by an equivalent set-based version
+  (`aquarius64/peephole_sets.pl`). It gives identical BAM (checked, and stage
+  2 still reproduces the library) and makes the `a0_f1` compile 18 min
+  instead of more than 2.5 h.
+- The suite harness compiles in parallel and then runs at most two programs
+  at a time, so the timeout measures the program, not machine load. The
+  sanitizer suite runs after the normal suite.
+- Driver scripts are invoked through bash (the Nix sandbox has no
+  `/usr/bin/env`).
+
+Open for the developer:
+1. `test_lg_003` timeout under sanitizers (118 s measured).
+2. Approve `test_lg_007` in `tests/llvm_suite/expected_differences.md`
+   (float tie rounding; evidence in `tests/llvm_suite/evidence/`).
+3. Review the derived `expected64/test_lg_001.output.91xx` files.
