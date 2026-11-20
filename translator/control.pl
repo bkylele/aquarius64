@@ -5,16 +5,16 @@
 :- use_module(library(assoc)).
 :- use_module(library(error)).
 
-control_plan(Program, plan(Nodes,Definitions,Splits)) :-
-    control_plan(Program, [], plan(Nodes,Definitions,Splits)).
+control_plan(Program, Plan) :- control_plan(Program, [], Plan).
 
 % Explicit link interface: unresolved labels remain errors unless the caller
 % supplies a separately defined entry. External entries have no local nodes.
-control_plan(Program, Externals, plan(Nodes,Definitions,Splits)) :-
+control_plan(Program, Externals, plan(Nodes,Definitions,Splits,Owners)) :-
     must_be(ground, Program), must_be(list, Program),
     must_be(list, Externals), must_be(ground, Externals),
     ( Program=[procedure(_)|_] -> true ; throw(error(missing_procedure,_)) ),
     findall(I-Term,nth0(I,Program,Term),Pairs), list_to_assoc(Pairs,Nodes),
+    ownership_pairs(Pairs,none,OwnerPairs),list_to_assoc(OwnerPairs,Owners),
     findall(Label-I,(member(I-Term,Pairs),definition(Term,Label)),LocalDefs),
     findall(Label-I,(nth0(N,Externals,Label),I is -2-N),ExternalDefs),
     append(LocalDefs,ExternalDefs,Defs),
@@ -22,7 +22,7 @@ control_plan(Program, Externals, plan(Nodes,Definitions,Splits)) :-
     length(Keys,N), length(Unique,U),
     ( N=:=U -> true ; throw(error(duplicate_bam_label,_)) ),
     list_to_assoc(Defs,Definitions),
-    Plan0=plan(Nodes,Definitions,_),
+    Plan0=plan(Nodes,Definitions,_,Owners),
     findall(I-Symbol,
       ( member(At-Term,Pairs), split_reason(Term,At,Plan0,I,Name),
         entry_symbol(Name,Symbol) ),RawSplits),
@@ -67,20 +67,22 @@ direct_reference(switch(_,_,A,B,C),L) :- member(L,[A,B,C]).
 direct_reference(choice(_,_,L),L) :- L\==fail.
 direct_reference(Term,L) :- sub_term(&(L),Term).
 
-node(plan(Nodes,_,_),I,Term) :- get_assoc(I,Nodes,Term).
+node(plan(Nodes,_,_,_),I,Term) :- get_assoc(I,Nodes,Term).
 require_node(Plan,I) :-
     (node(Plan,I,_) -> true ; throw(error(bam_fallthrough_past_end(I),_))).
 resolve(_,fail,-1) :- !.
-resolve(plan(_,Defs,_),L,I) :-
+resolve(plan(_,Defs,_,_),L,I) :-
     (get_assoc(L,Defs,I) -> true ; throw(error(unresolved_bam_label(L),_))).
 target(Plan,Label,I) :- resolve(Plan,Label,I).
-split(plan(_,_,Splits),I,Symbol) :- gen_assoc(I,Splits,Symbol).
+split(plan(_,_,Splits,_),I,Symbol) :- gen_assoc(I,Splits,Symbol).
 owner(_,At,external) :- At < 0, !.
-owner(plan(Nodes,_,_),At,P) :-
-    assoc_to_list(Nodes,Pairs),
-    findall(I-Q,(member(I-T,Pairs),I=<At,
-                (T=procedure(Q);T=simple_procedure(Q))),Owners),
-    last(Owners,_-P).
+owner(plan(_,_,_,Owners),At,P) :- get_assoc(At,Owners,P).
+% The complete library has tens of thousands of nodes. Record lexical
+% ownership once, instead of scanning the entire program for every edge.
+ownership_pairs([],_,[]).
+ownership_pairs([I-T|Ts],Previous,[I-P|Ps]) :-
+    (T=procedure(Q) -> P=Q ; T=simple_procedure(Q) -> P=Q ; P=Previous),
+    ownership_pairs(Ts,P,Ps).
 canonical_splits([],[]).
 canonical_splits([I-S|Rest],[I-S|Out]) :-
     drop_same(Rest,I,Tail), canonical_splits(Tail,Out).

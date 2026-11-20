@@ -32,6 +32,8 @@ validate_instruction(I) :-
     ; I=..[Op,ti,_,_,_],arithmetic_opcode(Op,_) -> true
     ; I=..[Op,tf,_,_,_],float_opcode(Op,_) -> true
     ; I=..[Op,Type,_,_,_],memberchk(Op,[sll,sra]),memberchk(Type,[ti,nt]) -> true
+    ; I=..[Op,Type,_,_,_],memberchk(Op,[div,mod]),memberchk(Type,[ti,nt]) -> true
+    ; I=sub(nt,_,_,_) -> true
     ; I=not(ti,_,_) -> true
     ; throw(error(unsupported_bam(I),_)) ).
 
@@ -230,13 +232,15 @@ instruction(Instruction) :-
     binary(LLVM,VA,VB,R), encode_integer(R,Tagged), store(D,Tagged).
 instruction(not(ti,A,D)) :-
     integer_value(A,VA), binary(xor,VA,-1,R), encode_integer(R,T), store(D,T).
+% MIPS arithmetic.cpp sub(nt,...): raw word subtraction, no decoding/tagging.
+instruction(sub(nt,A,B,D)) :- value(A,X),value(B,Y),binary(sub,X,Y,R),store(D,R).
 % 1.0 arithmetic.cpp MIPS sll/sra: negative counts reverse direction;
 % sll reverses to LOGICAL right shift, sra to left shift. Model the
 % variable-count machine operation at the configured word width, including
 % its low-bit count mask. Both LLVM shifts therefore have defined counts.
 instruction(Instruction) :-
     Instruction=..[Op,Type,A,B,D],memberchk(Op,[sll,sra]),memberchk(Type,[ti,nt]),
-    shift_operand(Type,A,X),shift_operand(Type,B,Count),
+    native_integer_operand(Type,A,X),native_integer_operand(Type,B,Count),
     compare_words(slt,Count,0,Negative),binary(sub,0,Count,Negated),
     select_word(Negative,Negated,Count,Magnitude),
     parameter('AQ_WORD_BITS',Width),Mask is Width-1,
@@ -245,6 +249,22 @@ instruction(Instruction) :-
     binary(Forward,X,Amount,F),binary(Reverse,X,Amount,R),
     select_word(Negative,R,F,Result),
     ( Type=ti -> encode_integer(Result,T) ; T=Result ),store(D,T).
+% MIPS arithmetic.cpp div/mod: truncating quotient and dividend-signed
+% remainder. The developer approved correcting its constant-numerator div
+% operand reversal; literal and register forms use the same order here.
+instruction(Instruction) :-
+    Instruction=..[Op,Type,A,B,D],memberchk(Op,[div,mod]),memberchk(Type,[ti,nt]),
+    native_integer_operand(Type,A,X),native_integer_operand(Type,B,Y),
+    compare_words(eq,Y,0,Zero),parameter('AQ_WORD_BITS',Width),
+    Min is -(1<<(Width-1)),compare_words(eq,X,Min,MinX),
+    compare_words(eq,Y,-1,MinusOne),fresh(Overflow),fresh(Invalid),
+    format('  ~w = and i1 ~w, ~w~n',[Overflow,MinX,MinusOne]),
+    format('  ~w = or i1 ~w, ~w~n',[Invalid,Zero,Overflow]),
+    fresh_label(Error),fresh_label(Ok),word_type(W),fresh(Exit),
+    format('  br i1 ~w, label %~w, label %~w~n~w:~n',[Invalid,Error,Ok,Error]),
+    format('  ~w = call i32 @aq_runtime_service(ptr %regs, ~w 2, i32 5)~n  ret void~n~w:~n',[Exit,W,Ok]),
+    ( Op=div -> LLVM=sdiv ; LLVM=srem ),binary(LLVM,X,Y,R),
+    ( Type=ti -> encode_integer(R,T) ; T=R ),store(D,T).
 % MIPS procedural.cpp allocate/deallocate: upward-growing BAM stack,
 % environment above max(E,B), old E and CP in its last two words.
 instruction(allocate(N)) :-
@@ -385,8 +405,6 @@ float_comparison(lts,olt).
 float_comparison(les,ole).
 float_comparison(gts,ogt).
 float_comparison(ges,oge).
-% Division and shifts await checked lowering: LLVM poison must not leak
-% into BAM semantics for exceptional divisors or out-of-range shift counts.
 
 fresh(V) :- flag(aq_ssa,N,N+1), format(atom(V),'%v~d',[N]).
 binary(Op,A,B,R) :-
@@ -400,7 +418,18 @@ register_index(Reg, Index) :-
 register_index(Reg, Index) :-
     memberchk(Reg-Key,[h-'AQ_H',hb-'AQ_HB',tr-'AQ_TR',e-'AQ_E',
                       b-'AQ_B',cp-'AQ_CP',tmp_cp-'AQ_TCP',
-                      sda_queue-'AQ_SDA_QUEUE',sda_queue_next-'AQ_SDA_NEXT']), parameter(Key,Index), !.
+                      sda_queue-'AQ_SDA_QUEUE',sda_queue_next-'AQ_SDA_NEXT',
+                      name_hash_table-'AQ_NAME_HASH',atom_table-'AQ_ATOM_TABLE',
+                      atom_count-'AQ_ATOM_COUNT',system_heap_next-'AQ_SYSTEM_NEXT',
+                      firm_heap_next-'AQ_FIRM_NEXT',ref_id_hash_table-'AQ_REF_ID_HASH',
+                      integer_key_tree-'AQ_INTEGER_KEY_TREE',stream_list-'AQ_STREAM_LIST',
+                      terminal_list-'AQ_TERMINAL_LIST',current_input_stream-'AQ_CURRENT_INPUT_STREAM',
+                      current_output_stream-'AQ_CURRENT_OUTPUT_STREAM',clock-'AQ_CLOCK',
+                      call_block_free-'AQ_CALL_BLOCK_FREE',ref_id_hash_block_free-'AQ_REF_ID_HASH_BLOCK_FREE',
+                      clause_block_free-'AQ_CLAUSE_BLOCK_FREE',record_block_free-'AQ_RECORD_BLOCK_FREE',
+                      stream_block_free-'AQ_STREAM_BLOCK_FREE',state_block_free-'AQ_STATE_BLOCK_FREE',
+                      terminal_block_free-'AQ_TERMINAL_BLOCK_FREE',top_level_b-'AQ_TOP_LEVEL_B']),
+    parameter(Key,Index), !.
 register_index(Reg, _) :- throw(error(unknown_register(Reg),_)).
 register_address(Reg, P) :-
     register_index(Reg,I), fresh(P), word_type(W),
@@ -439,8 +468,8 @@ value(Tag^r(Reg),V) :-
 value(Source,_) :- throw(error(unsupported_source(Source),_)).
 raw_value(N,N) :- integer(N), !.
 raw_value(Source,V) :- value(Source,V).
-shift_operand(nt,S,V) :- value(S,V).
-shift_operand(ti,S,V) :-
+native_integer_operand(nt,S,V) :- value(S,V).
+native_integer_operand(ti,S,V) :-
     value(S,T),parameter('AQ_ATOMIC_TAG_BITS',Bits),binary(ashr,T,Bits,V).
 select_word(C,A,B,R) :-
     fresh(R),word_type(W),

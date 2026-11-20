@@ -35,8 +35,9 @@ entries outside `library.b.Z`: compiled meta-call, term comparison, database
 access, copying, I/O, foreign conversions/marshalling, collection and abort.
 Basic float operations/conversions have since been added (see
 `numeric-lowering.md`); shifts now follow the approved 1.0 semantics.
-Integer division/remainder and checked
-arithmetic remain missing. Production atom/system/firm images,
+Integer division/remainder are also implemented, including the approved
+constant-numerator correction; checked arithmetic remains incomplete.
+Production atom/system/firm images,
 initializers, foreign-workspace roots and chain output remain required.
 
 The new reader alone does not claim those dependencies are implemented.

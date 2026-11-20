@@ -334,3 +334,43 @@ to correct that inconsistency rather than preserve it. This is a separate
 semantic gate, recorded in `docs/source-disagreements.md` item 5; no integer
 division behavior has been selected or implemented. C remains incomplete;
 stage 2 has not started and no checkpoint scope has been reduced.
+
+## Corrected integer division and library-link preparation (2026-11-19)
+
+Developer approved correcting 1.0's constant-numerator division reversal
+rather than preserving it; recorded under approved exceptions in
+BAM_LLVM_PROMPT.md and resolved as `docs/source-disagreements.md` item 5.
+Added `div/mod` for tagged and native integers: truncating quotient and
+dividend-signed remainder, following MIPS `arithmetic.cpp` `div/rem`, with
+literal and register operands in the same order. Zero divisors and native
+minimum / -1 are checked before LLVM `sdiv/srem` and currently exit through
+the sole C gateway with embedding status 2; tagged minimum / -1 wraps on
+retagging. Original signal handling and checked language errors are not
+ported. The shipped `$ quo`/`$ rem` route zero divisors to `$ handle_error`
+code 105, whose closure is still needed for C. Also added raw-word
+`sub(nt,...)` from the same MIPS source. See docs/numeric-lowering.md.
+
+Preparing for whole-library linking: mapped system registers 6..19 from
+original `include/memory.h` offsets and `i3_to_i4.cpp` names, with a layout
+test. The control plan now records lexical procedure ownership once instead
+of scanning every node for each edge; ownership tests cover simple
+procedures and independent plans. No original source or oracle was edited.
+
+Added 44 native cases: every sign combination for div/mod in literal,
+value-alias and count-alias forms, constant-numerator vs constant-denominator
+(`12 // 3` = 4 in both), tagged wrap and remainder boundaries, raw tagged
+operands, zero divisors and native overflow, and raw subtraction including
+wrapping. Three control-plan tests were added (21 in total).
+
+Validation: all six `nix flake check -L` checks passed. The native matrix
+now has 135 cases at O0/O2, normally and with ASan/UBSan (540 native runs),
+together with the existing reference, control, link, allocator/collector and
+million-operation constant-stack tests and all 1,027 immutable source files.
+No timeout, stack limit or comparison was changed.
+
+Checkpoint C remains incomplete and stage 2 has not started. Still required
+for write/1, is/2 and setof/3: production atom/system/firm tables and
+initialization, checked arithmetic and the error-handler closure, and the
+foreign/I/O/copying/database primitives. The earlier question of whether C
+requires those examples or accepts the smaller fully linked library milestone
+is still unanswered; do not claim the larger milestone until it is decided.

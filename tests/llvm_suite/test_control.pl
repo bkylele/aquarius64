@@ -25,6 +25,25 @@ test(simple_continuation) :-
     control_plan([procedure(p/0),simple_call(q/0),return,
                   simple_procedure(q/0),simple_return],P),
     findall(I,(split(P,I,_),I>=0),[0,2,3]).
+test(indexed_ownership_across_simple_procedure) :-
+    control_plan([procedure(p/0),jump(shared),
+                  simple_procedure(q/0),jump(local),label(local),nop,
+                  label(shared),simple_return],P),
+    findall(I,(split(P,I,_),I>=0),[0,2,6]),
+    function_nodes(P,2,[2,3,4,5]),function_exits(P,[2,3,4,5],[6]).
+test(ownership_is_per_plan) :-
+    control_plan([procedure(first/0),call(first/0),return],A),
+    control_plan([procedure(second/0),call(second/0),return],B),
+    entry_symbol(continuation(first/0,2),SA),split(A,2,SA),
+    entry_symbol(continuation(second/0,2),SB),split(B,2,SB).
+test(system_register_layout) :-
+    % Original include/memory.h offsets 0..19, i3_to_i4.cpp register names.
+    Names=[name_hash_table,atom_table,atom_count,system_heap_next,firm_heap_next,
+           ref_id_hash_table,integer_key_tree,stream_list,terminal_list,
+           current_input_stream,current_output_stream,clock,call_block_free,
+           ref_id_hash_block_free,clause_block_free,record_block_free,
+           stream_block_free,state_block_free,terminal_block_free,top_level_b],
+    forall(nth0(I,Names,Name),bam_llvm:register_index(Name,I)).
 test(address_taken_label) :-
     control_plan([procedure(p/0),move(&(l(p/0,1)),r(0)),
                   jump_ind(r(0)),label(l(p/0,1)),return],P),

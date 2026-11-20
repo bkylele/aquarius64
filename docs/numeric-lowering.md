@@ -1,8 +1,26 @@
 # Numeric lowering toward C
 
 Integer payloads remain signed and unchecked integer operations wrap when
-retagged. The existing integer slice is not yet complete: division,
-remainder and checked arithmetic remain unsupported.
+retagged. Checked arithmetic remains incomplete.
+
+## Integer division and remainder
+
+`div(ti/nt,...)` truncates toward zero; `mod(ti/nt,...)` uses a remainder
+with the dividend's sign, following MIPS `arithmetic.cpp`'s `div` and `rem`.
+The developer approved correcting the constant-numerator operand reversal
+in 1.0's specialization: literals and registers now have identical operand
+order. See source disagreement 5. Tagged minimum divided by -1 wraps on
+retagging; its remainder is zero.
+
+LLVM `sdiv/srem` execute only after checking for zero divisor and native-word
+minimum / -1. As with invalid float conversion, these invalid raw operations
+currently exit through the sole C gateway with embedding status 2. This is
+a defined embedding failure, not a claim of complete original signal handling
+or language error reporting. The shipped library's `$ quo` and `$ rem`
+check zero first and route to `$ handle_error` code 105; that error-handler
+closure is still needed for checkpoint C. Tests cover all sign combinations,
+literal/register/destination aliases, the tagged wrap boundary, raw words,
+zero divisors and native overflow at O0/O2 with and without sanitizers.
 
 ## Immediate floats
 

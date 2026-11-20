@@ -3,11 +3,42 @@
 :- ensure_loaded(meta_call).
 :- ensure_loaded(library).
 
+runtime_case(native_subtract,0,-5,
+ [procedure(test/0),move(7,r(1)),sub(nt,r(1),12,r(1)),val(tint,r(1),r(0)),return]).
+runtime_case(native_subtract_alias_rhs,0,-5,
+ [procedure(test/0),move(12,r(1)),sub(nt,7,r(1),r(1)),val(tint,r(1),r(0)),return]).
+runtime_case(native_subtract_wrap,0,1,
+ [procedure(test/0),sub(nt,Min,1,r(1)),equal(r(1),Max,fail),move(tint^1,r(0)),return]) :-
+    parameter('AQ_WORD_BITS',W),Min is -(1<<(W-1)),Max is (1<<(W-1))-1.
+runtime_case(Name,0,Expected,Program) :-
+    division_case(Case,Op,X,Y,Expected),
+    member(Form,[literal,value_alias,count_alias]),
+    atomic_list_concat([integer,Case,Form],'_',Name),
+    numeric_program(Form,Op,X,Y,Program).
+runtime_case(Name,2,0,[procedure(test/0),move(tint^0,r(0)),I,return]) :-
+    member(Op,[div,mod]),atomic_list_concat([integer,Op,tagged_zero],'_',Name),
+    I=..[Op,ti,tint^12,tint^0,r(1)].
+runtime_case(Name,2,0,[procedure(test/0),move(tint^0,r(0)),I,return]) :-
+    member(Op,[div,mod]),member(Problem,[zero,overflow]),
+    atomic_list_concat([integer,Op,Problem],'_',Name),
+    ( Problem=zero -> X=12,Y=0
+    ; parameter('AQ_WORD_BITS',W),X is -(1<<(W-1)),Y= -1 ),
+    I=..[Op,nt,X,Y,r(1)].
+runtime_case(integer_div_constant_numerator,0,4,
+ [procedure(test/0),move(tint^3,r(1)),div(ti,tint^12,r(1),r(0)),return]).
+runtime_case(integer_div_constant_denominator,0,4,
+ [procedure(test/0),move(tint^12,r(1)),div(ti,r(1),tint^3,r(0)),return]).
+runtime_case(integer_div_native,0,-4,
+ [procedure(test/0),div(nt,12,-3,r(1)),val(tint,r(1),r(0)),return]).
+runtime_case(integer_mod_native,0,-2,
+ [procedure(test/0),mod(nt,-14,3,r(1)),val(tint,r(1),r(0)),return]).
+runtime_case(integer_div_raw_tagged_operand,0,0,
+ [procedure(test/0),div(ti,7,tint^3,r(0)),return]).
 runtime_case(Name,0,Expected,Program) :-
     shift_case(Case,Op,Input,Count,Expected),
     member(Form,[literal,value_alias,count_alias]),
     atomic_list_concat([shift,Case,Form],'_',Name),
-    shift_program(Form,Op,Input,Count,Program).
+    numeric_program(Form,Op,Input,Count,Program).
 runtime_case(shift_raw_tagged_operand,0,0,
  [procedure(test/0),sll(ti,7,tint^3,r(0)),return]).
 runtime_case(shift_raw_native_word,0,1,
@@ -125,7 +156,19 @@ runtime_case(overflow_growth,0,10000,
   label(l(test/0,2)),move([r(0)+1],r(0)),add(ti,r(1),tint^1,r(1)),
   equal(r(0),tint^0,l(test/0,2)),move(r(1),r(0)),return]).
 
-% Source-derived 1.0 expectations, deliberately not the thesis shift oracle.
+% 1.0 numeric expectations plus the approved constant-numerator correction.
+division_case(div_positive,div,14,3,4).
+division_case(div_negative_numerator,div,-14,3,-4).
+division_case(div_negative_denominator,div,14,-3,-4).
+division_case(div_negative_both,div,-14,-3,4).
+division_case(mod_positive,mod,14,3,2).
+division_case(mod_negative_numerator,mod,-14,3,-2).
+division_case(mod_negative_denominator,mod,14,-3,2).
+division_case(mod_negative_both,mod,-14,-3,-2).
+division_case(div_wrap,div,Min,-1,Min) :-
+    parameter('AQ_WORD_BITS',W),parameter('AQ_ATOMIC_TAG_BITS',T),Min is -(1<<(W-T-1)).
+division_case(mod_minimum,mod,Min,-1,0) :-
+    parameter('AQ_WORD_BITS',W),parameter('AQ_ATOMIC_TAG_BITS',T),Min is -(1<<(W-T-1)).
 shift_case(reverse_logical,sll,-1,-5,E) :-
     parameter('AQ_WORD_BITS',W),E is (1<<(W-5))-1.
 shift_case(right_signed,sra,-33,5,-2).
@@ -142,12 +185,12 @@ shift_case(masked_reverse,sll,-1,N,E) :-
 shift_case(right_maximum,sra,-7,N,-1) :- parameter('AQ_WORD_BITS',W),N is W-1.
 shift_case(minimum_count,sll,-7,N,-7) :-
     parameter('AQ_WORD_BITS',W),parameter('AQ_ATOMIC_TAG_BITS',T),N is -(1<<(W-T-1)).
-shift_program(literal,Op,X,N,[procedure(test/0),I,return]) :-
+numeric_program(literal,Op,X,N,[procedure(test/0),I,return]) :-
     I=..[Op,ti,tint^X,tint^N,r(0)].
-shift_program(value_alias,Op,X,N,
+numeric_program(value_alias,Op,X,N,
  [procedure(test/0),move(tint^X,r(0)),move(tint^N,r(1)),I,return]) :-
     I=..[Op,ti,r(0),r(1),r(0)].
-shift_program(count_alias,Op,X,N,
+numeric_program(count_alias,Op,X,N,
  [procedure(test/0),move(tint^X,r(1)),move(tint^N,r(0)),I,return]) :-
     I=..[Op,ti,r(1),r(0),r(0)].
 

@@ -114,7 +114,7 @@ positive/negative/zero counts, wrapping, native untagged words and count
 masking at the configured word width. See `numeric-lowering.md` for the
 machine-count rule. This resolves the semantic gate, not checkpoint C.
 
-## 5. Constant-numerator integer division (awaiting decision)
+## 5. Constant-numerator integer division (resolved: correct operand order)
 
 Continuing the arithmetic audit exposed a separate operand-order discrepancy.
 In `back_end/sources/Prolog/arithmetic.cpp`, MIPS `div(ti,...)`'s first
@@ -132,11 +132,17 @@ first generates `12 // X`. For X=3, these yield 0 and 4 respectively.
 Appendix C `arith_operation(div,VA,VB,VC)` also computes `VA//VB`.
 The original `div(nt,...)` constant-first clause has the same discrepancy.
 
-This looks like a 1.0 bug rather than a desired numeric convention. The
-standing permission covers choosing 1.0 when it is a fix; it does not
-explicitly authorize correcting a bug *in* 1.0 after the instruction to
-retain its shift implementation. Asked the developer whether to preserve
-the operand-order inconsistency or implement numerator/divisor consistently.
-No integer-division implementation or source/oracle edit has been made.
+The developer approved correcting the operand order rather than preserving
+the inconsistency. The translator now implements numerator/divisor in both
+literal and register forms. Native tests explicitly compare constant-first,
+constant-second and all-register operands, including aliases and signs.
+No original source or oracle was edited.
 The six integer div sites in the shipped library have no constant numerator,
 but this remains relevant to the general translator and later compiler stage.
+
+The accompanying `mod` lowering follows the original MIPS `rem` operation:
+the remainder has the dividend's sign, unlike SWI's `mod` in the runnable
+thesis adaptation. This 1.0 rule was already established by the regression
+suite README's `test_lg_001` reproduction and `library/notes/integer_overflow`.
+The new native tests use that established 1.0 oracle; the thesis copy is not
+silently changed to match it.

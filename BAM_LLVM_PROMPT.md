@@ -650,6 +650,10 @@ All other decisions, read-only protections and checkpoint gates still apply.
   arithmetic/sign-preserving. This is a specific clarification of the signed
   arithmetic direction above; document and test the 1.0 behavior separately
   from the thesis reference.
+- **Constant-numerator division:** correct the 1.0 MIPS specialization that
+  reverses numerator and divisor when the numerator is a literal. Literal and
+  register operands must agree; `12 // 3` is 4 in both forms. The developer
+  approved this correction separately from retaining the shift semantics.
 - **Saved trail pointer:** restore TR to the choicepoint's saved value after
   untrailing. The developer also authorized preferring the 1.0 solution when
   it is clearly a fix, without stopping for approval each time. Continue to
