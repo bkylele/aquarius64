@@ -11,6 +11,13 @@ test(local_label_is_not_split) :-
 test(call_continuation) :-
     control_plan([procedure(p/0),call(q/0),return,procedure(q/0),return],P),
     findall(I,(split(P,I,_),I>=0),[0,2,3]), function_nodes(P,0,[0,1]).
+test(only_referenced_transfer_blocks) :-
+    control_plan([procedure(p/0),test(eq,tvar,r(0),fail),jump(q/0),
+                  procedure(q/0),return,procedure(unrelated/0),return],P),
+    function_nodes(P,0,Nodes),function_exits(P,Nodes,[-1,3]).
+test(call_is_direct_transfer) :-
+    control_plan([procedure(p/0),call(q/0),return,procedure(q/0),return],P),
+    function_nodes(P,0,Nodes),function_exits(P,Nodes,[]).
 test(named_continuation_keeps_exported_symbol) :-
     control_plan([procedure(p/0),call(p/0),procedure(q/0),return],P),
     entry_symbol(q/0,S),split(P,2,S).

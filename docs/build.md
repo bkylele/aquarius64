@@ -39,3 +39,20 @@ Float rounding and the full compiler configuration remain to be implemented.
 The required unoptimized test builds disable only Nix's fortify options,
 because glibc explicitly rejects fortify with `-O0`; compiler diagnostics
 including pointer truncation remain errors.
+
+The runtime matrix also includes fully resolved shipped `ground/1` and
+`is_list/1` cases using original chain-file ordinals, plus `ord`/`val`,
+unification-register, untrailed atomic assignment, and queued destructive
+assignment regressions. See `library-linking.md` for scope and remaining
+checkpoint-C dependencies. Run the reader/linker unit tests with:
+
+```
+swipl --traditional -q -s tests/llvm_suite/test_library.pl -g run_tests -t halt
+```
+
+The native matrix compiles runtime objects once per optimization/sanitizer
+configuration and reuses them across cases; generated BAM remains compiled
+in each configuration. LLVM-only compilation/linking suppresses only unused
+command-line-option warnings caused by Nix injecting C header search paths.
+All C warnings, sanitizer settings, stack limits, timeouts and exact output
+comparisons are unchanged.

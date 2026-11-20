@@ -1,7 +1,7 @@
 % Control-flow classification from BAM terms, not native instructions.
 % References: Appendix C instr(call), instr(choice); 1.0 procedural.cpp.
 :- module(bam_control, [control_plan/2, control_plan/3, node/3, target/3, split/3,
-                       function_nodes/3, entry_symbol/2]).
+                       function_nodes/3, function_exits/3, entry_symbol/2]).
 :- use_module(library(assoc)).
 :- use_module(library(error)).
 
@@ -61,6 +61,7 @@ direct_reference(jump(_,_,_,_,L),L).
 direct_reference(equal(_,_,L),L).
 direct_reference(test(_,_,_,L),L).
 direct_reference(unify(_,_,_,_,L),L).
+direct_reference(unify_atomic(_,_,L),L).
 direct_reference(hash(_,_,Pairs),L) :- member(_-L,Pairs).
 direct_reference(switch(_,_,A,B,C),L) :- member(L,[A,B,C]).
 direct_reference(choice(_,_,L),L) :- L\==fail.
@@ -95,6 +96,14 @@ prefer_definition(Nodes,I-S,I-Symbol) :-
 % ordinary local jumps into spurious split points or carry SSA across entries.
 function_nodes(Plan,Entry,Nodes) :-
     walk([Entry],Plan,Entry,[],Seen), sort(Seen,Nodes).
+% Emit transfer blocks only for actual outgoing CFG edges. Emitting every
+% program entry in every function produces quadratic IR for library-sized
+% inputs; it also hides accidentally missing successor classifications.
+function_exits(Plan,Nodes,Exits) :-
+    findall(To,(member(I,Nodes),node(Plan,I,T),successors(T,I,Plan,Next),
+                member(To,Next),\+memberchk(To,Nodes)),Targets),sort(Targets,Exits),
+    forall(member(To,Exits),
+      (split(Plan,To,_) -> true ; throw(error(unclassified_function_exit(To),_)))).
 walk([],_,_,Seen,Seen).
 walk([I|Todo],Plan,Entry,Seen,Out) :-
     ( memberchk(I,Seen) -> walk(Todo,Plan,Entry,Seen,Out)
@@ -115,6 +124,8 @@ successors(equal(_,_,L),At,Plan,[I,Next]) :- !,
 successors(test(_,_,_,L),At,Plan,[I,Next]) :- !,
     resolve(Plan,L,I), Next is At+1.
 successors(unify(_,_,_,_,L),At,Plan,[I,Next]) :- !,
+    resolve(Plan,L,I), Next is At+1.
+successors(unify_atomic(_,_,L),At,Plan,[I,Next]) :- !,
     resolve(Plan,L,I), Next is At+1.
 successors(hash(_,_,Pairs),At,Plan,Targets) :- !,
     findall(I,(member(_-L,Pairs),resolve(Plan,L,I)),Is),Next is At+1,

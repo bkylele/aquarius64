@@ -230,3 +230,46 @@ or original test was weakened.
 Checkpoint B's native embedding demonstration is reached, with the explicit
 scope/remaining work above. Stopping at the required B approval gate. Do not
 start checkpoint C or the compiler stage without the developer's go-ahead.
+
+## Shipped-library integration toward C (2026-11-19)
+
+Developer authorized continuing to the next checkpoint. Added an adapted
+original chain reader, exact original atom encoding, and whole-procedure
+dependency closure in `translator/library.pl`. Selection retains error paths
+and address-taken dependencies and reports unresolved entries rather than
+substituting stubs. Fixed SWI prefix-operator parsing of three chain entries;
+the reader tests now verify every original ordinal 0..896.
+
+Added native calls to shipped `ground/1` and `is_list/1`, with complete
+transitive procedure closures and no link sentinels. Tests include nonground
+structures, open/improper lists, failure and 10,000-element live lists with
+collection/growth. Their requirements exposed missing ord/val lowering;
+implemented it from MIPS arithmetic.cpp, retaining integer signs. Added
+specialized unification modes, original operand-register updates,
+untrailed `unify_atomic`, and SDA queue/step lowering with GC and backtracking
+regressions. Source differences are documented. The original Appendix C
+model and all immutable sources remain unchanged.
+
+Removed quadratic unused transfer-block emission: each function emits only
+its actual outgoing CFG edges, checked by control-plan assertions/tests.
+The runtime matrix now reuses C objects within each O0/O2 normal/sanitizer
+configuration; no case, timeout, stack bound, comparison or C diagnostic was
+weakened. Nix-injected C include flags are ignored only as unused command-line
+arguments for LLVM-only compilation/linking.
+
+Checkpoint C is **not yet marked complete**. The listed example predicates
+write/1, is/2 and setof/3 each pull in 55,511 shipped instructions plus 34
+assembly dependencies through error handling. Full table construction,
+initialization, foreign/I/O/copying/database primitives and remaining numeric
+instructions are still required for those examples. Asked the developer
+whether C requires those examples or accepts the smaller fully linked
+library milestone; absent clarification, do not claim the larger milestone
+or proceed to stage 2. Details are in docs/library-linking.md.
+
+Validation: all six `nix flake check -L` checks passed. The expanded runtime
+matrix has 40 cases, each at O0/O2 normally and with ASan/UBSan; the seven
+chain/link unit tests and 18 control-plan tests pass. All existing instruction,
+allocator/collector, reference and million-transfer tests remain passing.
+The immutable-source check verified all 1,027 original files. Whitespace
+checks passed. This is a validated implementation increment, not a claim
+that write/1, is/2 or setof/3 work or that checkpoint C is complete.

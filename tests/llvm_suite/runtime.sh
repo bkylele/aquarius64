@@ -20,12 +20,28 @@ for expected in "$work"/*.expected; do
         hardening=${hardening//fortify3/}
         hardening=${hardening//fortify/}
       fi
+      objects="$work/objects-$opt-$sanitize"
+      if [[ ! -d $objects ]]; then
+        mkdir "$objects"
+        for source in tests/llvm_suite/runtime.c runtime/arena.c runtime/startup.c \
+          runtime/growth.c runtime/collect.c runtime/gCHeap.c runtime/gCFirmHeap.c \
+          runtime/gCTrail.c runtime/execution.c runtime/overflows.c runtime/unify.c \
+          "$work/boundary.ll"; do
+          ir_flags=()
+          if [[ $source == *.ll ]]; then
+            # Nix injects C include options even for LLVM-only compilation.
+            ir_flags=(-Wno-unused-command-line-argument)
+          fi
+          NIX_HARDENING_ENABLE="$hardening" clang -O"$opt" -g -Wall -Wextra -Werror \
+            -Wno-override-module -Wshorten-64-to-32 -Wint-to-pointer-cast -Wpointer-to-int-cast \
+            "${flags[@]}" "${ir_flags[@]}" -Iruntime/include -c "$source" \
+            -o "$objects/$(basename "$source").o"
+        done
+      fi
       NIX_HARDENING_ENABLE="$hardening" clang -O"$opt" -g -Wall -Wextra -Werror \
         -Wno-override-module -Wshorten-64-to-32 -Wint-to-pointer-cast -Wpointer-to-int-cast \
-        "${flags[@]}" -Iruntime/include tests/llvm_suite/runtime.c \
-        runtime/arena.c runtime/startup.c runtime/growth.c runtime/collect.c \
-        runtime/gCHeap.c runtime/gCFirmHeap.c runtime/gCTrail.c runtime/execution.c runtime/overflows.c runtime/unify.c \
-        "$work/boundary.ll" "${extra_ir[@]}" "$ir" -o "$work/run"
+        -Wno-unused-command-line-argument \
+        "${flags[@]}" "$objects"/*.o "${extra_ir[@]}" "$ir" -o "$work/run"
       (ulimit -s 256; ASAN_OPTIONS=detect_leaks=1 timeout 30 "$work/run") > "$work/actual"
       diff -u "$expected" "$work/actual"
     done

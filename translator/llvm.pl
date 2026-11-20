@@ -27,7 +27,8 @@ validate_instruction(I) :-
                     jump_ind/1,equal/3,fail/0,move/2,deref/2,push/3,pad/1,
                     adda/3,nop/0,pragma/1,allocate/1,deallocate/1,choice/3,
                     cut/1,trail/1,trail_bda/1,entry/2,test/4,hash/3,
-                    switch/5,unify/5]) -> true
+                    switch/5,unify/5,unify_atomic/3,ord/3,val/3,val/4,
+                    queue_sda/2,step/0]) -> true
     ; I=..[Op,ti,_,_,_],arithmetic_opcode(Op,_) -> true
     ; I=not(ti,_,_) -> true
     ; throw(error(unsupported_bam(I),_)) ).
@@ -50,7 +51,8 @@ emit_function(Plan,Entry,Symbol) :-
     forall(member(I,Nodes),emit_node(Plan,I)),
     % Separate transfer blocks let conditional branches target another entry
     % without a phi or an SSA value crossing the musttail boundary.
-    forall((split(Plan,I,S),I\=Entry),
+    function_exits(Plan,Nodes,Exits),
+    forall((member(I,Exits),split(Plan,I,S)),
       (format('b~d:~n',[I]),tail_call(S))),
     format('}~n').
 
@@ -95,16 +97,38 @@ control_instruction(hash(Kind,Source,Pairs),I,Plan) :-
       (value(Key,K),compare_words(eq,V,K,Eq),fresh_label(Next),target(Plan,Label,To),
        format('  br i1 ~w, label %b~d, label %~w~n~w:~n',[Eq,To,Next,Next]))),
     N is I+1,format('  br label %b~d~n',[N]).
-control_instruction(unify(A,B,any,any,Label),I,Plan) :-
+% unify_atomic is the 1.0 untrailed assignment/comparison primitive, not
+% general unification: its variable cell need not have been initialized.
+control_instruction(unify_atomic(A,B,Label),I,Plan) :-
+    value(A,X),value(B,Y),tag_test(eq,tvar,X,Var),
+    fresh_label(Bind),fresh_label(Check),N is I+1,target(Plan,Label,To),
+    format('  br i1 ~w, label %~w, label %~w~n~w:~n',[Var,Bind,Check,Bind]),
+    pointer(X,P),store_pointer(P,Y),format('  br label %b~d~n~w:~n',[N,Check]),
+    compare_words(eq,X,Y,Same),
+    format('  br i1 ~w, label %b~d, label %b~d~n',[Same,N,To]).
+control_instruction(unify(A,B,MA,MB,Label),I,Plan) :-
+    memberchk(MA,[any,var,nonvar]),memberchk(MB,[any,var,nonvar]),
     value(A,X),value(B,Y),load_register(u0,Old),store(r(u0),Y),
     fresh(Result),word_type(W),
     format('  ~w = call i32 @aq_runtime_service(ptr %regs, ~w ~w, i32 4)~n',[Result,W,X]),
     store(r(u0),Old),fresh(Ok),fresh_label(Check),fresh_label(Error),
     format('  ~w = icmp eq i32 ~w, 0~n',[Ok,Result]),N is I+1,
-    format('  br i1 ~w, label %b~d, label %~w~n~w:~n',[Ok,N,Check,Check]),
+    fresh_label(Success),
+    format('  br i1 ~w, label %~w, label %~w~n~w:~n',[Ok,Success,Check,Success]),
+    unify_register_result(A,X,Y),unify_register_result(B,Y,X),
+    format('  br label %b~d~n~w:~n',[N,Check]),
     fresh(Failed),format('  ~w = icmp eq i32 ~w, 1~n',[Failed,Result]),target(Plan,Label,To),
     format('  br i1 ~w, label %b~d, label %~w~n~w:~n',[Failed,To,Error,Error]),
     fresh(Exit),format('  ~w = call i32 @aq_runtime_service(ptr %regs, ~w 2, i32 5)~n  ret void~n',[Exit,W]).
+
+% MIPS unification.cpp unify(nonvar,var,...) also overwrites the variable
+% operand's register. Permanent/memory operands are loaded into temporaries
+% by the original backend, so only explicit registers get this update.
+unify_register_result(r(R),X,Y) :- !,
+    tag_test(eq,tvar,X,Var),tag_test(ne,tvar,Y,Nonvar),fresh(Update),
+    format('  ~w = and i1 ~w, ~w~n',[Update,Var,Nonvar]),fresh(Result),word_type(W),
+    format('  ~w = select i1 ~w, ~w ~w, ~w ~w~n',[Result,Update,W,Y,W,X]),store(r(R),Result).
+unify_register_result(_,_,_).
 
 tag_test(Condition,Tag,V,Test) :-
     memberchk(Tag-Key,[tvar-'AQ_TVAR',tlst-'AQ_TLST',tstr-'AQ_TSTR',
@@ -140,6 +164,22 @@ instruction(label(_)).
 instruction(nop).
 instruction(pragma(_)).
 instruction(move(Source, Destination)) :- value(Source, V), store(Destination, V).
+% 1.0 arithmetic.cpp MIPS ord_register/3 and val/3,4. Ordinals are raw
+% words; integer ordinals retain their sign. Atom ordinals exclude arity.
+instruction(ord(integer,S,D)) :-
+    value(S,V),parameter('AQ_ATOMIC_TAG_BITS',Bits),binary(ashr,V,Bits,R),store(D,R).
+instruction(ord(atom,S,D)) :-
+    value(S,V),parameter('AQ_ATOMIC_TAG_BITS',T),parameter('AQ_SYMBOL_ARITY_BITS',A),
+    Bits is T+A,binary(lshr,V,Bits,R),store(D,R).
+instruction(ord(arity,S,D)) :-
+    value(S,V),parameter('AQ_ATOMIC_TAG_BITS',T),parameter('AQ_SYMBOL_ARITY_BITS',A),
+    binary(lshr,V,T,R),Mask is (1<<A)-1,binary(and,R,Mask,N),store(D,N).
+instruction(val(tint,S,D)) :- value(S,V),encode_integer(V,T),store(D,T).
+instruction(val(tatm,S,A,D)) :-
+    value(S,V),value(A,Arity),parameter('AQ_SYMBOL_ARITY_BITS',Bits),
+    parameter('AQ_ATOMIC_TAG_BITS',T),parameter('AQ_TATM',Tag),
+    binary(shl,V,Bits,N),binary(add,N,Arity,F),binary(shl,F,T,U),
+    binary(or,U,Tag,R),store(D,R).
 instruction(deref(Source, Destination)) :-
     value(Source, V), fresh(R), word_type(W),
     format('  ~w = call ~w @aq_deref(~w ~w)~n', [R,W,W,V]), store(Destination,R).
@@ -208,6 +248,27 @@ instruction(cut(Source)) :-
     value(Source,B),store(r(b),B),choice_load(B,'AQ_CHOICE_H',HB),store(r(hb),HB).
 instruction(trail(Source)) :- trail_value(Source,variable).
 instruction(trail_bda(Source)) :- trail_value(Source,destructive).
+% MIPS unification.cpp queue_sda/2 and step: defer stores, then process in
+% insertion order, conditionally trailing each previous cell value.
+instruction(queue_sda(A,B)) :-
+    value(A,X),value(B,Y),parameter('AQ_POINTER_TAG_BITS',Bits),Mask is -(1<<Bits),
+    binary(and,X,Mask,Address),load_register(sda_queue_next,Q),
+    memory_at(Q,0,P0),store_pointer(P0,Address),memory_at(Q,1,P1),store_pointer(P1,Y),
+    parameter('AQ_SDA_ENTRY_WORDS',N),offset_word(Q,N,Next),store(r(sda_queue_next),Next).
+instruction(step) :-
+    load_register(sda_queue,Start),load_register(sda_queue_next,End),
+    fresh_label(Pre),fresh_label(Loop),fresh_label(Body),fresh_label(Inc),fresh_label(Done),
+    fresh(Q),fresh(Next),word_type(W),
+    format('  br label %~w~n~w:~n  br label %~w~n~w:~n',[Pre,Pre,Loop,Loop]),
+    format('  ~w = phi ~w [ ~w, %~w ], [ ~w, %~w ]~n',[Q,W,Start,Pre,Next,Inc]),
+    compare_words(eq,Q,End,Empty),
+    format('  br i1 ~w, label %~w, label %~w~n~w:~n',[Empty,Done,Body,Body]),
+    memory_at(Q,0,AP),load_pointer(AP,Address),memory_at(Q,1,VP),load_pointer(VP,New),
+    trail_word(Address,destructive),pointer(Address,Cell),store_pointer(Cell,New),
+    format('  br label %~w~n~w:~n',[Inc,Inc]),
+    parameter('AQ_SDA_ENTRY_WORDS',N),word_bytes(Bytes),Delta is N*Bytes,
+    format('  ~w = add ~w ~w, ~d~n  br label %~w~n~w:~n',[Next,W,Q,Delta,Loop,Done]),
+    store(r(sda_queue_next),Start).
 
 max_word(A,B,V) :-
     compare_words(ugt,A,B,C), fresh(V), word_type(W),
@@ -222,7 +283,9 @@ restore_arguments(B,Arguments) :-
       (Offset is At-First,memory_at(B,Offset,P),load_pointer(P,V),store(r(R),V))).
 fresh_label(L) :- flag(aq_ssa,N,N+1),format(atom(L),'block~d',[N]).
 trail_value(Source,Kind) :-
-    value(Source,V),load_register(hb,HB),compare_words(ult,V,HB,Older),
+    value(Source,V),trail_word(V,Kind).
+trail_word(V,Kind) :-
+    load_register(hb,HB),compare_words(ult,V,HB,Older),
     fresh_label(Save),fresh_label(Done),
     format('  br i1 ~w, label %~w, label %~w~n~w:~n',[Older,Save,Done,Save]),
     load_register(tr,TR),pointer(V,Cell),
@@ -280,7 +343,7 @@ register_index(Reg, Index) :-
 register_index(Reg, Index) :-
     memberchk(Reg-Key,[h-'AQ_H',hb-'AQ_HB',tr-'AQ_TR',e-'AQ_E',
                       b-'AQ_B',cp-'AQ_CP',tmp_cp-'AQ_TCP',
-                      sda_queue_next-'AQ_SDA_NEXT']), parameter(Key,Index), !.
+                      sda_queue-'AQ_SDA_QUEUE',sda_queue_next-'AQ_SDA_NEXT']), parameter(Key,Index), !.
 register_index(Reg, _) :- throw(error(unknown_register(Reg),_)).
 register_address(Reg, P) :-
     register_index(Reg,I), fresh(P), word_type(W),

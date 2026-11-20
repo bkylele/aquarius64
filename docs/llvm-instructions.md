@@ -1,6 +1,6 @@
 # Initial instruction lowering
 
-This is the instruction/control-flow implementation toward checkpoint B,
+This is the instruction/control-flow implementation toward checkpoint C,
 not a complete BAM compiler.
 The input dialect is the 1.0 back end's input: arithmetic has a `ti` type
 argument and tagged integer literals use `tint^N`. `grammar.BAM` is stale
@@ -28,7 +28,10 @@ Tests explicitly adapt their Appendix C fixtures to this dialect.
 | `entry/2` | `procedural.cpp` MIPS `entry`; manager `overflows.c` | Call single runtime gateway with active register count at the original safe point |
 | `test/4`, `switch/5` | `conditional.cpp` MIPS clauses | Width-correct tag masking and conditional branches |
 | `hash/3` (structure, denumerable) | `conditional.cpp` MIPS `hash` | Exact key comparisons, local branches, fallthrough on miss; linear lowering for now |
-| `unify/5` (any/any) | `unification.cpp` MIPS clauses; manager `support.cpp` general/argument unification | Runtime gateway to explicit pair work vector, dereference, younger-variable binding and BDA-layout trailing; failure goes to supplied label |
+| `unify/5` (`any`, `var`, `nonvar`) | `unification.cpp` MIPS clauses; manager `support.cpp` general/argument unification | Runtime gateway to explicit pair work vector, dereference, younger-variable binding and BDA-layout trailing; failure goes to supplied label; variable/nonvariable binding updates the explicit variable operand register |
+| `unify_atomic/3` | `unification.cpp` MIPS `unify_atomic` | Untrailed store through a variable operand, otherwise atomic comparison; does not read an uninitialized cell |
+| `ord/3`, `val/3`, `val/4` | `arithmetic.cpp` MIPS `ord_register`, `val` | Signed integer payload, unsigned atom ordinal and arity extraction; integer/atom construction from raw ordinals |
+| `queue_sda/2`, `step` | `unification.cpp` MIPS clauses | Queue untagged target/value pairs; apply in order with conditional old-value trailing, then reset queue |
 
 All BAM registers used by this slice are in the original offboard slots
 (`include/memory.h`). SSA temporaries are confined to each function;
@@ -38,7 +41,7 @@ real entry/exit and C-service gateway.
 IR has no target triple, target data layout, inline assembly or target intrinsics.
 
 Still unsupported (rejected, never silently omitted): other switch/hash forms,
-specialized unification modes, SDA queue operations, numeric conversions, division/remainder,
+floating-point conversions, division/remainder,
 shifts, floating-point operations and user instructions. Addressing is also
 partial (no atom/system-table references).
 
@@ -48,7 +51,10 @@ are emitted in each function that reaches them. `assertions.pl` rejects SSA
 references from outside each function; LLVM also verifies dominance and
 musttail legality. Undefined/duplicate labels are errors. `translate/3` accepts
 an explicit list of separately defined predicate entries and emits tailcc
-declarations for them. This is not chain-file resolution, which remains undone.
+declarations for them. Transfer blocks are generated only for outgoing CFG
+edges, not for every entry in every function. `library.pl` reads original
+chain-file atom ordinals and computes whole-procedure dependency closures;
+production system-table construction and chain-file output remain undone.
 
 Next work includes the full instruction inventory with per-predicate references, reusable back-end table
 construction, pragma facts, and verifying merged heap increments. No complete

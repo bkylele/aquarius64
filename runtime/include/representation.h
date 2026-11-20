@@ -52,6 +52,7 @@
 #define AQ_CHOICE_SDA 7
 #define AQ_CHOICE_LAST_ARGUMENT 8
 #define AQ_TRAIL_ENTRY_WORDS 2
+#define AQ_SDA_ENTRY_WORDS 2
 
 typedef uintptr_t word;
 typedef word *location;

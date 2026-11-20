@@ -1,6 +1,55 @@
 :- ensure_loaded(control_stress).
 :- use_module('../../runtime/boundary').
 :- ensure_loaded(meta_call).
+:- ensure_loaded(library).
+
+runtime_case(ord_signed,0,-42,
+ [procedure(test/0),ord(integer,tint^(-42),r(1)),val(tint,r(1),r(0)),return]).
+runtime_case(ord_raw_literal,0,0,
+ [procedure(test/0),ord(integer,7,r(1)),val(tint,r(1),r(0)),return]).
+runtime_case(ord_atom,0,234,
+ [procedure(test/0),val(tatm,234,255,r(1)),ord(atom,r(1),r(2)),
+  val(tint,r(2),r(0)),return]).
+runtime_case(ord_arity,0,255,
+ [procedure(test/0),val(tatm,234,255,r(1)),ord(arity,r(1),r(2)),
+  val(tint,r(2),r(0)),return]).
+runtime_case(val_atom_adds,0,235,
+ [procedure(test/0),val(tatm,234,256,r(1)),ord(atom,r(1),r(2)),
+  val(tint,r(2),r(0)),return]).
+runtime_case(unify_updates_register,0,42,
+ [procedure(test/0),move(tvar^r(h),r(0)),push(tvar^r(h),r(h),1),
+  move(tint^42,r(1)),unify(r(0),r(1),any,nonvar,fail),test(ne,tint,r(0),fail),return]).
+runtime_case(unify_atomic_uninitialized,0,-42,
+ [procedure(test/0),move(tvar^r(h),r(1)),push(0,r(h),1),
+  unify_atomic(r(1),tint^(-42),fail),move([r(1)],r(0)),return]).
+runtime_case(unify_atomic_equal,0,42,
+ [procedure(test/0),move(tint^42,r(0)),unify_atomic(r(0),tint^42,fail),return]).
+runtime_case(unify_atomic_mismatch,1,0,
+ [procedure(test/0),move(tint^0,r(0)),unify_atomic(r(0),tint^42,fail),return]).
+runtime_case(unify_atomic_does_not_trail,0,42,
+ [procedure(test/0),move(tvar^r(h),r(1)),push(tint^7,r(h),1),
+  choice(1/2,[1],l(test/0,1)),unify_atomic(r(1),tint^42,fail),fail,
+  label(l(test/0,1)),choice(2/2,[1],fail),move([r(1)],r(0)),return]).
+runtime_case(sda_empty,0,42,[procedure(test/0),step,move(tint^42,r(0)),return]).
+runtime_case(sda_order,0,99,
+ [procedure(test/0),move(tvar^r(h),r(1)),push(tint^7,r(h),1),
+  queue_sda(r(1),tint^42),queue_sda(r(1),tint^99),equal([r(1)],tint^7,fail),
+  step,equal(r(sda_queue),r(sda_queue_next),fail),move([r(1)],r(0)),return]).
+runtime_case(sda_backtrack,0,7,
+ [procedure(test/0),move(tvar^r(h),r(1)),push(tint^7,r(h),1),
+  choice(1/2,[1],l(test/0,1)),queue_sda(r(1),tint^42),queue_sda(r(1),tint^99),
+  step,equal([r(1)],tint^99,fail),fail,label(l(test/0,1)),choice(2/2,[1],fail),
+  move([r(1)],r(0)),return]).
+runtime_case(sda_discard,0,7,
+ [procedure(test/0),move(tvar^r(h),r(1)),push(tint^7,r(h),1),
+  choice(1/2,[1],l(test/0,1)),queue_sda(r(1),tint^42),fail,
+  label(l(test/0,1)),choice(2/2,[1],fail),step,move([r(1)],r(0)),return]).
+runtime_case(sda_gc,0,-42,
+ [procedure(test/0),allocate(1),push(tint^999,r(h),1),
+  move(tvar^r(h),p(0)),push(tint^7,r(h),1),
+  move(tlst^r(h),r(1)),push(tint^(-42),r(h),1),push(tint^0,r(h),1),
+  queue_sda(p(0),r(1)),move(0,r(u0)),call('$aq_collect_heap'/0),
+  step,move([p(0)],r(1)),move([r(1)],r(0)),deallocate(1),return]).
 
 runtime_case(gc_environment,0,-9,
  [procedure(test/0),allocate(1),push(tint^999,r(h),1),
@@ -42,7 +91,7 @@ runtime_generate(Dir) :-
     atomic_list_concat([Dir,'/boundary.ll'],Boundary),write_boundary(Boundary),
     forall(runtime_case(Name,Status,Expected,Program),runtime_file(Dir,Name,Status,Expected,Program)),
     forall(stress(Name,Expected,Program),runtime_file(Dir,Name,0,Expected,Program)),
-    meta_call_generate(Dir).
+    meta_call_generate(Dir),library_generate(Dir).
 runtime_file(Dir,Name,Status,Expected,Program) :-
     runtime_entries(Externals),
     atomic_list_concat([Dir,'/',Name,'.ll'],Path),translate(Program,Externals,Path),

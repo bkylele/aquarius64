@@ -57,3 +57,29 @@ The diagnostic now reports TR=0. The verbatim extraction remains unchanged.
 
 Standing developer direction: prefer the 1.0 solution when it is clearly
 a fix. Document these corrections and test them without asking again.
+
+## 3. Unification operand registers and atomic assignment
+
+Appendix C `instr(unify/5)` reads both operands and updates heap/trail state
+without replacing an operand register. In 1.0 `unification.cpp`, MIPS
+`unify(nonvar,var,...)`, the final `move(Source2Register,Source1Register)`
+also replaces the variable operand register with the nonvariable value
+(the source comment dates the fix 1/12/93). The LLVM implementation now
+preserves this observable 1.0 behavior. It applies only to explicit register
+operands: original permanent/memory operands load into temporary registers.
+`unify_updates_register` checks the resulting tag without dereferencing.
+
+The thesis `unify_atomic` calls its general unifier, including conditional
+trailing. The 1.0 MIPS primitive instead writes through a variable operand
+without reading that cell or trailing; otherwise it compares atomic words.
+The shipped compiler output explicitly splits out conditional trailing:
+`'$ =.._args'/3`, `'$ c_strings_to_prolog_names'/2` and
+`'$ chars_to_number_2'/4` test for a variable and execute `trail` before
+`unify_atomic`. Thus adding the thesis's implicit trail would duplicate
+the 1.0 compiler's work; this is a dialect boundary, not permission to
+remove the surrounding trail instructions.
+The new lowering follows that explicit primitive, not the general C unifier.
+Tests cover an uninitialized destination, equality and mismatch. The runnable
+Appendix C model remains a thesis reference for these instructions; these
+new 1.0 cases are checked against the original lowering, not claimed as
+Appendix C differential matches. No original source or oracle was changed.

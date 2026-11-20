@@ -11,6 +11,7 @@
         nativeBuildInputs = [ pkgs.swi-prolog pkgs.llvmPackages_23.clang ];
       } ''
         cd ${self}
+        swipl --traditional -q -s tests/llvm_suite/test_library.pl -g run_tests -t halt
         bash tests/llvm_suite/runtime.sh
         touch $out
       '';
