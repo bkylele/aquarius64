@@ -109,6 +109,15 @@ Native routines follow the MIPS code with `representation.h` widths:
   reports the bytes of all dynamic sections.
 - `'@ abort'/0` with no top-level choicepoint is global failure.
 
+`copy.cpp` forbids collection between `'@ make_copy'/2` (or the firm variant)
+and the matching `'@ continue_copy'/2`: the variable-pair map above
+`system_heap_next` is invisible to the collectors. Collection here runs only
+at `entry/2` safe points, so a `call` between the paired routines would be a
+hazard. In the shipped library the paired callers (`'$ clause *1 *2 3'/3`,
+`'$ instance'/3`, `'$ assert 1 *2'/4`) have only straight-line code between
+the two calls; `'$ record 1 *3'/4`, `'$ recorded *1 *2 3'/3`,
+`'$ copy_term *2'/2` and `portray_clause/1` make a single `make_*` call.
+
 ## Calling conventions for hand-written programs
 
 Compiled callers satisfy each library entry's mode (the `% mode(...)` lines
