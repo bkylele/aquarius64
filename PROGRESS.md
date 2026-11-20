@@ -528,9 +528,10 @@ Follow-ups found while closing D:
 
 For the developer's decision at this gate:
 
-1. Keeping the `MIPS` symbol for the 64-bit configuration. The alternative is
-   no CPU symbol, which drops the two MIPS/SPARC code-generation preferences
-   listed in `docs/configuration.md`.
+1. Keeping the `MIPS` symbol for the 64-bit configuration: **decided**, keep
+   it (no extra work; the 64-bit library stays comparable with the verified
+   MIPS build). Without it, 50 library procedures would compile differently
+   (31 more BAM instructions), with no change in behaviour.
 2. Integer overflow with `arithmetic_error_check`: **decided** by the
    developer, match 1.0 and wrap in both modes (recorded in the prompt's
    approved exceptions).

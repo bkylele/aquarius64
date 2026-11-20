@@ -13,7 +13,7 @@ configuration is a choice of symbols.
 |---|---|---|---|
 | `LANGUAGE_PROLOG` | defined | defined | Prolog dialect of the shared headers (`include/Makefile.m4` CPP) |
 | `VERSION_preliminary` | defined | defined | Selects none of the experimental variants in `config.h` (`VERSION_timing`, `_newbam`, `_bud`, `_fail`, `_flatten`) |
-| `MIPS` | defined | **defined** | In the Prolog sources it only selects two code-generation preferences shared by all real targets: `testset.cpp` `goodness_key(equal(atomic,...))` (`MIPS \| SPARC`) and `peephole.cpp` `merge_branch(jump(_),...)` (`MIPS \| SPARC \| MC68020 \| PARISC`). Neither involves word size or representation. The translator follows the MIPS back end, so its BAM conventions are the intended ones. The C and assembly users of `cpu.h` are replaced by the runtime and translator |
+| `MIPS` | defined | **defined** (developer decision, 2026-11-20) | In the Prolog sources it only selects two code-generation preferences shared by all real targets: `testset.cpp` `goodness_key(equal(atomic,...))` (`MIPS \| SPARC`) and `peephole.cpp` `merge_branch(jump(_),...)` (`MIPS \| SPARC \| MC68020 \| PARISC`). Neither involves word size or representation. The translator follows the MIPS back end, so its BAM conventions are the intended ones. The C and assembly users of `cpu.h` are replaced by the runtime and translator |
 | `ULTRIX` | defined | not defined | No compiler or library Prolog source tests an OS symbol: preprocessing with and without it gives identical files (checked) |
 
 Checked: preprocessing with `-DVERSION_preliminary -DMIPS` gives files
