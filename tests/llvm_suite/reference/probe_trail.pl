@@ -1,4 +1,4 @@
-% Diagnostic for unresolved source disagreement #2; not a semantic repair.
+% Diagnostic for source disagreement #2, now corrected in semantics.pl.
 :- use_module(load).
 
 probe :-

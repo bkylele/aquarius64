@@ -24,7 +24,7 @@ The reference tests verify negative addition, subtraction, multiplication,
 division, arithmetic shift and conditional comparison, as well as the
 unchanged tag/value decomposition.
 
-## 2. Failure does not restore the trail pointer in Appendix C (awaiting direction)
+## 2. Failure does not restore the trail pointer in Appendix C (resolved)
 
 Appendix C p. 195, `instr(fail)`, reads the choicepoint's saved trail index,
 then calls `detrail_rtn/2`. On p. 202 that helper resets the trailed heap cells
@@ -44,12 +44,16 @@ nix develop --command swipl --traditional -q -s tests/llvm_suite/reference/probe
 
 The program allocates one variable, creates a choicepoint at trail index 0,
 trails and binds the variable, then fails and takes the final alternative.
-It reports `trail_pointer_after_fail=1; saved_trail_pointer=0`.
+Before the correction it reported `trail_pointer_after_fail=1; saved_trail_pointer=0`.
 The 1.0 failure routine leaves TR at the saved index (0 in this model).
 This affects later trailing and repeated backtracking, independently of
 the approved signed-arithmetic correction.
 
-Proposed repair: after detrailing in the runnable reference's `instr(fail)`,
-store `OldTR` in `r(tr)`. Preserve the verbatim extraction and add tests for
-both cell restoration and trail-pointer restoration across repeated failures.
-No repair has been applied pending direction under the prompt's stop rule.
+The developer approved restoring the saved trail pointer on 2026-11-19.
+After detrailing, the runnable reference now stores `OldTR` in `r(tr)`.
+Tests check cell and pointer restoration, repeated failures reusing a trail
+slot, and restoration to a nonzero mark without undoing older bindings.
+The diagnostic now reports TR=0. The verbatim extraction remains unchanged.
+
+Standing developer direction: prefer the 1.0 solution when it is clearly
+a fix. Document these corrections and test them without asking again.

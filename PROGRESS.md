@@ -50,3 +50,13 @@ prompt's source-disagreement rule; no trail restoration repair applied yet.
 Validation: `nix flake check` passes both the original-source checksum check
 and the 11 reference tests. The unresolved trail probe is documented as a
 diagnostic, not represented as a passing correctness test.
+
+## Trail pointer restoration (2026-11-19)
+
+Developer direction: restore the saved trail pointer; from now on prefer
+the 1.0 solution when it is clearly a fix. This supersedes the requirement
+to pause for those clear fixes; still document and test each correction.
+The runnable Appendix C reference now restores TR after detrailing.
+All 14 reference tests pass, including repeated failures, restored variable
+cells and a nested choicepoint with a nonzero saved trail mark. The verbatim
+extraction remains unchanged. Continue toward checkpoint A.

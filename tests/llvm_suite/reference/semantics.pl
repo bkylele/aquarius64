@@ -341,6 +341,9 @@ instr(fail) -->>
    [get(r(tr),CurTR)]:regs,
    {get(B,r(tr),OldTR)},
    detrail_rtn(CurTR, OldTR),
+   % 1.0 manager/sources/Assembly/support.cpp, MIPS procedure(fail):
+   % the detrailing loop restores TR as well as the heap cells.
+   [set(r(tr),OldTR)]:regs,
    {get(B,r(retry),L)},
    [set(r(pc),L)]:regs.
 instr(switch(T,V,A,B,C)) -->>

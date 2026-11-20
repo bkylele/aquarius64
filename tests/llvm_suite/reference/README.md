@@ -20,6 +20,5 @@ Run the reference tests:
 nix develop --command swipl --traditional -q -s tests/llvm_suite/reference/test_reference.pl -g run_tests -t halt
 ```
 
-The reference does not yet qualify as the full translator oracle: its trail
-pointer restoration discrepancy is unresolved. `probe_trail.pl` reproduces
-that discrepancy without changing the reference behavior.
+The runnable reference also restores TR after failure, following the approved
+1.0 correction. `probe_trail.pl` reports the restored trail pointer.
