@@ -146,3 +146,25 @@ thesis adaptation. This 1.0 rule was already established by the regression
 suite README's `test_lg_001` reproduction and `library/notes/integer_overflow`.
 The new native tests use that established 1.0 oracle; the thesis copy is not
 silently changed to match it.
+
+## 6. Portable structure copy result (resolved: follow MIPS)
+
+`library/sources/Assembly/copy.cpp` has a portable BAM branch
+(`#if PARISC || VLSI_BAM`) of `'@ continue_copy'/2`, which stage 1 translates
+instead of rewriting the MIPS intermediate code. Its structure cases
+`'@ copy_str'` and `'@ arg_copy_str'` end with
+`sub(ti,r(u1),p(2),r(1))`: R(u1) is the address of the copy's last argument
+(a `tstr` pointer plus the arity in words) and p(2) the arity. As a
+tagged-integer subtraction (Appendix C `arith/4`, 1.0 `arithmetic.cpp`
+`sub(ti,...)`) this decodes both operands and re-tags the result as an
+integer, so it does not yield the copied structure.
+
+The MIPS branch, which the shipped library was built against, ends the same
+loop with `subu(r(1),t(2),t(1))`: the last argument's address minus the arity
+in bytes, i.e. the copy's `tstr` pointer that p(1) holds. The firm-heap copy
+in the same portable branch already uses `move(p(1),r(1))`.
+
+`runtime/bam/copy.b` follows MIPS with `move(p(1),r(1))`, a clear fix under
+the standing authorization. The original source is unchanged. The linked
+`setof/3` tests (`tests/llvm_suite/link.pl`) copy structured terms through
+this path.

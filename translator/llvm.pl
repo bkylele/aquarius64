@@ -28,12 +28,12 @@ validate_instruction(I) :-
                     adda/3,nop/0,pragma/1,allocate/1,deallocate/1,choice/3,
                     cut/1,trail/1,trail_bda/1,entry/2,test/4,hash/3,
                     switch/5,unify/5,unify_atomic/3,ord/3,val/3,val/4,
-                    queue_sda/2,step/0,i2f/2,f2i/2]) -> true
+                    queue_sda/2,step/0,i2f/2,f2i/2,call_c/1]) -> true
     ; I=..[Op,ti,_,_,_],arithmetic_opcode(Op,_) -> true
     ; I=..[Op,tf,_,_,_],float_opcode(Op,_) -> true
     ; I=..[Op,Type,_,_,_],memberchk(Op,[sll,sra]),memberchk(Type,[ti,nt]) -> true
     ; I=..[Op,Type,_,_,_],memberchk(Op,[div,mod]),memberchk(Type,[ti,nt]) -> true
-    ; I=sub(nt,_,_,_) -> true
+    ; I=..[Op,nt,_,_,_],memberchk(Op,[add,sub]) -> true
     ; I=not(ti,_,_) -> true
     ; throw(error(unsupported_bam(I),_)) ).
 
@@ -117,6 +117,20 @@ control_instruction(unify_atomic(A,B,Label),I,Plan) :-
     pointer(X,P),store_pointer(P,Y),format('  br label %b~d~n~w:~n',[N,Check]),
     compare_words(eq,X,Y,Same),
     format('  br i1 ~w, label %b~d, label %b~d~n',[Same,N,To]).
+% Runtime-BAM extension (runtime/bam/*.b only), the counterpart of the MIPS
+% intermediate call_c macro (back_end macros.cpp): every BAM register is
+% already in offboard memory, so the native routine sees the whole state.
+% Natives continue, fail through the current choicepoint, or have already
+% recorded a runtime exit status.
+control_instruction(call_c(Name),I,_) :-
+    native_id(Name,Id),parameter('AQ_SERVICE_NATIVE',Service),
+    word_type(W),fresh(R),
+    format('  ~w = call i32 @aq_runtime_service(ptr %regs, ~w ~d, i32 ~d)~n',[R,W,Id,Service]),
+    parameter('AQ_NATIVE_CONTINUE',Continue),parameter('AQ_NATIVE_FAIL',Fail),
+    fresh_label(Failed),fresh_label(Exit),Next is I+1,
+    format('  switch i32 ~w, label %~w [ i32 ~d, label %b~d~n    i32 ~d, label %~w ]~n',
+           [R,Exit,Continue,Next,Fail,Failed]),
+    format('~w:~n',[Failed]),tail_call(aq_fail),format('~w:~n  ret void~n',[Exit]).
 control_instruction(unify(A,B,MA,MB,Label),I,Plan) :-
     memberchk(MA,[any,var,nonvar]),memberchk(MB,[any,var,nonvar]),
     value(A,X),value(B,Y),load_register(u0,Old),store(r(u0),Y),
@@ -232,8 +246,11 @@ instruction(Instruction) :-
     binary(LLVM,VA,VB,R), encode_integer(R,Tagged), store(D,Tagged).
 instruction(not(ti,A,D)) :-
     integer_value(A,VA), binary(xor,VA,-1,R), encode_integer(R,T), store(D,T).
-% MIPS arithmetic.cpp sub(nt,...): raw word subtraction, no decoding/tagging.
-instruction(sub(nt,A,B,D)) :- value(A,X),value(B,Y),binary(sub,X,Y,R),store(D,R).
+% MIPS arithmetic.cpp add(nt,...)/sub(nt,...): wrapping raw word arithmetic
+% (addu/subu), no decoding or tagging.
+instruction(Instruction) :-
+    Instruction=..[Op,nt,A,B,D],memberchk(Op,[add,sub]),
+    value(A,X),value(B,Y),binary(Op,X,Y,R),store(D,R).
 % 1.0 arithmetic.cpp MIPS sll/sra: negative counts reverse direction;
 % sll reverses to LOGICAL right shift, sra to left shift. Model the
 % variable-count machine operation at the configured word width, including
@@ -388,6 +405,10 @@ memory_at(Base,N,Pointer) :- offset_word(Base,N,Address), pointer(Address,Pointe
 permanent_address(I,Pointer) :-
     must_be(nonneg,I), parameter('AQ_ENV_LAST_PERMANENT',Last), Offset is -(Last+I),
     load_register(e,E), memory_at(E,Offset,Pointer).
+
+native_id(Name,Id) :-
+    must_be(atom,Name),upcase_atom(Name,Upper),atom_concat('AQ_NATIVE_',Upper,Key),
+    ( parameter(Key,Id) -> true ; throw(error(unknown_native_routine(Name),_)) ).
 
 arithmetic_opcode(add,add).
 arithmetic_opcode(sub,sub).

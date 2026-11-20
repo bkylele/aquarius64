@@ -69,6 +69,15 @@
 #define AQ_CHOICE_SDA 7
 #define AQ_CHOICE_LAST_ARGUMENT 8
 #define AQ_TRAIL_ENTRY_WORDS 2
+/* include/memory.h static table sizes and databases-block code status. */
+#define AQ_NAME_HASH_TABLE_SIZE 1024
+#define AQ_REF_ID_HASH_TABLE_SIZE 256
+#define AQ_CODE_STATUS_COMPILED 2
+#define AQ_CODE_STATUS_FOREIGN 3
+/* memory.h block sizes; the back end's encode_chain assumes these layouts. */
+#define AQ_ATOM_BLOCK_SIZE 6
+#define AQ_FUNCTOR_BLOCK_SIZE 3
+#define AQ_DATABASES_BLOCK_SIZE 3
 #define AQ_SDA_ENTRY_WORDS 2
 
 typedef uintptr_t word;

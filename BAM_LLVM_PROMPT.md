@@ -670,6 +670,13 @@ All other decisions, read-only protections and checkpoint gates still apply.
   does not authorize a replacement collector, a fixed-capacity reserve, edits
   to original sources, or skipping runtime integration at checkpoint B.
 
+- **Checkpoint C scope:** the developer chose the full reading of C.
+  `write/1`, `is/2` and `setof/3` must run natively using the shipped
+  library BAM, with their complete dependency closure (about 55,500
+  instructions plus the hand-written runtime routines it reaches). Error
+  paths are not replaced by stubs or sentinels. The smaller closed-library
+  milestone (`ground/1`, `is_list/1`) does not complete C.
+
 These are implementation exceptions, not expected-output exceptions. The
 196-test oracle and rules for adding 64-bit expected differences are unchanged.
 

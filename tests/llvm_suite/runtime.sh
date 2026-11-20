@@ -26,6 +26,7 @@ for expected in "$work"/*.expected; do
         for source in tests/llvm_suite/runtime.c runtime/arena.c runtime/startup.c \
           runtime/growth.c runtime/collect.c runtime/gCHeap.c runtime/gCFirmHeap.c \
           runtime/gCTrail.c runtime/execution.c runtime/overflows.c runtime/unify.c \
+          runtime/natives.c runtime/foreigns.c \
           "$work/boundary.ll"; do
           ir_flags=()
           if [[ $source == *.ll ]]; then

@@ -3,6 +3,7 @@
  * runtime exit path. This leaves resource ownership with the C caller.
  */
 #include "include/execution.h"
+#include "include/natives.h"
 extern void aq_enter(location, void *);
 extern void aq_success(void), aq_failure(void);
 static aq_manager *running;
@@ -29,7 +30,7 @@ int aq_execute(aq_manager *m, word entry) {
     return exit_status;
 }
 
-static void aq_runtime_exit(location regs, int status) {
+void aq_runtime_exit(location regs, int status) {
     if (running && regs == running->statics[AQ_OFFBOARD_SECTION].first) {
         regs[AQ_PROLOG_CONTEXT] = 0;
         exit_status = status;
@@ -46,6 +47,11 @@ int aq_runtime_service(location regs, size_t active, int action) {
     if (action == 5) {
         aq_runtime_exit(regs, active <= 2 ? (int)active : 2);
         return 0;
+    }
+    if (action == AQ_SERVICE_NATIVE) {
+        int result = aq_native(running, regs, active);
+        if (result != AQ_NATIVE_EXIT) regs[AQ_PROLOG_CONTEXT] = 1;
+        return result;
     }
     if (action == 4) {
         int result = aq_unify_terms(running, active, regs[AQ_U0]);

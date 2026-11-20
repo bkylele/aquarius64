@@ -67,8 +67,14 @@ References for the original saving rules:
   foreign workspace, restore context/overflow, and jump to CP.
 
 The new manager gateway implements the equivalent memory-state contract for
-its services. Arbitrary foreign-library calls, argument marshalling and foreign
-workspace are not implemented yet and are not represented as passing tests.
+its services. Gateway actions: 0-2 collect the heap, firm heap or trail;
+3 is the `entry/2` overflow check; 4 general unification; 5 runtime exit;
+6 a native runtime routine (`natives.h`, reached by `call_c/1` from
+`runtime/bam/support.b`). `'@ call_c'/4` marshals up to five word arguments
+into the 21 registered `foreigns.c` routines with their exact function types,
+uses and resets the bounded foreign work space, and returns the result word
+in r(3), as the MIPS `foreign.cpp` does. Arbitrary user foreign routines are
+not registered yet. See `library-linking.md`.
 
 ## Platform-specific surface and scope
 
@@ -82,6 +88,12 @@ signal module when the library's abort/top-level path is linked. There is no
 claim here of the original interactive shell, argv parser, timer scheduling,
 tracing UI, complete foreign interface or full regression-suite runtime.
 `entry/2` synchronously checks overflow instead of relying on a virtual timer.
+`runtime/main.c` is the program entry for linked programs (from `startUp.c`):
+original MIPS/ULTRIX default section sizes enlarged for the initial images,
+no `-aP...` option parsing, exit status 0/1 for global success/failure and 2
+for a runtime error. Target-specific places remain the explicit LLVM
+entry/exit glue (`boundary.pl`) and, for C addresses stored in Prolog terms,
+the alignment check in `natives.c` (16-byte FILE objects on x86-64 glibc).
 
 ## Verification
 

@@ -374,3 +374,91 @@ initialization, checked arithmetic and the error-handler closure, and the
 foreign/I/O/copying/database primitives. The earlier question of whether C
 requires those examples or accepts the smaller fully linked library milestone
 is still unanswered; do not claim the larger milestone until it is decided.
+
+## Checkpoint C scope decision (2026-11-19)
+
+The developer answered the open scope question: C requires `write/1`,
+`is/2` and `setof/3` to run natively against the shipped library BAM, with
+their complete 55,511-instruction closure (556 procedures) and the 34
+hand-written entries it reaches. No error-path stubs. Recorded under the
+prompt's approved exceptions and clarifications. Analysis: every public
+predicate reaches `'$ handle_error'/3`, which calls `call/1`; `'$ call'/2`
+jumps directly to 159 built-ins, so the closure is ~89% of the library.
+
+## Checkpoint C: shipped-library programs run natively (2026-11-20)
+
+Programs calling `write/1`, `is/2`, `setof/3`, `findall/3` and other library
+predicates now run natively, linked with the complete shipped library BAM.
+Nothing is pruned or stubbed: every one of the 701 procedures `library.x`
+names is defined (680 BAM procedures, 21 foreign routines). Details and
+source mappings: `docs/library-linking.md`.
+
+What was built:
+
+- `translator/chain.pl` ports the program-mode symbol table code of
+  `i3_to_i4.cpp`. New program atoms get the original bucket positions and
+  ordinals, using the same hash as the runtime `'# hash_name'/4`.
+- `translator/tables.pl` ports `output.cpp` `encode_chain/2`: name hash
+  table, atom table, system heap (atom, functor and databases blocks),
+  firm-heap names and offboard registers, emitted as LLVM globals. It also
+  builds the MIPS `initialize` routine as translated BAM. Names use the
+  original `!C_STRINGS` word form, not the shipped `C_STRINGS` setting; this
+  configuration choice is documented and is to be revisited in stage 2.
+- `translator/link.pl` builds a library module (`library.b`, the pure-BAM
+  hand-written `.b` files and the runtime BAM). It checks that every chain
+  entry is defined, then maps programs against `library.x`.
+- `runtime/bam/copy.b` adapts the portable-BAM copy routines.
+  `runtime/bam/support.b` rewrites the remaining MIPS-only routines in BAM,
+  plus the translator-only `call_c/1`, which reaches `runtime/natives.c`
+  through the single service gateway. `runtime/foreigns.c` ports
+  `foreigns.c` with exact-arity word signatures. `runtime/main.c` adapts
+  `startUp.c`.
+- Translator: `add(nt,...)` and `call_c/1`. System registers 6..19.
+
+Evidence, from `tests/llvm_suite/link.sh` (flake check `library-link`):
+13 programs, each at `-O0`/`-O2` with and without ASan/UBSan, under a
+256 KiB C stack. Standard output, standard error and exit status are
+compared exactly.
+
+- `write/1` of atoms and structures; `X is 3+4*5` gives 23 and
+  `X is 10/2` gives `5.0`.
+- `X is foo+1` prints the `errors.cpp` message 155 on standard error and
+  fails.
+- `setof/3` over program clauses reached through `call/1` gives `[a,b,c]`;
+  `setof/3` over 3,000 solutions also works.
+- `findall/3` of structures with fresh variables (firm-heap copy in, heap
+  copy out).
+- 6,000 new atoms: instrumentation showed 4 atom-table growths, 2
+  system-heap growths, firm-heap collection and growth, and 3 heap
+  collections. A final lookup goes through the relocated name hash table.
+- `garbage_collect/0`, `halt/0`, global failure, and start-up alone.
+
+There are also 8 new unit tests (`test_link.pl`) for the chain, the
+sections reader, the table layout and the native-routine check. The previous
+`runtime.sh` matrix, reference, control, allocator and immutable-source
+checks all still pass.
+
+Decisions and findings:
+
+- Source disagreement 6: the portable copy branch's `sub(ti,...)` structure
+  result was corrected to the MIPS result.
+- Hand-written BAM must respect the library's entry modes; for example,
+  `write/1` requires a dereferenced argument. The compiler guarantees this,
+  so a test that passes a bound variable reference is wrong, not the runtime.
+- Prolog addresses of C objects need clear atomic tag bits. FILE objects on
+  x86-64 glibc are 16-byte aligned, and this is checked at the boundary.
+
+Known remaining work:
+
+- Checked arithmetic (not present in the shipped library BAM).
+- The floating-point exception paths.
+- The interactive top level, signals, abort with a top-level choicepoint,
+  `-aP` options, and arbitrary user foreign routines.
+- Library-mode chain output.
+- The stage-2 compiler (checkpoint D), the 64-bit library regeneration and
+  the test suite.
+
+Checkpoint C is complete as scoped by the developer. The developer asked
+to stop at the next checkpoint, so work stops here. Next is checkpoint D:
+run the 1.0 compiler under SWI-Prolog and reproduce the shipped `library.b`
+with the MIPS settings (stage 2). D ends at a stop gate.

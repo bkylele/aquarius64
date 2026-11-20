@@ -1,45 +1,142 @@
-# Shipped-library integration toward C
+# Linking programs with the shipped library (checkpoint C)
 
-`translator/library.pl` reads the immutable shipped BAM and chain file.
-Its chain reader is adapted from `back_end/sources/Prolog/top.cpp`
-`input_chain/1,3`, preserving open bucket lists and arity trees. Tagged atoms
-use the original ordinals and canonical representation parameters, following
-`output.cpp` and `tags.h`; this replaces fixture-specific numbering for the
-new tests. Unit tests check all ordinals 0 through 896 exactly once.
+Stage 1 links programs against the shipped MIPS library BAM
+(`aquarius-1.0/src/library/preliminary/MIPS,ULTRIX/`), without the compiler.
+`translator/link.pl` plays the role of `apc`'s back-end and link steps:
 
-SWI's prefix operators otherwise misparse three original chain entries:
-`+ -[...]`, `- -[...]`, and the backslash entry. A private reader module
-disables those prefix operators, without changing the compiler's operators
-or editing the chain file. This is a reader compatibility fix, not a change
-to atom identity or ordering.
+1. **Library module** (`library_module/1`), built once: `library.b.Z`, the
+   pure-BAM hand-written runtime files and the runtime's own BAM
+   replacements, translated to one LLVM module. Atoms are encoded with the
+   ordinals of `library.x`; encoding the library must not add atoms. Every
+   `compiled` entry of the chain (701 procedures, 21 of them foreign) must be
+   defined; nothing is pruned or stubbed. The module is about 20 MB of IR
+   (3,338 functions); translation takes about 26 s and `clang -O2` about 12 s.
+2. **Program module** (`program_module/4`): the program's BAM is mapped in
+   program mode against `library.x` and becomes two modules, the code
+   (including the generated `initialize` procedure) and the system tables.
+   References to library procedures must be defined by the library module.
 
-Dependency selection retains entire procedures, including error paths and
-address-taken labels. It follows references transitively, handles recursion,
-rejects duplicate labels and returns missing entries explicitly. It does
-not prune unexecuted branches or manufacture successful/error stubs.
+`tests/llvm_suite/link.pl` and `link.sh` show the whole pipeline, compiling
+library, runtime and program once per `-O0`/`-O2` × normal/ASan/UBSan.
 
-Native integration cases call the shipped `ground/1` and `is_list/1` with
-their complete closures (`'$ ground'/2`, `'$ arg 1 2 *3'/3`, and
-`'$ functor 1 *2 *3'/3` as needed). They exercise atomic and structured
-terms, unbound variables, success/failure, proper/improper/open lists and
-10,000-element live lists with GC/growth. Aquarius `is_list/1` accepts an
-open list; tests deliberately preserve that behavior rather than adopting
-SWI's stricter predicate. The new library cases have no external-entry
-sentinels. The older checkpoint-B `call(true)` fixture remains separately
-scoped and unchanged.
+## Chain and atom ordinals
 
-This is not full-library support. In the shipped BAM, each of `write/1`,
-`is/2`, `setof/3`, `length/2`, and `sort/2` reaches a closure of 55,511
-instructions through error handling. That closure also needs 34 assembly
-entries outside `library.b.Z`: compiled meta-call, term comparison, database
-access, copying, I/O, foreign conversions/marshalling, collection and abort.
-Basic float operations/conversions have since been added (see
-`numeric-lowering.md`); shifts now follow the approved 1.0 semantics.
-Integer division/remainder are also implemented, including the approved
-constant-numerator correction; checked arithmetic remains incomplete.
-Production atom/system/firm images,
-initializers, foreign-workspace roots and chain output remain required.
+`translator/chain.pl` ports the program-mode symbol table code of
+`back_end/sources/Prolog/i3_to_i4.cpp` (`symbol_table/4`, `hash_name/4`,
+`symbol_to_ordinals`, `declare_compiled`, `declare_foreign`,
+`is_initializer`, and the `procedure/1` clauses that record the first
+procedure and the initializer list). The chain read from `library.x` keeps
+its open bucket lists and arity trees, so a program's new atoms are appended
+exactly where the original back end would put them, with ordinals from 897.
+The bucket hash `(9h + c) mod 1024` is the one the library uses at run time
+(`terms.b`, `'# hash_name'/4`), so `'# get_atom'/5` finds program atoms.
 
-The new reader alone does not claim those dependencies are implemented.
-Checkpoint C has not been marked complete on the strength of the smaller
-closed-library cases. The stage-2 compiler has not been started.
+`translator/library.pl` keeps the chain reader. SWI's prefix operators would
+misparse three chain entries (`+ -[...]`, `- -[...]` and the backslash entry);
+a private reader module disables those prefix operators. Reader tests check
+every ordinal 0..896.
+
+## System tables and initializer
+
+`translator/tables.pl` ports `output.cpp` `encode_chain/2`. The original
+printed assembler as a side effect of building its Names list; the port runs
+the same traversal (`encode_bucket/3,4`, `encode_functors/4`,
+`encode_atom/5`, `encode_functor/5`) and records each word in order, so the
+images have the original layout and order:
+
+| Table | Contents |
+|---|---|
+| `aq_name_hash_table` | 1024 words: first atom block of each bucket, or integer 0. Mutable; the manager relocates it in place |
+| `aq_initial_atom_table` | atom block address for each ordinal |
+| `aq_initial_system_heap` | atom blocks (6 words), functor blocks (3), databases blocks (3): code status `COMPILED`/`FOREIGN`, then a procedure entry address or foreign routine address |
+| `aq_initial_firm_heap` | atom names as lists of character codes (the `!C_STRINGS` word form) |
+| `aq_offboard_registers` | 20 system registers holding integer 0, then 300 zero words |
+
+Words use `representation.h`: integers and atoms are tagged immediates,
+block references are untagged addresses inside the images, name references
+carry the list tag, procedure words are entry-function addresses. The
+images are LLVM constants built from `getelementptr`/`ptrtoint` constant
+expressions; `aq_manager_start` copies and relocates them (`startUp.c`
+`initializeFirmHeap`, `initializeSystemHeap`, `initializeAtomTable`,
+`updateNameHashTable`). The shipped MIPS configuration defines `C_STRINGS`
+(names as C strings, converted at start-up by `startUp.c`); the word form is
+the original `!C_STRINGS` path and gives the same names in memory without
+porting `strings.c`. This is a configuration choice to revisit in stage 2.
+
+The initializer is the MIPS `output_initialize/2` routine expressed as BAM:
+`allocate(0)`, a `call` for each initializer in the chain's list (the library
+contributes `'$ init_$ expand_arithmetic/2'/0`, which opens the standard
+streams and declares the standard operators), `deallocate(0)` and a jump to
+the program's first procedure. `runtime/main.c` (from `startUp.c`) sizes the
+sections from the original MIPS/ULTRIX defaults plus the image sizes, starts
+the manager and enters `initialize`. Returning to the initial CP is global
+success (exit 0); failing into the initial choicepoint is global failure
+(exit 1), as `globalSuccess()`/`globalFailure()`.
+
+## Hand-written runtime code
+
+Decision 3's split of `library/sources/Assembly/` and `manager/sources/Assembly/`:
+
+| Source | Treatment |
+|---|---|
+| `comparison.b`, `databases.b`, `terms.b`, `repeat.b`, `control.b` (`'# call_compiled'/2`) | Shipped pure BAM, translated unchanged (`:- bam_input.` sections only) |
+| `copy.cpp` `'@ make_copy'/2`, `'@ continue_copy'/2`, `'@ make_firm_copy'/2`, `'@ continue_firm_copy'/2` | `runtime/bam/copy.b`: the portable BAM branch (`PARISC \|\| VLSI_BAM`), same allocation and argument order and BAM-stack recursion as MIPS; one correction, source disagreement 6 |
+| `copy.cpp` MIPS `'@ make_name_firm_copy'/2`, `choice_points.cpp`, `control.cpp` `'@ abort'/0`, `'@ halt'/0` | `runtime/bam/support.b`, BAM written from the MIPS code |
+| `foreign.cpp`, `input_output.cpp`, `garbage_collect.cpp` | `support.b` entries calling `runtime/natives.c` through `call_c/1` |
+| `library/sources/C/foreigns.c` | `runtime/foreigns.c` |
+| manager `support.cpp` | general unification, `fail` and float boxing were ported at checkpoint B; `probe_hash_table` and `trace_procedure` are unused (no large-hash or trace lowering) |
+
+`call_c/1` is accepted only from these runtime files. Like the MIPS
+`call_c` macro (`back_end` `macros.cpp`), it reaches C with every BAM register
+in the offboard area, through the single `aq_runtime_service` gateway
+(action 6, `runtime/include/natives.h`). The routine continues, fails through
+the current choicepoint, or records an exit status.
+
+Native routines follow the MIPS code with `representation.h` widths:
+
+- Prolog addresses are C addresses plus the integer tag. A C address whose
+  atomic tag bits are not clear is a runtime error rather than a corrupted
+  term; on x86-64 glibc, `stdin`, `stdout`, `stderr` and `fopen` results are
+  16-byte aligned.
+- `'@ prolog_integer_to_c_integer'/2` is MIPS `srl`, a logical shift.
+- The 1024-byte foreign work space and the 256-entry pushback buffer keep
+  their sizes but are bounds-checked (error exit instead of corruption).
+- `'@ call_c'/4` calls only the 21 registered `foreigns.c` routines, each
+  with its declared arity (`library/sources/Prolog/foreigns.cpp`) and exact
+  function type, so `-fsanitize=function` checks every call. Arbitrary user
+  foreign code is not supported yet.
+- `statistics(total_memory)` reported `sbrk(0)`; with the approved arena it
+  reports the bytes of all dynamic sections.
+- `'@ abort'/0` with no top-level choicepoint is global failure.
+
+## Calling conventions for hand-written programs
+
+Compiled callers satisfy each library entry's mode (the `% mode(...)` lines
+of `library.b.Z`), e.g. `mode(write(A),deref(A),...)`: the caller passes a
+dereferenced argument. Hand-written test programs must do the same; passing
+a bound variable reference to `write/1` prints it as a variable.
+
+## Verification (tests/llvm_suite/link.pl)
+
+Each case is linked with the complete library and run at `-O0` and `-O2`,
+normally and with ASan/UBSan, under a 256 KiB C stack and a 30 s limit.
+Standard output, standard error and the exit status are compared exactly:
+
+- start-up alone; `write/1` of an atom and of a structure with lists and a
+  negative integer; `X is 3+4*5` (23) and `X is 10/2` (5.0);
+- `X is foo+1`: the `errors.cpp` message 155 on standard error, then failure;
+- `setof/3` over clauses of a program predicate reached through `call/1`
+  (`[a,b,c]`), and over 3,000 backtracking solutions;
+- `findall/3` of structures with fresh variables (firm-heap copies);
+- 6,000 new atoms through `atom_chars/2`, which grows the atom table, system
+  heap and firm heap and collects the heap and firm heap; a final lookup
+  finds the first atom through the relocated name hash table;
+- `garbage_collect/0`, `halt/0` and global failure.
+
+## Not covered at checkpoint C
+
+Checked arithmetic (`arithmetic_error_check`) is not in the shipped library
+BAM and remains for stage 3. Floating-point exceptions still exit with an
+embedding error. The interactive top level, signal handling, `-aP...`
+manager options and arbitrary foreign code are not linked. Library-mode
+chain output (`output_chain`) is not needed until the stage-2 compiler.

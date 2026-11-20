@@ -15,6 +15,14 @@
         bash tests/llvm_suite/runtime.sh
         touch $out
       '';
+      library-link = pkgs.runCommand "aquarius-library-link" {
+        nativeBuildInputs = [ pkgs.swi-prolog pkgs.llvmPackages_23.clang ];
+      } ''
+        cd ${self}
+        swipl --traditional -q -s tests/llvm_suite/test_link.pl -g run_tests -t halt
+        bash tests/llvm_suite/link.sh
+        touch $out
+      '';
       runtime-arena = pkgs.runCommand "aquarius-runtime-arena" {
         nativeBuildInputs = [ pkgs.llvmPackages_23.clang ];
       } ''

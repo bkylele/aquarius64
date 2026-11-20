@@ -10,7 +10,24 @@ nix flake check
 bash tests/llvm_suite/instructions.sh
 bash tests/llvm_suite/arena.sh
 bash tests/llvm_suite/runtime.sh
+bash tests/llvm_suite/link.sh
 ```
+
+`link.sh` (flake check `library-link`) is checkpoint C: hand-written BAM
+programs calling `write/1`, `is/2`, `setof/3`, `findall/3` and others are
+linked with the complete shipped library and run. To link a program by hand:
+
+```
+swipl --traditional -q -g "use_module('translator/link'), \
+  library_module('library.ll'), \
+  program_module([procedure(main/0), ...], 'program.ll', 'tables.ll', _)" -t halt
+swipl --traditional -q -g "use_module('runtime/boundary'), write_boundary('boundary.ll')" -t halt
+clang -O2 -Wno-override-module -Iruntime/include runtime/*.c boundary.ll \
+  library.ll program.ll tables.ll -o program
+```
+
+There is not yet a Prolog-to-executable driver: the 1.0 compiler runs at
+stage 2. See `library-linking.md`.
 
 The flake checks immutable sources, 14 tests of the runnable Appendix C
 reference, 20 native differential cases at both `-O0` and `-O2`, and 12
@@ -21,7 +38,7 @@ calls, a million choicepoints, and a million indirect transfers with a
 values and TR. The separate runtime check also runs a million `call(true)`
 iterations through the complete shipped `call/1` and `'$ call'/2` procedures.
 Other library predicates are fail-closed link sentinels in that scoped test;
-this is not a fully linked library or checkpoint C.
+the complete library is linked by `link.sh`.
 Expected native output is computed by the runnable reference and compared
 byte for byte. Its explicit corrections are in `source-disagreements.md`.
 The instruction/control suites retain their isolated test boundaries. The new
@@ -30,7 +47,6 @@ entry/exit code with the ported manager, not that shim. It covers native GC,
 BDA failure after collection, automatic overflow collection/growth, unification,
 global failure and service errors. Runtime and generated code are checked at
 O0/O2 both normally and with ASan/UBSan, including the constant-stack tests.
-There is not yet a Prolog-to-executable package.
 
 The single representation header is `runtime/include/representation.h`.
 The Prolog translator reads its literal parameters, and C includes it.
