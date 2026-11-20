@@ -7,6 +7,7 @@
 :- module(aq_compiler, [load_compiler/1, compiler_clauses/2]).
 :- use_module(compat).
 :- use_module(preprocessor).
+:- use_module(folding).
 
 compiler_files(Build, Files) :-
     directory_file_path(Build, 'compiler/ORDER', Order),
@@ -24,8 +25,21 @@ load_compiler(Build) :-
     module_property(aq_compiler, file(Self)), file_directory_name(Self, Dir),
     atom_concat(Dir, '/../aquarius-1.0/src/compiler/sources/Prolog/QUINTUS3_comp_head.pl', Head),
     load_files(user:Head, [if(true)]),
-    compiler_clauses(Build, Clauses),
+    compiler_clauses(Build, Clauses0),
+    fold_with_runtime_semantics(Clauses0, Clauses),
     install_clauses(Clauses).
+
+% expression.cpp arith_one_tab/2 folds constant subexpressions with the host
+% Prolog's is/2. Under SWI-Prolog that differs from Aquarius run-time
+% arithmetic (folding.pl), so its clauses are replaced by one that folds with
+% run-time semantics or declines; arith_one/2 then keeps the expression.
+fold_with_runtime_semantics(Clauses0, Clauses) :-
+    exclude(fold_table_clause, Clauses0, Clauses1),
+    length(Clauses0, N0), length(Clauses1, N1),
+    ( N0 - N1 =:= 20 -> true ; throw(error(unexpected_fold_table(N0-N1), _)) ),
+    append(Clauses1, [(arith_one_tab(Op, R) :- aq_folding:aq_fold(Op, R))], Clauses).
+fold_table_clause((arith_one_tab(_, _) :- _)).
+fold_table_clause(arith_one_tab(_, _)).
 
 % Clauses are compiled into module user, as by Quintus consult. Predicates
 % the head declares dynamic stay dynamic; the rest become static. A compiler

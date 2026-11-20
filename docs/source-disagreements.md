@@ -168,3 +168,14 @@ in the same portable branch already uses `move(p(1),r(1))`.
 the standing authorization. The original source is unchanged. The linked
 `setof/3` tests (`tests/llvm_suite/link.pl`) copy structured terms through
 this path.
+
+## 7. Compiler error routine for xor/2 that the library lacks (open, recorded)
+
+With `arithmetic_error_check` (a compiler default), `compiler/sources/Prolog/
+conditions.cpp` `error_routine/3` (line 993) makes a type error in
+`X is A xor B` jump to `'$ xor_error'/2`. No library source defines it and
+`library.x` has no such entry, so in 1.0 such a program could not be linked
+either; the regression suite compiles with `notoption(arithmetic_error_check)`
+and never reaches it. Our link step reports it as an undefined reference
+(`translator/link.pl`) rather than stubbing it. Not changed; the constant
+folding test (`aquarius64/folding_test.sh`) uses the suite's options.

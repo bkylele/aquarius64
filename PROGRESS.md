@@ -550,3 +550,21 @@ Aquarius gives `5.0`, `-1` and `2`. The cause is `expression.cpp`
 `arith_one_tab/2` using the host `is/2`. Details and the proposed
 compatibility-layer fix are in `docs/configuration.md`; this awaits the
 developer.
+
+Constant folding fixed (developer: "constant folding should not break any
+tests"). When the compiler is loaded, `aquarius64/folding.pl` replaces
+`expression.cpp` `arith_one_tab/2`. It folds with Aquarius run-time
+semantics (60-bit wrap, float `/`, `rem`, truncation, boxed float rounding
+after each operation) or declines, leaving the expression for run time.
+
+`aquarius64/folding_test.sh` (flake check `constant-folding`) compiles 30
+expressions with the hosted compiler, once folded and once with run-time
+operands, links natively with the shipped library at O0/O2, and checks
+that all results are identical. Without the fix, 5 differ and 2 stop the
+compiler. The stage-2 library result is unchanged. This test also exercises
+the hosted-compiler → translator → native path that stage 3 builds on.
+
+Found while doing this:
+- A program's entry is its first procedure, as in 1.0.
+- The compiler can emit calls to `'$ xor_error'/2`, which no 1.0 library
+  defines (source disagreement 7). The test suite's options avoid it.

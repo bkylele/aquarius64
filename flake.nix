@@ -30,6 +30,13 @@
         bash aquarius64/stage2.sh
         touch $out
       '';
+      constant-folding = pkgs.runCommand "aquarius-constant-folding" {
+        nativeBuildInputs = [ pkgs.swi-prolog pkgs.gcc pkgs.llvmPackages_23.clang ];
+      } ''
+        cd ${self}
+        bash aquarius64/folding_test.sh
+        touch $out
+      '';
       runtime-arena = pkgs.runCommand "aquarius-runtime-arena" {
         nativeBuildInputs = [ pkgs.llvmPackages_23.clang ];
       } ''

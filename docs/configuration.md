@@ -90,17 +90,21 @@ and `arithmetic_error_check` affects type errors only.
 
 ## Hazards for stage 3
 
-- **Compile-time arithmetic (confirmed wrong results).** `expression.cpp`
-  `arith_one_tab/2` folds constant expressions with the host Prolog's `is/2`.
-  The hosted compiler currently folds, for example:
-  `X is 10/2` to integer `5` (Aquarius `/` always gives `5.0`; `test_sm_152`),
-  `X is -7 mod 2` to `1` (Aquarius `rem`: `-1`), and
-  `X is integer(2.5)` to `3` (Aquarius truncates: `2`). Results wider than 60
-  bits (`1 << 62`) reach the translator as bignums and are masked to the
-  word, which happens to equal run-time wrapping. Multi-step float folds round
-  once at the end instead of after every operation. The fix belongs in the
-  compatibility layer (folding with Aquarius run-time semantics) and needs
-  the developer's agreement, since it overrides compiler behaviour.
+- **Compile-time arithmetic (fixed).** `expression.cpp` `arith_one_tab/2`
+  folds constant subexpressions with the host Prolog's `is/2`. Under SWI it
+  folded `10/2` to `5`, `-7 mod 2` to `1` and `integer(2.5)` to `3`, where
+  Aquarius computes `5.0`, `-1` and `2`, and it stopped the compiler on
+  `1/0` and float overflow. Per the developer's direction ("constant folding
+  should not break any tests"), `aquarius64/folding.pl` replaces those 20
+  clauses when the compiler is loaded. It folds with Aquarius run-time
+  semantics: 60-bit wrapping integers, `/` always a float, `rem` for `mod`,
+  truncating `integer/1`, and floats rounded to the immediate format after
+  every operation. Otherwise it declines, and the expression is evaluated
+  at run time. `aquarius64/folding_test.sh` compiles 30 expressions both as
+  constants and with run-time operands, links them natively and requires
+  identical results. With SWI's folding, 5 of them differ and 2 stop the
+  compiler. The float rounding agrees with the runtime's bit-level rounding
+  on 19,989 random doubles, including ties and subnormals.
 - **Float printing.** The library's float-to-text code (`terms.cpp`) decides
   how many digits to print. Its output with 64-bit immediate floats has to be
   checked against `test_lg_007` and the derived expected outputs for

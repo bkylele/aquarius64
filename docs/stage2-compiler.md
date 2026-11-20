@@ -48,6 +48,11 @@ It takes about 2.5 minutes, nearly all of it compiling the library.
 - `op(1000, xfy, ',')`, which the library's `init.cpp` issues to restate the
   standard operators, is accepted as a no-op. SWI forbids any `op/3` on `','`.
 - Quintus `prolog_flag/3` for `character_escapes`.
+- Grammar rules in compiled programs use the `grammar.cpp` translation
+  (the compiler's `expand_term/2`).
+- Constant folding (`expression.cpp` `arith_one_tab/2`) uses Aquarius
+  run-time arithmetic (`aquarius64/folding.pl`); see `docs/configuration.md`.
+  The library BAM is unchanged by this.
 
 ## Result
 
