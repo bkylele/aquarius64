@@ -8,17 +8,28 @@ needed. Original source membership and checksums are verified on every check.
 nix develop
 nix flake check
 bash tests/llvm_suite/instructions.sh
+bash tests/llvm_suite/arena.sh
+bash tests/llvm_suite/runtime.sh
 ```
 
 The flake checks immutable sources, 14 tests of the runnable Appendix C
 reference, 20 native differential cases at both `-O0` and `-O2`, and 12
-control-flow/SSA assertion tests. Native stress checks run a million nested
+original control-flow/SSA assertion tests, plus explicit external-link and
+same-procedure-call regressions. Native stress checks run a million nested
 calls, a million choicepoints, and a million indirect transfers with a
 256 KiB C-stack limit at both optimization levels. A BDA test checks restored
-values and TR. Indirect transfers are not yet the library's `call/1` meta-call.
+values and TR. The separate runtime check also runs a million `call(true)`
+iterations through the complete shipped `call/1` and `'$ call'/2` procedures.
+Other library predicates are fail-closed link sentinels in that scoped test;
+this is not a fully linked library or checkpoint C.
 Expected native output is computed by the runnable reference and compared
 byte for byte. Its explicit corrections are in `source-disagreements.md`.
-The native tests use a small C test boundary, not the ported Aquarius manager.
+The instruction/control suites retain their isolated test boundaries. The new
+runtime suite uses `runtime/execution.c` and generated `runtime/boundary.pl`
+entry/exit code with the ported manager, not that shim. It covers native GC,
+BDA failure after collection, automatic overflow collection/growth, unification,
+global failure and service errors. Runtime and generated code are checked at
+O0/O2 both normally and with ASan/UBSan, including the constant-stack tests.
 There is not yet a Prolog-to-executable package.
 
 The single representation header is `runtime/include/representation.h`.

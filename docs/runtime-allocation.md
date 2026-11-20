@@ -87,21 +87,12 @@ address/value pairs, stack links, internal/external saved bounds, untouched
 atomic and raw metadata, zeroed expansion, initial and growth allocation
 failure, overflow, shrinking rejection and invalid explicit ownership.
 
-The allocation layer now has a partial original-manager startup integration,
-but **not yet a complete ported manager**.
-The following integration work remains before checkpoint B:
-
-- Wire overflow/collector descriptors to the startup regions described below.
-  Retain the original partition-switching GC algorithms.
-- Port original overflow/GC code, replacing discarded allocation results and
-  positive shifts with one growth transaction. Set live extents/scan flags;
-  register current and saved bounds plus partition/mark-table/scratch pointers.
-- Audit static roots, auxiliary descriptors and library-held pointers. Stage
-  C pointer fields as word values and write them back after successful growth.
-  Keep collector scratch bitmaps unscanned, with their actual used sizes.
-- Link the original manager to native BAM and run real overflow, collection,
-  backtracking and runtime-boundary tests under sanitizers. Synthetic allocation
-  tests do not demonstrate collector correctness or complete root enumeration.
+The original heap/firm-heap/trail collectors, descriptor synchronization,
+saved-bound ownership and overflow-growth transaction are now integrated.
+Native BAM tests exercise collection, backtracking and live-heap growth through
+the runtime entry/exit boundary under sanitizers. See `runtime-boundary.md`
+for the root audit, source adaptations, coverage and remaining library/foreign
+and interactive-runtime work. No collector was replaced with a new algorithm.
 
 ## Original startup integration
 
@@ -127,8 +118,10 @@ register initialization follows `startUp1`, preserving other supplied slots.
 
 This interface takes explicit capacities and already-produced word tables.
 It does not yet implement command-line size adjustment, C_STRINGS conversion,
-signal installation, overflow scheduling, collection, or compiled entry/exit.
-Margin/expansion settings are not configured yet. Callers must provide a
+or signal installation. Collection, synchronous safe-point overflow checks,
+growth and compiled entry/exit are provided by the accompanying runtime files.
+The embedding capacities have documented scaled margins and quarter-size
+expansion settings. Callers must provide a
 zero-initialized manager and keep external register/hash storage alive. Do not
 copy a live manager: internal descriptor pointers refer back into it.
 
@@ -137,6 +130,6 @@ images, failure atomicity, auxiliary pointers, sentinel fields and teardown
 are checked in the same O0/O2 normal/ASan/UBSan matrix as the allocator.
 The 20 native instruction cases also run through this startup instead of
 only the old allocation harness. The constant-stack stress suite runs both
-boundaries, still with the same timeout and 256 KiB stack. Both paths retain
-the test entry/exit shim; these are not claims of a finished checkpoint B or
-the actual library `call/1` test.
+boundaries, still with the same timeout and 256 KiB stack. Those isolated paths
+retain the test shim. The additional `runtime.sh` suite uses the actual runtime
+entry/exit and includes the shipped `call/1` path; see `runtime-boundary.md`.

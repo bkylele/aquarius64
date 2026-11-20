@@ -1,6 +1,6 @@
 % BAM -> textual LLVM. Initial instruction slice; unknown instructions fail
 % closed. References: Appendix C instr/1 and 1.0 back_end arithmetic.cpp.
-:- module(bam_llvm, [translate/2, entry_symbol/2]).
+:- module(bam_llvm, [translate/2, translate/3, entry_symbol/2]).
 :- use_module(config).
 :- use_module(control).
 :- use_module(assertions).
@@ -10,8 +10,10 @@
 % SSA names are local to each function and all BAM writes go to offboard
 % memory immediately, including before every guaranteed tail transfer.
 translate(Instructions, Path) :-
+    translate(Instructions, [], Path).
+translate(Instructions, Externals, Path) :-
     must_be(list,Instructions),maplist(validate_instruction,Instructions),
-    control_plan(Instructions,Plan),
+    control_plan(Instructions,Externals,Plan),
     setup_call_cleanup(asserta(current_plan(Plan),Ref),
         with_output_to(string(Text),emit_module(Plan)),erase(Ref)),
     assert_local_values(Text),
@@ -24,7 +26,8 @@ validate_instruction(I) :-
                     simple_return/0,call/1,simple_call/1,jump/1,jump/5,
                     jump_ind/1,equal/3,fail/0,move/2,deref/2,push/3,pad/1,
                     adda/3,nop/0,pragma/1,allocate/1,deallocate/1,choice/3,
-                    cut/1,trail/1,trail_bda/1]) -> true
+                    cut/1,trail/1,trail_bda/1,entry/2,test/4,hash/3,
+                    switch/5,unify/5]) -> true
     ; I=..[Op,ti,_,_,_],arithmetic_opcode(Op,_) -> true
     ; I=not(ti,_,_) -> true
     ; throw(error(unsupported_bam(I),_)) ).
@@ -32,8 +35,10 @@ validate_instruction(I) :-
 emit_module(Plan) :-
     flag(aq_ssa, _, 0), word_type(W), word_bytes(Align),
     format('; Aquarius BAM continuation-passing LLVM~n'),
+    format('declare i32 @aq_runtime_service(ptr, ~w, i32)~n',[W]),
     deref_helper(W, Align),
     fail_helper,
+    forall((split(Plan,I,S),I < -1),format('declare tailcc void @~w(ptr)~n',[S])),
     forall((split(Plan,Entry,Symbol),Entry>=0),emit_function(Plan,Entry,Symbol)).
 
 emit_function(Plan,Entry,Symbol) :-
@@ -75,6 +80,39 @@ control_instruction(jump(Type,Condition,A,B,Label),I,Plan) :-
 control_instruction(equal(A,B,Label),I,Plan) :-
     value(A,X),value(B,Y),compare_words(ne,X,Y,Test),target(Plan,Label,To),Next is I+1,
     format('  br i1 ~w, label %b~d, label %b~d~n',[Test,To,Next]).
+control_instruction(test(Condition,Tag,Source,Label),I,Plan) :-
+    value(Source,V),tag_test(Condition,Tag,V,Test),target(Plan,Label,To),Next is I+1,
+    format('  br i1 ~w, label %b~d, label %b~d~n',[Test,To,Next]).
+control_instruction(switch(Tag,Source,Var,Tagged,Other),_,Plan) :-
+    value(Source,V),tag_test(eq,Tag,V,T),fresh_label(CheckVar),
+    target(Plan,Tagged,To),target(Plan,Var,VTo),target(Plan,Other,OTo),
+    format('  br i1 ~w, label %b~d, label %~w~n~w:~n',[T,To,CheckVar,CheckVar]),
+    tag_test(eq,tvar,V,IsVar),format('  br i1 ~w, label %b~d, label %b~d~n',[IsVar,VTo,OTo]).
+control_instruction(hash(Kind,Source,Pairs),I,Plan) :-
+    (Kind==structure -> value([Source],V) ; Kind==denumerable -> value(Source,V)
+    ; throw(error(unsupported_hash_kind(Kind),_))),
+    forall(member(Key-Label,Pairs),
+      (value(Key,K),compare_words(eq,V,K,Eq),fresh_label(Next),target(Plan,Label,To),
+       format('  br i1 ~w, label %b~d, label %~w~n~w:~n',[Eq,To,Next,Next]))),
+    N is I+1,format('  br label %b~d~n',[N]).
+control_instruction(unify(A,B,any,any,Label),I,Plan) :-
+    value(A,X),value(B,Y),load_register(u0,Old),store(r(u0),Y),
+    fresh(Result),word_type(W),
+    format('  ~w = call i32 @aq_runtime_service(ptr %regs, ~w ~w, i32 4)~n',[Result,W,X]),
+    store(r(u0),Old),fresh(Ok),fresh_label(Check),fresh_label(Error),
+    format('  ~w = icmp eq i32 ~w, 0~n',[Ok,Result]),N is I+1,
+    format('  br i1 ~w, label %b~d, label %~w~n~w:~n',[Ok,N,Check,Check]),
+    fresh(Failed),format('  ~w = icmp eq i32 ~w, 1~n',[Failed,Result]),target(Plan,Label,To),
+    format('  br i1 ~w, label %b~d, label %~w~n~w:~n',[Failed,To,Error,Error]),
+    fresh(Exit),format('  ~w = call i32 @aq_runtime_service(ptr %regs, ~w 2, i32 5)~n  ret void~n',[Exit,W]).
+
+tag_test(Condition,Tag,V,Test) :-
+    memberchk(Tag-Key,[tvar-'AQ_TVAR',tlst-'AQ_TLST',tstr-'AQ_TSTR',
+                       tflt-'AQ_TFLT',tint-'AQ_TINT',tatm-'AQ_TATM']),parameter(Key,T),
+    (memberchk(Tag,[tint,tatm]) -> parameter('AQ_ATOMIC_TAG_BITS',Bits)
+    ; Tag==tflt -> parameter('AQ_FLOAT_TAG_BITS',Bits)
+    ; parameter('AQ_POINTER_TAG_BITS',Bits)),Mask is (1<<Bits)-1,
+    binary(and,V,Mask,Actual),comparison(Condition,Op),compare_words(Op,Actual,T,Test).
 emit_call(Register,Label,I,Plan) :-
     Next is I+1, split(Plan,Next,Continuation), code_word(Continuation,CP),
     store(r(Register),CP), target(Plan,Label,Target), split(Plan,Target,Symbol),
@@ -131,6 +169,16 @@ instruction(allocate(N)) :-
     parameter('AQ_ENV_E',EO), NegE is -EO, memory_at(End,NegE,EP), store_pointer(EP,E),
     load_register(cp,CP), parameter('AQ_ENV_CP',CO), NegCP is -CO,
     memory_at(End,NegCP,CPP), store_pointer(CPP,CP), store(r(e),End).
+% MIPS procedural.cpp entry/2 calls handle_overflows with ActiveRegs.
+% Poll synchronously at the same safe points; no hidden registers need spilling.
+instruction(entry(_,Active)) :-
+    must_be(nonneg,Active),parameter('AQ_OFFBOARD_SIZE',Size),parameter('AQ_R0',R0),
+    (Active =< Size-R0 -> true ; throw(error(invalid_active_registers(Active),_))),
+    word_type(W),fresh(Result),fresh(Ok),fresh_label(Resume),fresh_label(Error),
+    format('  ~w = call i32 @aq_runtime_service(ptr %regs, ~w ~d, i32 3)~n',[Result,W,Active]),
+    format('  ~w = icmp eq i32 ~w, 0~n',[Ok,Result]),
+    format('  br i1 ~w, label %~w, label %~w~n~w:~n',[Ok,Resume,Error,Error]),
+    fresh(Exit),format('  ~w = call i32 @aq_runtime_service(ptr %regs, ~w 2, i32 5)~n  ret void~n~w:~n',[Exit,W,Resume]).
 instruction(deallocate(_)) :-
     load_register(e,E), parameter('AQ_ENV_E',EO), NegE is -EO,
     memory_at(E,NegE,EP), load_pointer(EP,OldE),
@@ -224,6 +272,9 @@ fresh(V) :- flag(aq_ssa,N,N+1), format(atom(V),'%v~d',[N]).
 binary(Op,A,B,R) :-
     fresh(R), word_type(W), format('  ~w = ~w ~w ~w, ~w~n',[R,Op,W,A,B]).
 register_index(Reg, Index) :-
+    memberchk(Reg,[u0,u1,u2,u3]), !,
+    atom_codes(Reg,[_,Digit]),parameter('AQ_U0',Base),Index is Base+Digit-0'0.
+register_index(Reg, Index) :-
     integer(Reg), Reg>=0, parameter('AQ_R0',Base),
     parameter('AQ_OFFBOARD_SIZE',Size), Index is Base+Reg, Index<Size, !.
 register_index(Reg, Index) :-
@@ -250,6 +301,7 @@ pointer(Address,P) :-
     format('  ~w = inttoptr ~w ~w to ptr~n',[P,W,U]).
 value(r(Reg),V) :- !, load_register(Reg,V).
 value(p(I),V) :- !, permanent_address(I,P), load_pointer(P,V).
+value(Source+Offset,V) :- integer(Offset),!,value(Source,Base),offset_word(Base,Offset,V).
 value(&(Label),V) :- !,
     current_plan(Plan), target(Plan,Label,I), split(Plan,I,Symbol), code_word(Symbol,V).
 value([Source],V) :- !, value(Source,A), pointer(A,P), load_pointer(P,V).

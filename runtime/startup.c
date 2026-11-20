@@ -111,6 +111,11 @@ bool aq_manager_start(aq_manager *m, const size_t sizes[AQ_DYNAMIC_COUNT],
     for (size_t i = 0; i < AQ_DYNAMIC_COUNT; ++i) {
         initial.dynamics[i].size = sizes[i];
         initial.dynamics[i].name = names[i];
+        /* Explicit-capacity embedding profile: retain headroom even for tiny
+         * test arenas. Original command-line defaults are not installed here. */
+        initial.dynamics[i].margin = sizes[i] / 2;
+        initial.dynamics[i].expansion_factor = 0.25f;
+        initial.gc_margin[i] = sizes[i] / 4;
         initial.regions[region_for[i]] = (aq_region){NULL, sizes[i], 0, true};
     }
     initial.regions[AQ_REF_REGION] = (aq_region){NULL, t->ref_count, t->ref_count, true};

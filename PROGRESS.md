@@ -168,3 +168,65 @@ GC is not replaced and no checkpoint approval gate is bypassed.
 Validation: all five flake checks passed, including both native boundaries,
 million-transfer tests under the unchanged 256 KiB stack limit, startup/arena
 sanitizer tests, reference tests and immutable-source verification.
+
+## Checkpoint B: native-runtime demonstration reached (2026-11-19)
+
+Continued past the startup commit as directed, through collector/overflow
+integration, actual runtime entry/exit and the required control-flow tests.
+
+Ported original gCHeap/gCFirmHeap/gCTrail algorithms with modern C prototypes,
+pointer-sized counts, safe empty/reverse loops and the approved arena allocation
+hooks. Added offboard synchronization, explicit saved-bound ownership, both
+active-partition mappings, raw workspace preservation, and atomic replacement
+growth. Overflow handling retains the original collect-then-reclaimed-word
+threshold decision, with explicit scaled settings for small embedding arenas.
+Native entry/exit and the single compiled-to-C gateway replace the test shim in
+the runtime suite. The MIPS general-unification support is rewritten in C with
+an explicit work vector rather than recursive C calls.
+
+Translator additions: entry safe points, tag tests, `switch/5`,
+structure/denumerable hash dispatch, any/any unification, displaced operands,
+U0..U3 and explicit external entries. The shipped BAM exposed local-label calls
+that were missing split points; fixed and regression-tested. Unknown external
+labels still fail unless explicitly declared. Production atom/system-table and
+chain-file construction are not implemented by this link interface.
+
+Checkpoint evidence (normal and ASan/UBSan, O0 and O2):
+
+- Hand-written BAM runs through the real manager startup/entry/exit, including
+  global success, global failure, and explicit runtime service failure.
+- Original heap/firm/trail collection reclaims garbage, preserves live terms,
+  switches partitions and continues correctly through subsequent relocation.
+- Native environment-root collection and BDA failure after GC preserve values
+  and restore the saved TR. A live 10,000-element list drives automatic growth and
+  is traversed afterwards; garbage-only allocation drives repeated collection.
+- A million nested calls and returns, a million backtracked choicepoints, a
+  million indirect transfers and a million shipped `call(true)` invocations
+  run under the unchanged 256 KiB C-stack limit and 30-second per-run timeout.
+- The meta-call fixture reads the complete shipped `call/1` and `'$ call'/2`
+  procedures without pruning branches. Unrelated library entries are explicit
+  error sentinels, and numeric atom encoding is confined to the test fixture.
+  This proves that call/1 path, not the complete library or checkpoint C.
+- Allocator tests force both relocation directions and allocation failure;
+  manager tests cover both active partitions, saved endpoints, foreign-root
+  registration, invalid chains and failed-growth rollback.
+
+Known remaining work/scope: library and foreign-workspace roots must be audited
+when linked; arbitrary '@ call_c'/4 marshalling, the interactive signal/abort
+and top-level paths, command-line sizing, timer scheduling and tracing UI are
+not provided by this embedding runtime. Safe-point overflow checks currently
+run synchronously. Full BAM coverage, production tables/chain files, checked
+arithmetic/floats, stage-2 compiler and the 196-test pipeline remain unfinished.
+No full-library or final-runtime claim is made. See docs/runtime-boundary.md
+and docs/runtime-allocation.md for exact source mappings and limitations.
+
+Final verification: all six `nix flake check` checks passed after aligning
+overflow expansion with the original reclaimed-word threshold, adding an SDA
+root regression, and routing exits through the same C gateway as every other
+compiled-to-C call. Normal and ASan/UBSan tests pass at O0/O2; original source
+checksums and whitespace checks pass. No timeout, stack limit, output comparison
+or original test was weakened.
+
+Checkpoint B's native embedding demonstration is reached, with the explicit
+scope/remaining work above. Stopping at the required B approval gate. Do not
+start checkpoint C or the compiler stage without the developer's go-ahead.

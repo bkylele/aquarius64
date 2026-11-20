@@ -41,3 +41,17 @@ test(local_ssa) :-
 test(unreachable_unsupported_instruction,[throws(error(unsupported_bam(mystery),_))]) :-
     translate([procedure(p/0),return,mystery],'/unused-invalid-program.ll').
 :- end_tests(control).
+
+:- begin_tests(externals).
+test(explicit_external) :-
+    control_plan([procedure(p/0),call(q/0),return],[q/0],P),
+    target(P,q/0,-2),split(P,-2,_),function_nodes(P,0,[0,1]).
+test(external_duplicate,[throws(error(duplicate_bam_label,_))]) :-
+    control_plan([procedure(p/0),return],[p/0],_).
+test(failure_stays_builtin) :-
+    control_plan([procedure(p/0),equal(r(0),tint^0,fail),return],[q/0],P),
+    split(P,-1,aq_fail).
+test(call_to_local_label) :-
+    control_plan([procedure(p/0),call(l(p/0,1)),return,label(l(p/0,1)),return],P),
+    split(P,3,_),function_nodes(P,0,[0,1]).
+:- end_tests(externals).

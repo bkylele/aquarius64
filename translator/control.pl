@@ -1,15 +1,23 @@
 % Control-flow classification from BAM terms, not native instructions.
 % References: Appendix C instr(call), instr(choice); 1.0 procedural.cpp.
-:- module(bam_control, [control_plan/2, node/3, target/3, split/3,
+:- module(bam_control, [control_plan/2, control_plan/3, node/3, target/3, split/3,
                        function_nodes/3, entry_symbol/2]).
 :- use_module(library(assoc)).
 :- use_module(library(error)).
 
 control_plan(Program, plan(Nodes,Definitions,Splits)) :-
+    control_plan(Program, [], plan(Nodes,Definitions,Splits)).
+
+% Explicit link interface: unresolved labels remain errors unless the caller
+% supplies a separately defined entry. External entries have no local nodes.
+control_plan(Program, Externals, plan(Nodes,Definitions,Splits)) :-
     must_be(ground, Program), must_be(list, Program),
+    must_be(list, Externals), must_be(ground, Externals),
     ( Program=[procedure(_)|_] -> true ; throw(error(missing_procedure,_)) ),
     findall(I-Term,nth0(I,Program,Term),Pairs), list_to_assoc(Pairs,Nodes),
-    findall(Label-I,(member(I-Term,Pairs),definition(Term,Label)),Defs),
+    findall(Label-I,(member(I-Term,Pairs),definition(Term,Label)),LocalDefs),
+    findall(Label-I,(nth0(N,Externals,Label),I is -2-N),ExternalDefs),
+    append(LocalDefs,ExternalDefs,Defs),
     pairs_keys(Defs,Keys), sort(Keys,Unique),
     length(Keys,N), length(Unique,U),
     ( N=:=U -> true ; throw(error(duplicate_bam_label,_)) ),
@@ -20,7 +28,9 @@ control_plan(Program, plan(Nodes,Definitions,Splits)) :-
         entry_symbol(Name,Symbol) ),RawSplits),
     % An entry can be both a label and a call continuation. Use one canonical
     % symbol per instruction; target/3 resolves aliases by instruction index.
-    sort([-1-aq_fail|RawSplits],Sorted), canonical_splits(Sorted,Chosen),
+    findall(I-S,(member(L-I,ExternalDefs),entry_symbol(L,S)),ExternalSplits),
+    append(ExternalSplits,[-1-aq_fail|RawSplits],AllSplits),
+    sort(AllSplits,Sorted), canonical_splits(Sorted,Chosen),
     maplist(prefer_definition(Nodes),Chosen,Canonical),
     list_to_assoc(Canonical,Splits),
     forall((member(_-Term,Pairs),direct_reference(Term,Label)),
@@ -32,14 +42,16 @@ definition(label(L),L).
 
 split_reason(procedure(P),At,_,At,P).
 split_reason(simple_procedure(P),At,_,At,P).
+split_reason(call(L),_,Plan,I,L) :- resolve(Plan,L,I), I>=0.
+split_reason(simple_call(L),_,Plan,I,L) :- resolve(Plan,L,I), I>=0.
 split_reason(call(_),At,Plan,Next,continuation(P,Next)) :-
     Next is At+1, require_node(Plan,Next), owner(Plan,At,P).
 split_reason(simple_call(_),At,Plan,Next,continuation(P,Next)) :-
     Next is At+1, require_node(Plan,Next), owner(Plan,At,P).
 split_reason(choice(_,_,L),_,Plan,I,L) :- L\==fail, resolve(Plan,L,I).
-split_reason(Term,_,Plan,I,L) :- sub_term(&(L),Term), resolve(Plan,L,I).
+split_reason(Term,_,Plan,I,L) :- sub_term(&(L),Term), resolve(Plan,L,I), I>=0.
 split_reason(Term,At,Plan,I,L) :-
-    direct_reference(Term,L), resolve(Plan,L,I),
+    direct_reference(Term,L), resolve(Plan,L,I), I>=0,
     owner(Plan,At,P), owner(Plan,I,Q), P\==Q.
 
 direct_reference(call(P),P).
@@ -47,6 +59,10 @@ direct_reference(simple_call(P),P).
 direct_reference(jump(L),L).
 direct_reference(jump(_,_,_,_,L),L).
 direct_reference(equal(_,_,L),L).
+direct_reference(test(_,_,_,L),L).
+direct_reference(unify(_,_,_,_,L),L).
+direct_reference(hash(_,_,Pairs),L) :- member(_-L,Pairs).
+direct_reference(switch(_,_,A,B,C),L) :- member(L,[A,B,C]).
 direct_reference(choice(_,_,L),L) :- L\==fail.
 direct_reference(Term,L) :- sub_term(&(L),Term).
 
@@ -58,6 +74,7 @@ resolve(plan(_,Defs,_),L,I) :-
     (get_assoc(L,Defs,I) -> true ; throw(error(unresolved_bam_label(L),_))).
 target(Plan,Label,I) :- resolve(Plan,Label,I).
 split(plan(_,_,Splits),I,Symbol) :- gen_assoc(I,Splits,Symbol).
+owner(_,At,external) :- At < 0, !.
 owner(plan(Nodes,_,_),At,P) :-
     assoc_to_list(Nodes,Pairs),
     findall(I-Q,(member(I-T,Pairs),I=<At,
@@ -68,7 +85,7 @@ canonical_splits([I-S|Rest],[I-S|Out]) :-
     drop_same(Rest,I,Tail), canonical_splits(Tail,Out).
 drop_same([I-_|Rest],I,Tail) :- !, drop_same(Rest,I,Tail).
 drop_same(Rest,_,Rest).
-prefer_definition(_,-1-S,-1-S) :- !.
+prefer_definition(_,I-S,I-S) :- I < 0, !.
 prefer_definition(Nodes,I-S,I-Symbol) :-
     get_assoc(I,Nodes,Term),
     (definition(Term,Label) -> entry_symbol(Label,Symbol) ; Symbol=S).
@@ -95,6 +112,15 @@ successors(jump(_,_,_,_,L),At,Plan,[I,Next]) :- !,
     resolve(Plan,L,I), Next is At+1.
 successors(equal(_,_,L),At,Plan,[I,Next]) :- !,
     resolve(Plan,L,I), Next is At+1.
+successors(test(_,_,_,L),At,Plan,[I,Next]) :- !,
+    resolve(Plan,L,I), Next is At+1.
+successors(unify(_,_,_,_,L),At,Plan,[I,Next]) :- !,
+    resolve(Plan,L,I), Next is At+1.
+successors(hash(_,_,Pairs),At,Plan,Targets) :- !,
+    findall(I,(member(_-L,Pairs),resolve(Plan,L,I)),Is),Next is At+1,
+    append(Is,[Next],Targets).
+successors(switch(_,_,A,B,C),_,Plan,Targets) :- !,
+    maplist(target(Plan),[A,B,C],Targets).
 successors(_,At,_,[Next]) :- Next is At+1.
 
 entry_symbol(Label,Symbol) :-

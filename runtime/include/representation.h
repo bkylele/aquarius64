@@ -12,6 +12,7 @@
 #define AQ_POINTER_TAG_BITS 2
 #define AQ_FLOAT_TAG_BITS 3
 #define AQ_ATOMIC_TAG_BITS 4
+#define AQ_SYMBOL_ARITY_BITS 8
 #define AQ_TVAR 0
 #define AQ_TLST 1
 #define AQ_TSTR 2
@@ -20,6 +21,7 @@
 #define AQ_TATM 15
 #define AQ_OFFBOARD_SIZE 320
 #define AQ_R0 64
+#define AQ_U0 28
 #define AQ_NAME_HASH 0
 #define AQ_ATOM_TABLE 1
 #define AQ_ATOM_COUNT 2

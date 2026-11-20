@@ -40,6 +40,7 @@ typedef struct {
     aq_heap_aux heap_aux;
     aq_stack_aux stack_aux;
     aq_heap_partitions firm, heap;
+    size_t gc_margin[AQ_DYNAMIC_COUNT];
     aq_region regions[AQ_REGION_COUNT];
     aq_arena arena;
 } aq_manager;
@@ -62,4 +63,16 @@ typedef struct {
 bool aq_manager_start(aq_manager *, const size_t [AQ_DYNAMIC_COUNT],
                       const aq_initial_tables *, const aq_allocator *);
 void aq_manager_destroy(aq_manager *);
+/* Quiescent allocation transaction, not the overflow policy/collector. Reads
+ * current offboard bounds; caller has spilled all BAM state and supplies any
+ * additional live foreign roots. Rejects invalid bounds/chains without mutation.
+ * Capacities are per dynamic section, with both heap partitions grown equally.
+ */
+bool aq_manager_grow(aq_manager *, const size_t [AQ_DYNAMIC_COUNT],
+                     const aq_roots *, size_t, const aq_owned_root *, size_t);
+bool aq_manager_sync(aq_manager *);
+/* Collector section is AQ_HEAP, AQ_FIRM or AQ_TRAIL; active argument count
+ * follows the original manager contract. Not reentrant or signal-safe. */
+bool aq_manager_collect(aq_manager *, size_t section, size_t active_arguments);
+bool aq_manager_check_overflows(aq_manager *, size_t active_arguments);
 #endif

@@ -25,25 +25,33 @@ Tests explicitly adapt their Appendix C fixtures to this dialect.
 | `choice/3`, `cut/1` | `conditional.cpp` MIPS; `memory.h` | Original SDA-enabled choicepoint layout; saved argument restoration |
 | `fail` | Manager `support.cpp` MIPS `procedure(fail)` | Restore saved state, untrail BDA entries, restore TR, tail-transfer to retry |
 | `trail/1`, `trail_bda/1` | `unification.cpp` MIPS `trail_register`, `trail_bda` | Compare with HB; save address/old-value pair |
+| `entry/2` | `procedural.cpp` MIPS `entry`; manager `overflows.c` | Call single runtime gateway with active register count at the original safe point |
+| `test/4`, `switch/5` | `conditional.cpp` MIPS clauses | Width-correct tag masking and conditional branches |
+| `hash/3` (structure, denumerable) | `conditional.cpp` MIPS `hash` | Exact key comparisons, local branches, fallthrough on miss; linear lowering for now |
+| `unify/5` (any/any) | `unification.cpp` MIPS clauses; manager `support.cpp` general/argument unification | Runtime gateway to explicit pair work vector, dereference, younger-variable binding and BDA-layout trailing; failure goes to supplied label |
 
 All BAM registers used by this slice are in the original offboard slots
 (`include/memory.h`). SSA temporaries are confined to each function;
 stores happen immediately. The return address is a function pointer.
-The entry and exit glue in the tests is not a substitute for the manager port.
+The isolated test glue remains; runtime tests separately link the manager's
+real entry/exit and C-service gateway.
 IR has no target triple, target data layout, inline assembly or target intrinsics.
 
-Still unsupported (rejected, never silently omitted): switches, hash tables
-and pairs, general unification, SDA queue operations, numeric conversions, division/remainder,
+Still unsupported (rejected, never silently omitted): other switch/hash forms,
+specialized unification modes, SDA queue operations, numeric conversions, division/remainder,
 shifts, floating-point operations and user instructions. Addressing is also
 partial (no atom/system-table references).
 
 `control.pl` computes split points from procedures, continuations, retry labels,
-cross-procedure references and stored code addresses. Shared local blocks
+cross-procedure references, local call targets and stored code addresses. Shared local blocks
 are emitted in each function that reaches them. `assertions.pl` rejects SSA
 references from outside each function; LLVM also verifies dominance and
-musttail legality. Undefined/duplicate labels are errors. Separate-object
-external symbol and chain-file resolution are not implemented yet.
+musttail legality. Undefined/duplicate labels are errors. `translate/3` accepts
+an explicit list of separately defined predicate entries and emits tailcc
+declarations for them. This is not chain-file resolution, which remains undone.
 
 Next work includes the full instruction inventory with per-predicate references, reusable back-end table
-construction, pragma facts, and verifying merged heap increments. No runtime
-port, library linkage or full-suite claim is made by these tests.
+construction, pragma facts, and verifying merged heap increments. No complete
+library linkage or full-suite claim is made by these tests. The scoped meta-call
+fixture encodes symbolic atom constants numerically; it does not supply the
+production atom/system tables required in later stages.

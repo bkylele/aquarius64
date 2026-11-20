@@ -7,6 +7,13 @@
       pkgs = nixpkgs.legacyPackages.${system};
     in {
       checks.${system} = {
+      runtime-native = pkgs.runCommand "aquarius-runtime-native" {
+        nativeBuildInputs = [ pkgs.swi-prolog pkgs.llvmPackages_23.clang ];
+      } ''
+        cd ${self}
+        bash tests/llvm_suite/runtime.sh
+        touch $out
+      '';
       runtime-arena = pkgs.runCommand "aquarius-runtime-arena" {
         nativeBuildInputs = [ pkgs.llvmPackages_23.clang ];
       } ''
