@@ -20,6 +20,15 @@
 #define AQ_TATM 15
 #define AQ_OFFBOARD_SIZE 320
 #define AQ_R0 64
+#define AQ_NAME_HASH 0
+#define AQ_ATOM_TABLE 1
+#define AQ_ATOM_COUNT 2
+#define AQ_SYSTEM_NEXT 3
+#define AQ_FIRM_NEXT 4
+#define AQ_REF_ID_HASH 5
+#define AQ_PROLOG_CONTEXT 39
+#define AQ_SDA_QUEUE 41
+#define AQ_OVERFLOW 43
 #define AQ_HB 32
 #define AQ_H 33
 #define AQ_TR 34

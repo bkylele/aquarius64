@@ -145,3 +145,26 @@ already authorized allocation adaptation; B and D gates remain in effect.
 Validation: all five `nix flake check` checks pass, including the new allocator
 normal/sanitizer matrix and all existing reference/control-flow tests.
 `git diff --cached --check` is clean; the immutable source manifest still passes.
+
+## Original manager startup integration (2026-11-19)
+
+Ported section/auxiliary descriptor types and the original startup allocation,
+fan-out, image relocation, sentinel choicepoint and offboard initialization
+procedures into runtime/include/manager.h and runtime/startup.c. They use the
+approved arena allocation exception; original files remain unchanged. Preserved
+section order, both heap partitions (active B/mark A), tagged ref-ID zeros,
+and the SDA sentinel's leading pad word. Initial table mapping avoids undefined
+subtraction of unrelated pointers. Capacities/tables/entry addresses are explicit
+inputs; argv/default sizing, C_STRINGS, signals, collectors, overflow handling
+and real compiled entry/exit remain to port. Growth is not wired to this manager
+yet. See docs/runtime-allocation.md for the precise interface limitations.
+
+Added startup tests alongside allocator tests in the normal/ASan/UBSan O0/O2
+matrix. Native differential and constant-stack tests now run both the old
+harness and the manager-startup-backed boundary; they retain the test entry/exit
+shim. Checkpoint B remains incomplete: next port collector/overflow root
+synchronization and growth, then the real runtime entry/exit path. The original
+GC is not replaced and no checkpoint approval gate is bypassed.
+Validation: all five flake checks passed, including both native boundaries,
+million-transfer tests under the unchanged 256 KiB stack limit, startup/arena
+sanitizer tests, reference tests and immutable-source verification.

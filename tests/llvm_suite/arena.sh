@@ -13,11 +13,13 @@ for opt in 0 2; do
             hardening=${hardening//fortify3/}
             hardening=${hardening//fortify/}
         fi
+        for test in arena startup; do
         NIX_HARDENING_ENABLE="$hardening" clang -std=c11 -O"$opt" -g \
             -Wall -Wextra -Werror -Wshorten-64-to-32 \
             -Wint-to-pointer-cast -Wpointer-to-int-cast \
-            "${flags[@]}" -Iruntime/include runtime/arena.c \
-            tests/llvm_suite/arena.c -o "$work/arena"
+            "${flags[@]}" -Iruntime/include runtime/arena.c runtime/startup.c \
+            "tests/llvm_suite/$test.c" -o "$work/arena"
         ASAN_OPTIONS=detect_leaks=1 "$work/arena"
+        done
     done
 done

@@ -87,12 +87,12 @@ address/value pairs, stack links, internal/external saved bounds, untouched
 atomic and raw metadata, zeroed expansion, initial and growth allocation
 failure, overflow, shrinking rejection and invalid explicit ownership.
 
-This is an independently tested allocation layer, **not yet a ported manager**.
+The allocation layer now has a partial original-manager startup integration,
+but **not yet a complete ported manager**.
 The following integration work remains before checkpoint B:
 
-- Wire startup descriptors to regions: reference-ID storage, both partitions
-  of each copying heap, system heap, atom table, trail, stack and SDA queue.
-  Retain the original ordering and partition-switching GC algorithms.
+- Wire overflow/collector descriptors to the startup regions described below.
+  Retain the original partition-switching GC algorithms.
 - Port original overflow/GC code, replacing discarded allocation results and
   positive shifts with one growth transaction. Set live extents/scan flags;
   register current and saved bounds plus partition/mark-table/scratch pointers.
@@ -102,3 +102,41 @@ The following integration work remains before checkpoint B:
 - Link the original manager to native BAM and run real overflow, collection,
   backtracking and runtime-boundary tests under sanitizers. Synthetic allocation
   tests do not demonstrate collector correctness or complete root enumeration.
+
+## Original startup integration
+
+`runtime/startup.c` ports the allocation and initialization procedures from
+`manager/sources/C/startUp.c`; its header records the original procedure names.
+`runtime/include/manager.h` ports the section and auxiliary descriptors from
+`include/types.h`, with word counts and statistics widened to `size_t`.
+The allocation-specific context holds those descriptors and arena mappings;
+pointer members into the context are rebound after allocation succeeds.
+
+Physical order is reference-ID hash storage, firm A/B, system heap, atom table,
+heap A/B, trail, stack, SDA queue. Both copying heaps start in B with their
+mark-table pointers in A, exactly as `allocateHeap`/`allocateFirmHeap` specify.
+Inactive partitions start with zero live extent and are not scanned as terms.
+Original fan-out sets, heap HB and stack E0/E/B0/B are initialized.
+
+Word-form initial firm/system/atom tables are copied and relocated using
+explicit integer-address mappings; input images remain unchanged. The name
+hash table is updated in place as in the original. Ref-ID buckets receive
+tagged zero. The initial SDA choicepoint has the original leading pad word,
+seven saved fields and supplied success/failure entry addresses. Offboard
+register initialization follows `startUp1`, preserving other supplied slots.
+
+This interface takes explicit capacities and already-produced word tables.
+It does not yet implement command-line size adjustment, C_STRINGS conversion,
+signal installation, overflow scheduling, collection, or compiled entry/exit.
+Margin/expansion settings are not configured yet. Callers must provide a
+zero-initialized manager and keep external register/hash storage alive. Do not
+copy a live manager: internal descriptor pointers refer back into it.
+
+Startup layout, initial-table relocation, signed atomic values, read-only
+images, failure atomicity, auxiliary pointers, sentinel fields and teardown
+are checked in the same O0/O2 normal/ASan/UBSan matrix as the allocator.
+The 20 native instruction cases also run through this startup instead of
+only the old allocation harness. The constant-stack stress suite runs both
+boundaries, still with the same timeout and 256 KiB stack. Both paths retain
+the test entry/exit shim; these are not claims of a finished checkpoint B or
+the actual library `call/1` test.
