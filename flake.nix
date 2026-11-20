@@ -74,9 +74,20 @@
         bash tests/llvm_suite/benchmarks.sh -O2
         touch $out
       '';
+      suite-smoke = pkgs.runCommand "aquarius-suite-smoke" {
+        nativeBuildInputs = [ pkgs.swi-prolog pkgs.llvmPackages_23.clang ];
+      } ''
+        cd ${self}
+        export AQ64_BUILD=${self.packages.${system}.default}/share/aquarius64/build
+        bash tests/llvm_suite/run.sh -O2 -sets a1_f1 -keep $TMPDIR/suite test_sm_001
+        touch $out
+      '';
       suite-sanitizers = pkgs.runCommand "aquarius-suite-sanitizers" {
         nativeBuildInputs = [ pkgs.swi-prolog pkgs.llvmPackages_23.clang ];
       } ''
+        # Runs after the suite check (a build dependency), not alongside it,
+        # so concurrent compilations do not slow the timed runs.
+        : ${self.checks.${system}.suite}
         cd ${self}
         export AQ64_BUILD=${self.packages.${system}.default}/share/aquarius64/build
         bash tests/llvm_suite/run.sh -O2 -sanitize -keep $TMPDIR/suite

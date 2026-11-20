@@ -20,7 +20,7 @@ expect() {
 seconds() { local s e; s=$(date +%s.%N); "$@" > /dev/null; e=$(date +%s.%N); echo "$e - $s" | bc; }
 printf '%-10s %10s %10s %10s\n' benchmark aquarius64 swipl C
 for b in tak fib hanoi quicksort; do
-  "$root/aquarius64/aqpc" "$opt" -o "$work/$b" "$root/Benchmarks/$b.pl"
+  bash "$root/aquarius64/aqpc" "$opt" -o "$work/$b" "$root/Benchmarks/$b.pl"
   "$work/$b" > "$work/$b.out" < /dev/null
   expect "$b" > "$work/$b.want"
   cmp -s "$work/$b.want" "$work/$b.out" || { echo "$b: wrong answer"; cat "$work/$b.out"; exit 1; }

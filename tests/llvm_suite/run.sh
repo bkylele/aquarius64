@@ -7,12 +7,12 @@
 # original expected file when present (derived 64-bit outputs, see
 # tests/llvm_suite/expected_differences.md). Nothing under
 # aquarius-1.0/src/tests is modified.
-# Usage: run.sh [-sanitize] [-O0|-O2] [-sets "a0_f0 ..."] [-j N] [-keep DIR] [TEST ...]
+# Usage: run.sh [-sanitize] [-O0|-O2] [-sets "a0_f0 ..."] [-j N] [-run-j N] [-keep DIR] [TEST ...]
 set -euo pipefail
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 suite=$root/aquarius-1.0/src/tests/sources
 expected64=$root/tests/llvm_suite/expected64
-sets="a0_f0 a0_f1 a1_f0 a1_f1" opt=2 sanitize= jobs=$(nproc) keep= timeout=${AQ_TEST_TIMEOUT:-60}
+sets="a0_f0 a0_f1 a1_f0 a1_f1" opt=2 sanitize= jobs=$(nproc) run_jobs=2 keep= timeout=${AQ_TEST_TIMEOUT:-60}
 tests=()
 while (( $# )); do
   case $1 in
@@ -20,6 +20,7 @@ while (( $# )); do
     -O0|-O2) opt=${1#-O} ;;
     -sets) shift; sets=$1 ;;
     -j) shift; jobs=$1 ;;
+    -run-j) shift; run_jobs=$1 ;;
     -keep) shift; keep=$1 ;;
     *) tests+=("$1") ;;
   esac
@@ -43,13 +44,21 @@ header() {
   printf ':- notoption(arithmetic_error_check).\n'
 }
 
-one() {
-  local t=$1 set=$2 dir=$work/$1.$2 status=pass
+# Phase 1 (parallel): compile. Phase 2: run and compare, with fewer
+# concurrent programs (-run-j, default 2), so that the per-run timeout
+# measures the program rather than the load of concurrent compilations.
+compile_one() {
+  local t=$1 set=$2 dir=$work/$1.$2
   rm -rf "$dir"; mkdir -p "$dir"
   { header "$set"; cat "$suite/Prolog/$t.pl"; } > "$dir/$t.pl"
-  if ! "$root/aquarius64/aqpc" -O"$opt" $sanitize -o "$dir/$t" "$dir/$t.pl" > "$dir/compile.log" 2>&1; then
-    echo "FAIL $t $set (compile)"; return 0
+  if ! bash "$root/aquarius64/aqpc" -O"$opt" $sanitize -o "$dir/$t" "$dir/$t.pl" > "$dir/compile.log" 2>&1; then
+    { echo "FAIL $t $set (compile)"; tail -n 3 "$dir/compile.log" | sed 's/^/    /'; } > "$dir/result"
   fi
+  return 0
+}
+run_one() {
+  local t=$1 set=$2 dir=$work/$1.$2 status=pass
+  [[ -e $dir/result ]] && { cat "$dir/result"; return 0; }
   local inputs=()
   for i in "$suite"/Input/"$t"*.input; do [[ -e $i ]] && inputs+=("$i"); done
   (( ${#inputs[@]} )) || inputs=(/dev/null)
@@ -77,11 +86,12 @@ one() {
   [[ $status == pass ]] && echo "PASS $t $set"
   return 0
 }
-export -f one header
+export -f compile_one run_one header
 export root suite expected64 work opt sanitize timeout
-for t in "${tests[@]}"; do for s in $sets; do echo "$t $s"; done; done |
-  xargs -P "$jobs" -n 2 bash -c 'one "$0" "$1"' | sort | tee "$work/results"
+jobs_list() { for t in "${tests[@]}"; do for s in $sets; do echo "$t $s"; done; done; }
+jobs_list | xargs -P "$jobs" -n 2 bash -c 'compile_one "$0" "$1"'
+jobs_list | xargs -P "$run_jobs" -n 2 bash -c 'run_one "$0" "$1"' | sort | tee "$work/results"
 pass=$(grep -c '^PASS' "$work/results" || true)
-total=$(wc -l < "$work/results")
+total=$(( ${#tests[@]} * $(wc -w <<< "$sets") ))
 echo "suite: $pass of $total passed (O$opt${sanitize:+, sanitizers})"
 (( pass == total ))

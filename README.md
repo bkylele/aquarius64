@@ -9,32 +9,36 @@ Appendix A of the thesis is the user manual.
 ## Layout
 
 ```
-Compiler/   The 24 files listed in the Appendix G table, verbatim and flat
-Benchmarks/ Appendix F: tak, fib, hanoi, quicksort, each as NAME.c and NAME.pl
-swi/        Glue to run the compiler under SWI-Prolog (new code, not from the thesis)
-  load.pl     loader: flags, load order, per-file preprocessor declarations
-  compat.pl   shims for Quintus/C-Prolog built-ins that SWI-Prolog lacks or treats differently
-tests/      Appendix A example and tests/run.sh
-tools/      extract.py: rebuilds Compiler/ and Benchmarks/ from the PDF
-flake.nix   Nix build, app, check, and dev shell
+aquarius-1.0/src/  Aquarius Prolog 1.0 distribution (read-only, checksummed)
+translator/  BAM -> LLVM IR translator, chain and system tables (Prolog)
+runtime/     ported 64-bit runtime (C), runtime BAM, entry/exit glue
+aquarius64/  the 1.0 compiler under SWI-Prolog, 64-bit build, aqpc driver
+tests/llvm_suite/  checks for every stage, suite harness, expected differences
+docs/        pipeline, instruction table, configuration, disagreements, ...
+Benchmarks/  Appendix F: tak, fib, hanoi, quicksort, each as NAME.c and NAME.pl
+Compiler/    thesis compiler (Appendix G), reference only, not tracked
+swi/, tests/run.sh, tools/  thesis-compiler extraction and its SWI glue (historical)
+flake.nix    package (aqpc, aquarius), checks and dev shell
 ```
 
 ## Usage
 
-`flake.nix` builds from the files in this directory. If you put the directory under git, run `git add` on all the files first: Nix sees only tracked files in a git repository.
+The repository now builds a native-code Aquarius Prolog: the Aquarius 1.0
+compiler (running under SWI-Prolog) compiles Prolog to BAM, a new translator
+turns BAM into LLVM IR, and clang links it with the ported 64-bit runtime and
+library. See `docs/pipeline.md`.
 
 ```sh
-nix build                      # loads every source file, then runs tests/run.sh
-nix run . < Benchmarks/tak.pl  # compile a program to BAM code
-echo ':- o(analyze).' | cat - Benchmarks/quicksort.pl | nix run .   # with dataflow analysis
-nix develop                    # shell with swipl, pdftotext, python3
+nix build                               # result/bin/aqpc, result/bin/aquarius
+result/bin/aqpc -o tak Benchmarks/tak.pl && ./tak
+result/bin/aquarius                     # interactive top level
+nix flake check                         # all checks, including the 1.0 regression suite
+nix develop                             # swipl, clang 23, gcc, ...
 ```
 
-To run the compiler without Nix, use SWI-Prolog (tested with 10.0.2):
-
-```sh
-swipl --traditional -q -g qmain -t halt swi/load.pl < program.pl
-```
+Status, decisions and open questions are in `PROGRESS.md`; the task is
+`BAM_LLVM_PROMPT.md`. The sections below describe the original extraction
+of the 1990 thesis compiler (`Compiler/`), which is kept as a reference only.
 
 ## How the sources were extracted
 

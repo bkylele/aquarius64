@@ -57,11 +57,15 @@ program(S) :-
     format(S, 'check(K, X, Y) :- write(K), write('' differs: ''), write(X), write('' ''), write(Y), nl.~n', []).
 
 clauses(S, K, E) :-
-    format(S, 'f~d(X) :- X is ~q.~n', [K, E]),
+    % Canonical form: the hosted compiler reads with the Aquarius operator
+    % table, which has no prefix \ operator.
+    format(S, 'f~d(X) :- X is ', [K]), canonical(S, E), format(S, '.~n', []),
     template(E, T, Vs, []), append(Vs, [X], Args),
     atom_concat(r, K, Name), H =.. [Name|Args],
-    Clause = (H :- X is T), numbervars(Clause, 0, _),
-    write_term(S, Clause, [quoted(true), numbervars(true)]), format(S, '.~n', []).
+    numbervars(H-T, 0, _),
+    write_term(S, H, [quoted(true), numbervars(true)]),
+    format(S, ' :- ~w is ', [X]), canonical(S, T), format(S, '.~n', []).
+canonical(S, T) :- write_term(S, T, [quoted(true), ignore_ops(true), numbervars(true)]).
 call_case(S, K, E) :-
     constants(E, Cs), atom_concat(r, K, Name),
     format(S, 'f~d(F~d), ~q(', [K, K, Name]),
