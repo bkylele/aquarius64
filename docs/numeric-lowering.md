@@ -2,7 +2,7 @@
 
 Integer payloads remain signed and unchecked integer operations wrap when
 retagged. The existing integer slice is not yet complete: division,
-remainder, shifts and checked arithmetic remain unsupported.
+remainder and checked arithmetic remain unsupported.
 
 ## Immediate floats
 
@@ -37,8 +37,32 @@ signs, rounding above halfway, and invalid conversion. The full native matrix
 is compiled at O0/O2 normally and with ASan/UBSan. These are source-derived
 1.0 numeric tests, not claimed as matches to the thesis's float model.
 
-## Pending shift decision
+## Shifts: approved 1.0 semantics
 
-See `source-disagreements.md` item 4. Shift instructions remain rejected
-until the developer resolves the negative-count logical-versus-arithmetic
-right-shift conflict. Checkpoint C is not complete.
+`sll(ti/nt,...)` and `sra(ti/nt,...)` follow MIPS `arithmetic.cpp`.
+Signed counts choose direction before taking their magnitude:
+
+- `sll` with a nonnegative count shifts left; a negative count shifts right
+  logically (zero filling), even for a negative input.
+- `sra` with a nonnegative count shifts right arithmetically (sign extending);
+  a negative count shifts left.
+
+The developer explicitly approved this 1.0 behavior over the signed thesis
+reference. Thus `sll(-1,-5)` yields `2^59-1` with the current representation,
+while `sra(-1,5)` yields -1. Tagged operands are decoded with sign extension;
+untagged operations use the complete word. Tagged results wrap on retagging.
+
+Count magnitude is masked with `AQ_WORD_BITS-1`, modeling the MIPS
+variable-count operation at the selected word width. The original instruction
+uses the low five bits of the count ([MIPS instruction manual, SLLV/SRAV/SRLV](https://s3-eu-west-1.amazonaws.com/downloads-mips/documents/MD00086-2B-MIPS32BIS-AFP-05.04.pdf));
+the widened operation uses six. Literal counts use the same rule here rather
+than depending on an assembler's handling of out-of-range immediate counts.
+This is the explicit native-width adaptation, not a claim that all historical
+assemblers accepted such immediates. Negation uses wrapping word subtraction,
+so even the most negative untagged count is safe. Every LLVM shift receives
+a count below the word width, avoiding poison at O0 and O2.
+
+The native cases check both destination aliases, literal/register inputs,
+direction/sign combinations, zero, full-width and oversized counts, and the
+most negative count. They are 1.0-derived tests, not thesis differential tests.
+Checkpoint C is not complete.

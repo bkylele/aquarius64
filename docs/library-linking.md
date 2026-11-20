@@ -34,7 +34,8 @@ instructions through error handling. That closure also needs 34 assembly
 entries outside `library.b.Z`: compiled meta-call, term comparison, database
 access, copying, I/O, foreign conversions/marshalling, collection and abort.
 Basic float operations/conversions have since been added (see
-`numeric-lowering.md`); integer division/remainder, shifts and checked
+`numeric-lowering.md`); shifts now follow the approved 1.0 semantics.
+Integer division/remainder and checked
 arithmetic remain missing. Production atom/system/firm images,
 initializers, foreign-workspace roots and chain output remain required.
 

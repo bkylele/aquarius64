@@ -84,7 +84,7 @@ Appendix C model remains a thesis reference for these instructions; these
 new 1.0 cases are checked against the original lowering, not claimed as
 Appendix C differential matches. No original source or oracle was changed.
 
-## 4. Negative-count left shift (awaiting developer decision)
+## 4. Negative-count left shift (resolved: follow 1.0)
 
 The signed runnable Appendix C `arith_operation(sll,VA,VB,VC)` computes
 `VC is VA<<VB`. With the developer-approved sign-preserving operand decoding,
@@ -102,10 +102,41 @@ produces 134217727 on its original 32-bit word. Applying the same lowering
 to the selected 64-bit word produces 576460752303423487 (`2^59-1`), which
 fits the 60-bit integer payload. It does not produce -1.
 
-This appears intentional (the SPARC path also uses `srl`), not an obvious
-1.0 bug fix. The standing permission to prefer clear fixes does not settle
-it, and the earlier request to preserve arithmetic signs makes choosing
-silently inappropriate. No shift lowering or reference change has been made.
-Decision requested: preserve the signed-reference result, or follow the
-1.0 logical reverse-shift behavior? This blocks claiming full checkpoint C;
-do not narrow C or start stage 2 to bypass it.
+The developer explicitly resolved this conflict: "Let's keep 1.0's
+implementation." The translator follows the logical reverse shift, while
+ordinary `sra` sign-extends and negative `sra` counts reverse to left shift.
+The runnable thesis reference remains unchanged for shifts; native regression
+expectations come from the 1.0 lowering, not that reference. This is a narrow
+exception to the earlier sign-preservation direction, recorded in the prompt.
+
+Tests cover literal and register operands, destination aliasing either input,
+positive/negative/zero counts, wrapping, native untagged words and count
+masking at the configured word width. See `numeric-lowering.md` for the
+machine-count rule. This resolves the semantic gate, not checkpoint C.
+
+## 5. Constant-numerator integer division (awaiting decision)
+
+Continuing the arithmetic audit exposed a separate operand-order discrepancy.
+In `back_end/sources/Prolog/arithmetic.cpp`, MIPS `div(ti,...)`'s first
+clause (lines 1424–1434) matches `Source1 = tint^Integer1`, decodes **Source2**
+into the destination, and emits `div(DestinationRegister,Integer1)`.
+The second clause does the same when the constant is Source2, which is
+correct for that case. The general register/register clause emits
+`div(DestinationRegister,Temporary1,Temporary2)` in the original order.
+
+This is not just an unfamiliar assembler operand convention:
+`i2_to_i3.cpp` lines 94–96 explicitly rewrites `div(X,X,Y)` to `div(X,Y)`.
+The MIPS output path writes arguments in order. Thus the constant-numerator
+path for `12 // X` generates `X // 12`, whereas moving 12 into a BAM register
+first generates `12 // X`. For X=3, these yield 0 and 4 respectively.
+Appendix C `arith_operation(div,VA,VB,VC)` also computes `VA//VB`.
+The original `div(nt,...)` constant-first clause has the same discrepancy.
+
+This looks like a 1.0 bug rather than a desired numeric convention. The
+standing permission covers choosing 1.0 when it is a fix; it does not
+explicitly authorize correcting a bug *in* 1.0 after the instruction to
+retain its shift implementation. Asked the developer whether to preserve
+the operand-order inconsistency or implement numerator/divisor consistently.
+No integer-division implementation or source/oracle edit has been made.
+The six integer div sites in the shipped library have no constant numerator,
+but this remains relevant to the general translator and later compiler stage.

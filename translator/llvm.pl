@@ -31,6 +31,7 @@ validate_instruction(I) :-
                     queue_sda/2,step/0,i2f/2,f2i/2]) -> true
     ; I=..[Op,ti,_,_,_],arithmetic_opcode(Op,_) -> true
     ; I=..[Op,tf,_,_,_],float_opcode(Op,_) -> true
+    ; I=..[Op,Type,_,_,_],memberchk(Op,[sll,sra]),memberchk(Type,[ti,nt]) -> true
     ; I=not(ti,_,_) -> true
     ; throw(error(unsupported_bam(I),_)) ).
 
@@ -229,6 +230,21 @@ instruction(Instruction) :-
     binary(LLVM,VA,VB,R), encode_integer(R,Tagged), store(D,Tagged).
 instruction(not(ti,A,D)) :-
     integer_value(A,VA), binary(xor,VA,-1,R), encode_integer(R,T), store(D,T).
+% 1.0 arithmetic.cpp MIPS sll/sra: negative counts reverse direction;
+% sll reverses to LOGICAL right shift, sra to left shift. Model the
+% variable-count machine operation at the configured word width, including
+% its low-bit count mask. Both LLVM shifts therefore have defined counts.
+instruction(Instruction) :-
+    Instruction=..[Op,Type,A,B,D],memberchk(Op,[sll,sra]),memberchk(Type,[ti,nt]),
+    shift_operand(Type,A,X),shift_operand(Type,B,Count),
+    compare_words(slt,Count,0,Negative),binary(sub,0,Count,Negated),
+    select_word(Negative,Negated,Count,Magnitude),
+    parameter('AQ_WORD_BITS',Width),Mask is Width-1,
+    binary(and,Magnitude,Mask,Amount),
+    ( Op=sll -> Forward=shl,Reverse=lshr ; Forward=ashr,Reverse=shl ),
+    binary(Forward,X,Amount,F),binary(Reverse,X,Amount,R),
+    select_word(Negative,R,F,Result),
+    ( Type=ti -> encode_integer(Result,T) ; T=Result ),store(D,T).
 % MIPS procedural.cpp allocate/deallocate: upward-growing BAM stack,
 % environment above max(E,B), old E and CP in its last two words.
 instruction(allocate(N)) :-
@@ -423,6 +439,12 @@ value(Tag^r(Reg),V) :-
 value(Source,_) :- throw(error(unsupported_source(Source),_)).
 raw_value(N,N) :- integer(N), !.
 raw_value(Source,V) :- value(Source,V).
+shift_operand(nt,S,V) :- value(S,V).
+shift_operand(ti,S,V) :-
+    value(S,T),parameter('AQ_ATOMIC_TAG_BITS',Bits),binary(ashr,T,Bits,V).
+select_word(C,A,B,R) :-
+    fresh(R),word_type(W),
+    format('  ~w = select i1 ~w, ~w ~w, ~w ~w~n',[R,C,W,A,W,B]).
 integer_value(N,N) :- integer(N), !.
 integer_value(tint^N,N) :- integer(N), !.
 integer_value(Source,V) :-

@@ -3,6 +3,20 @@
 :- ensure_loaded(meta_call).
 :- ensure_loaded(library).
 
+runtime_case(Name,0,Expected,Program) :-
+    shift_case(Case,Op,Input,Count,Expected),
+    member(Form,[literal,value_alias,count_alias]),
+    atomic_list_concat([shift,Case,Form],'_',Name),
+    shift_program(Form,Op,Input,Count,Program).
+runtime_case(shift_raw_tagged_operand,0,0,
+ [procedure(test/0),sll(ti,7,tint^3,r(0)),return]).
+runtime_case(shift_raw_native_word,0,1,
+ [procedure(test/0),sll(nt,-1,-5,r(1)),
+  equal(r(1),Expected,fail),move(tint^1,r(0)),return]) :-
+    parameter('AQ_WORD_BITS',W),Expected is (1<<(W-5))-1.
+runtime_case(shift_native_minimum_count,0,-7,
+ [procedure(test/0),sra(nt,-7,Count,r(1)),val(tint,r(1),r(0)),return]) :-
+    parameter('AQ_WORD_BITS',W),Count is -(1<<(W-1)).
 runtime_case(ord_signed,0,-42,
  [procedure(test/0),ord(integer,tint^(-42),r(1)),val(tint,r(1),r(0)),return]).
 runtime_case(ord_raw_literal,0,0,
@@ -110,6 +124,32 @@ runtime_case(overflow_growth,0,10000,
   move(r(2),r(0)),sub(ti,r(1),tint^1,r(1)),jump(ti,ne,r(1),tint^0,l(test/0,1)),
   label(l(test/0,2)),move([r(0)+1],r(0)),add(ti,r(1),tint^1,r(1)),
   equal(r(0),tint^0,l(test/0,2)),move(r(1),r(0)),return]).
+
+% Source-derived 1.0 expectations, deliberately not the thesis shift oracle.
+shift_case(reverse_logical,sll,-1,-5,E) :-
+    parameter('AQ_WORD_BITS',W),E is (1<<(W-5))-1.
+shift_case(right_signed,sra,-33,5,-2).
+shift_case(left_signed,sll,-3,2,-12).
+shift_case(reverse_left,sra,-3,-2,-12).
+shift_case(reverse_positive,sll,96,-5,3).
+shift_case(zero,sll,-33,0,-33).
+shift_case(wrap_left,sll,X,1,0) :-
+    parameter('AQ_WORD_BITS',W),parameter('AQ_ATOMIC_TAG_BITS',T),X is -(1<<(W-T-1)).
+shift_case(full_width,sll,-7,W,-7) :- parameter('AQ_WORD_BITS',W).
+shift_case(reverse_full_width,sll,-7,N,-7) :- parameter('AQ_WORD_BITS',W),N is -W.
+shift_case(masked_reverse,sll,-1,N,E) :-
+    parameter('AQ_WORD_BITS',W),N is -(W+5),E is (1<<(W-5))-1.
+shift_case(right_maximum,sra,-7,N,-1) :- parameter('AQ_WORD_BITS',W),N is W-1.
+shift_case(minimum_count,sll,-7,N,-7) :-
+    parameter('AQ_WORD_BITS',W),parameter('AQ_ATOMIC_TAG_BITS',T),N is -(1<<(W-T-1)).
+shift_program(literal,Op,X,N,[procedure(test/0),I,return]) :-
+    I=..[Op,ti,tint^X,tint^N,r(0)].
+shift_program(value_alias,Op,X,N,
+ [procedure(test/0),move(tint^X,r(0)),move(tint^N,r(1)),I,return]) :-
+    I=..[Op,ti,r(0),r(1),r(0)].
+shift_program(count_alias,Op,X,N,
+ [procedure(test/0),move(tint^X,r(1)),move(tint^N,r(0)),I,return]) :-
+    I=..[Op,ti,r(1),r(0),r(0)].
 
 float_round_program(Offset,Rounded,Sign,
  [procedure(test/0),move(tflt^Input,r(1)),equal(r(1),tflt^Expected,fail),

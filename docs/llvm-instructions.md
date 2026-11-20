@@ -17,6 +17,7 @@ Tests explicitly adapt their Appendix C fixtures to this dialect.
 | `deref/2` | Appendix C pp. 193, 200, `deref_rtn` | Recognizable internal `alwaysinline` helper; self-reference terminates loop |
 | `add/4`, `sub/4`, `mul/4` (`ti`) | `arithmetic.cpp` MIPS `add`, `sub`, `mul`; corrected Appendix C `arith` | Signed payload arithmetic followed by re-tagging; unchecked arithmetic wraps |
 | `and/4`, `or/4`, `xor/4`, `not/3` (`ti`) | `arithmetic.cpp`; Appendix C pp. 200-201 | Decode payload, bitwise operation, re-tag |
+| `sll/4`, `sra/4` (`ti`, `nt`) | `arithmetic.cpp` MIPS `sll/sra`; approved disagreement 4 | Reverse direction for negative counts; `sll` reverses logically, `sra` normally sign-extends; word-width count masking, optional retagging |
 | `nop`, `pragma/1` | Appendix C pp. 196-197 | No operation; no pragma-based assumptions yet |
 | `call/1`, `simple_call/1`, `simple_return` | `procedural.cpp` MIPS clauses | Save continuation in CP/TCP; guaranteed tail transfers |
 | `jump/1`, `jump/5`, `equal/3` | `procedural.cpp`, `conditional.cpp`, `unification.cpp` | Local branches or tail-transfer blocks; signed/unsigned integer comparisons |
@@ -42,7 +43,7 @@ real entry/exit and C-service gateway.
 IR has no target triple, target data layout, inline assembly or target intrinsics.
 
 Still unsupported (rejected, never silently omitted): other switch/hash forms,
-integer division/remainder, shifts, checked arithmetic and user instructions.
+integer division/remainder, checked arithmetic and user instructions.
 Floating exception handling remains partial; see `numeric-lowering.md`. Addressing is also
 partial (no atom/system-table references).
 

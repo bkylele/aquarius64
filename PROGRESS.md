@@ -305,3 +305,32 @@ existing differential/control/allocator tests and the million-operation
 constant-stack cases remain passing. Whitespace checks pass. Pausing at the
 required semantic-decision gate, not because a commit was made or a smaller
 checkpoint was substituted.
+
+## Approved 1.0 shifts and continued arithmetic audit (2026-11-19)
+
+Developer explicitly chose 1.0's negative-count shift implementation. Added
+`sll/sra` for tagged integers and untagged native words: negative `sll` uses
+logical right shift, ordinary `sra` uses arithmetic right shift, and negative
+`sra` uses left shift. All operations use configured word widths and mask
+count magnitudes before LLVM shifts, following the original variable-count
+machine operation widened to native words. Literal counts use that same rule;
+historical assembler handling of oversized immediates is not claimed.
+The most-negative raw count cannot introduce LLVM poison. Updated the prompt's
+approved exceptions and numeric/instruction/source-disagreement documentation.
+
+Added 39 native shift cases, covering three literal/register/destination-alias
+forms, sign/direction combinations, zero, wrapping, width boundaries, raw
+words and minimum counts. The thesis shift reference and original sources
+remain unchanged. All six `nix flake check -L` checks passed, including 91
+native cases at O0/O2 normally and with ASan/UBSan (364 runs), the existing
+reference/control/link/allocator checks, and all 1,027 immutable source files.
+`git diff --check` is clean. No timeouts, comparisons or stack limits changed.
+
+Continued toward C and found an apparent original MIPS division bug:
+the constant-numerator specialization reverses the numerator and divisor,
+unlike its general register path and Appendix C. Confirmed the two-operand
+meaning from `i2_to_i3.cpp`'s `div(X,X,Y) -> div(X,Y)` rewrite. Asked whether
+to correct that inconsistency rather than preserve it. This is a separate
+semantic gate, recorded in `docs/source-disagreements.md` item 5; no integer
+division behavior has been selected or implemented. C remains incomplete;
+stage 2 has not started and no checkpoint scope has been reduced.

@@ -644,6 +644,12 @@ All other decisions, read-only protections and checkpoint gates still apply.
   Correct the runnable Appendix C adaptation to match 1.0; keep the verbatim
   extraction unchanged. Evidence and regression tests are recorded in
   `docs/source-disagreements.md`.
+- **Negative-count shifts:** the developer explicitly chose Aquarius 1.0's
+  implementation. A negative `sll` count reverses to a logical, zero-filling
+  right shift, not a sign-preserving right shift. Ordinary `sra` remains
+  arithmetic/sign-preserving. This is a specific clarification of the signed
+  arithmetic direction above; document and test the 1.0 behavior separately
+  from the thesis reference.
 - **Saved trail pointer:** restore TR to the choicepoint's saved value after
   untrailing. The developer also authorized preferring the 1.0 solution when
   it is clearly a fix, without stopping for approval each time. Continue to
