@@ -72,9 +72,9 @@ option adds operand type tests and a jump to an error routine
 both modes. The 1.0 back end (`arithmetic.cpp`) has no overflow-checking
 lowering, and the library has no overflow error message. So in Aquarius 1.0
 integer overflow wraps in both modes; the option controls type errors only.
-Decision 1 assumes the option makes overflow raise an Aquarius error;
-**this needs the developer's direction** before stage 3 (follow 1.0 and wrap
-in both modes, or add a new overflow error).
+Decision 1 assumed the option makes overflow raise an Aquarius error. The
+developer decided (2026-11-20) to match 1.0: integers wrap in both modes,
+and `arithmetic_error_check` affects type errors only.
 
 ## Representation-related constants in the Prolog sources
 
@@ -90,13 +90,17 @@ in both modes, or add a new overflow error).
 
 ## Hazards for stage 3
 
-- **Compile-time arithmetic.** `expression.cpp` folds constant arithmetic
-  with the host Prolog's `is/2` (`arith_one_tab/2`). Under Quintus this used
-  Quintus arithmetic; under SWI-Prolog it uses unbounded integers and IEEE
-  doubles. Constant expressions that overflow 60 bits, or whose float result
-  depends on the reduced 49-bit mantissa, can fold differently from run-time
-  evaluation. Check against the test suite and record any expected
-  difference.
+- **Compile-time arithmetic (confirmed wrong results).** `expression.cpp`
+  `arith_one_tab/2` folds constant expressions with the host Prolog's `is/2`.
+  The hosted compiler currently folds, for example:
+  `X is 10/2` to integer `5` (Aquarius `/` always gives `5.0`; `test_sm_152`),
+  `X is -7 mod 2` to `1` (Aquarius `rem`: `-1`), and
+  `X is integer(2.5)` to `3` (Aquarius truncates: `2`). Results wider than 60
+  bits (`1 << 62`) reach the translator as bignums and are masked to the
+  word, which happens to equal run-time wrapping. Multi-step float folds round
+  once at the end instead of after every operation. The fix belongs in the
+  compatibility layer (folding with Aquarius run-time semantics) and needs
+  the developer's agreement, since it overrides compiler behaviour.
 - **Float printing.** The library's float-to-text code (`terms.cpp`) decides
   how many digits to print. Its output with 64-bit immediate floats has to be
   checked against `test_lg_007` and the derived expected outputs for

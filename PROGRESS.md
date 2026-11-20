@@ -531,9 +531,9 @@ For the developer's decision at this gate:
 1. Keeping the `MIPS` symbol for the 64-bit configuration. The alternative is
    no CPU symbol, which drops the two MIPS/SPARC code-generation preferences
    listed in `docs/configuration.md`.
-2. Integer overflow with `arithmetic_error_check`. Decision 1 says overflow
-   should raise the Aquarius error, but 1.0 has no overflow error: integers
-   wrap in both modes. Follow 1.0, or add a new error?
+2. Integer overflow with `arithmetic_error_check`: **decided** by the
+   developer, match 1.0 and wrap in both modes (recorded in the prompt's
+   approved exceptions).
 3. Back-end reuse. Decision 2 / stage 2 asked to run the back end's
    target-independent parts (chain, table construction) under the
    compatibility layer. At checkpoint C they were adapted instead
@@ -542,3 +542,10 @@ For the developer's decision at this gate:
 
 Not done: rebuilding the compiler's own BAM, back end, top level and
 preprocessor from source (not needed for D), and the whole of stage 3.
+
+Constant folding under SWI-Prolog (found after D): the hosted compiler folds
+`X is 10/2` to `5`, `-7 mod 2` to `1` and `integer(2.5)` to `3`. At run time
+Aquarius gives `5.0`, `-1` and `2`. The cause is `expression.cpp`
+`arith_one_tab/2` using the host `is/2`. Details and the proposed
+compatibility-layer fix are in `docs/configuration.md`; this awaits the
+developer.

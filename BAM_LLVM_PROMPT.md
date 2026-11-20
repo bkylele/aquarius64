@@ -670,6 +670,11 @@ All other decisions, read-only protections and checkpoint gates still apply.
   does not authorize a replacement collector, a fixed-capacity reserve, edits
   to original sources, or skipping runtime integration at checkpoint B.
 
+- **Integer overflow:** the developer chose 1.0 behaviour: integer
+  arithmetic wraps silently in both `arithmetic_error_check` modes. 1.0 has no
+  overflow error; the option only adds operand type checks and their error
+  routines (`docs/configuration.md`). This replaces decision 1's requirement
+  that overflow raise an error when the option is on.
 - **Checkpoint C scope:** the developer chose the full reading of C.
   `write/1`, `is/2` and `setof/3` must run natively using the shipped
   library BAM, with their complete dependency closure (about 55,500
