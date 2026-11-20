@@ -7,6 +7,13 @@
       pkgs = nixpkgs.legacyPackages.${system};
     in {
       checks.${system} = {
+      runtime-arena = pkgs.runCommand "aquarius-runtime-arena" {
+        nativeBuildInputs = [ pkgs.llvmPackages_23.clang ];
+      } ''
+        cd ${self}
+        bash tests/llvm_suite/arena.sh
+        touch $out
+      '';
       original-sources = pkgs.runCommand "aquarius-original-sources" {
         nativeBuildInputs = [ pkgs.python3 ];
       } ''

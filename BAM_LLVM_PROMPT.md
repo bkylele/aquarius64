@@ -635,6 +635,34 @@ loosen comparisons or raise timeouts to make tests pass. The only exception
 is the timeout for `test_lg_003`, if the native build still turns out to be
 slow, and only after asking.
 
+## Approved exceptions and clarifications
+
+These developer-approved changes supersede only the requirements named here.
+All other decisions, read-only protections and checkpoint gates still apply.
+
+- **Signed arithmetic:** preserve operand signs in arithmetic and comparisons.
+  Correct the runnable Appendix C adaptation to match 1.0; keep the verbatim
+  extraction unchanged. Evidence and regression tests are recorded in
+  `docs/source-disagreements.md`.
+- **Saved trail pointer:** restore TR to the choicepoint's saved value after
+  untrailing. The developer also authorized preferring the 1.0 solution when
+  it is clearly a fix, without stopping for approval each time. Continue to
+  document and test each disagreement; ambiguous semantic changes still need
+  approval.
+- **Allocation/expansion coordination:** the developer approved the
+  malloc-backed resizable arena proposed in `docs/runtime-allocation.md`.
+  This is a narrow exception to decision 3's "Do not restructure": replace
+  the manager's sbrk/contiguous-growth assumptions with replacement allocation,
+  explicit relocation mappings, and commit followed by release of old storage.
+  Preserve the original GC algorithms, section ordering and representation;
+  audit all roots and collector metadata during integration. Handle moves in
+  either direction and allocation failure, and test with ASan/UBSan. This
+  does not authorize a replacement collector, a fixed-capacity reserve, edits
+  to original sources, or skipping runtime integration at checkpoint B.
+
+These are implementation exceptions, not expected-output exceptions. The
+196-test oracle and rules for adding 64-bit expected differences are unchanged.
+
 ## Ground truth
 
 When a question about Aquarius behaviour comes up, do not guess or rely on

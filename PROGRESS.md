@@ -120,3 +120,28 @@ remain required, as do runtime/sanitizer integration and other BAM coverage.
 Final validation: all four `nix flake check` checks pass, including the
 12 control-plan/SSA tests, the 20 native differential cases, and the
 million-transfer/BDA tests. `git diff --cached --check` is clean.
+
+## Approved arena allocation layer (2026-11-19)
+
+Developer approved the allocation-coordination exception. Added an explicit
+exceptions section to BAM_LLVM_PROMPT.md covering this approval, signed
+arithmetic, saved TR restoration, and the standing preference for clear 1.0
+fixes. No expected-output or read-only-source exemptions were introduced.
+
+Implemented runtime/arena.c with system malloc/free, checked sizes, replacement
+allocation, bidirectional old/new mappings, descending tagged-root traversal,
+explicit ownership for ambiguous one-past bounds, raw metadata preservation,
+and commit-before-free. Added runtime-arena flake check: normal and ASan/UBSan
+builds at O0/O2, forced moves in both directions, real allocations, repeated
+growth, allocation failure and boundary/root checks.
+
+This completes the standalone allocation layer, not the full approved manager
+adaptation. Startup/overflow/GC integration and exhaustive root enumeration
+remain; docs/runtime-allocation.md lists the required wiring. No original
+collector has been replaced. B is NOT reached. Next: port original manager
+descriptors/collectors, wire this layer at quiescent overflow boundaries, and
+link the native BAM tests to that runtime. No new approval is needed for the
+already authorized allocation adaptation; B and D gates remain in effect.
+Validation: all five `nix flake check` checks pass, including the new allocator
+normal/sanitizer matrix and all existing reference/control-flow tests.
+`git diff --cached --check` is clean; the immutable source manifest still passes.
