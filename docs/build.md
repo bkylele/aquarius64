@@ -10,8 +10,12 @@ nix flake check
 bash tests/llvm_suite/instructions.sh
 ```
 
-The flake currently checks immutable sources, 14 tests of the runnable
-Appendix C reference, and 12 native instruction cases at both `-O0` and `-O2`.
+The flake checks immutable sources, 14 tests of the runnable Appendix C
+reference, 20 native differential cases at both `-O0` and `-O2`, and 12
+control-flow/SSA assertion tests. Native stress checks run a million nested
+calls, a million choicepoints, and a million indirect transfers with a
+256 KiB C-stack limit at both optimization levels. A BDA test checks restored
+values and TR. Indirect transfers are not yet the library's `call/1` meta-call.
 Expected native output is computed by the runnable reference and compared
 byte for byte. Its explicit corrections are in `source-disagreements.md`.
 The native tests use a small C test boundary, not the ported Aquarius manager.

@@ -1,6 +1,7 @@
 # Initial instruction lowering
 
-This is the checkpoint A instruction slice, not a complete BAM compiler.
+This is the instruction/control-flow implementation toward checkpoint B,
+not a complete BAM compiler.
 The input dialect is the 1.0 back end's input: arithmetic has a `ti` type
 argument and tagged integer literals use `tint^N`. `grammar.BAM` is stale
 on these points; `b_to_i1.cpp` dispatch and the shipped BAM are authoritative.
@@ -8,7 +9,7 @@ Tests explicitly adapt their Appendix C fixtures to this dialect.
 
 | Instruction | Reference | Current lowering |
 | --- | --- | --- |
-| `procedure/1` | Appendix C p. 196; `procedural.cpp`, `procedure` | One aligned `tailcc` entry; currently only one procedure accepted |
+| `procedure/1`, `simple_procedure/1` | Appendix C p. 196; `procedural.cpp` | Aligned named `tailcc` entries |
 | `return` | Appendix C p. 196; `procedural.cpp`, `return` | Load CP from offboard registers; indirect `musttail` call |
 | `move/2` | Appendix C p. 194; `unification.cpp`, `move` | Tagged constants, register and indirect loads/stores |
 | `push/3` | Appendix C p. 194; `unification.cpp`, `push` | Store then increment pointer by word-scaled count |
@@ -17,21 +18,32 @@ Tests explicitly adapt their Appendix C fixtures to this dialect.
 | `add/4`, `sub/4`, `mul/4` (`ti`) | `arithmetic.cpp` MIPS `add`, `sub`, `mul`; corrected Appendix C `arith` | Signed payload arithmetic followed by re-tagging; unchecked arithmetic wraps |
 | `and/4`, `or/4`, `xor/4`, `not/3` (`ti`) | `arithmetic.cpp`; Appendix C pp. 200-201 | Decode payload, bitwise operation, re-tag |
 | `nop`, `pragma/1` | Appendix C pp. 196-197 | No operation; no pragma-based assumptions yet |
+| `call/1`, `simple_call/1`, `simple_return` | `procedural.cpp` MIPS clauses | Save continuation in CP/TCP; guaranteed tail transfers |
+| `jump/1`, `jump/5`, `equal/3` | `procedural.cpp`, `conditional.cpp`, `unification.cpp` | Local branches or tail-transfer blocks; signed/unsigned integer comparisons |
+| `jump_ind/1` | `procedural.cpp` MIPS clause; library `control.cpp` | Indirect musttail transfer |
+| `allocate/1`, `deallocate/1`, `p(I)` | `procedural.cpp` MIPS; `i3_to_i4.cpp` `offboard_register_address` | BAM-stack frame above max(E,B); saved E/CP and negative permanent offsets |
+| `choice/3`, `cut/1` | `conditional.cpp` MIPS; `memory.h` | Original SDA-enabled choicepoint layout; saved argument restoration |
+| `fail` | Manager `support.cpp` MIPS `procedure(fail)` | Restore saved state, untrail BDA entries, restore TR, tail-transfer to retry |
+| `trail/1`, `trail_bda/1` | `unification.cpp` MIPS `trail_register`, `trail_bda` | Compare with HB; save address/old-value pair |
 
 All BAM registers used by this slice are in the original offboard slots
-(`include/memory.h`). SSA temporaries are confined to the sole function;
+(`include/memory.h`). SSA temporaries are confined to each function;
 stores happen immediately. The return address is a function pointer.
 The entry and exit glue in the tests is not a substitute for the manager port.
 IR has no target triple, target data layout, inline assembly or target intrinsics.
 
-Still unsupported (rejected, never silently omitted): multiple procedures,
-labels, jumps, switches, hash tables and pairs, calls/simple calls and returns,
-allocation/deallocation, choice/fail/cut, unification/equality tests,
-trailing/BDA/SDA, indirect jumps, numeric conversions, division/remainder,
+Still unsupported (rejected, never silently omitted): switches, hash tables
+and pairs, general unification, SDA queue operations, numeric conversions, division/remainder,
 shifts, floating-point operations and user instructions. Addressing is also
-partial (no permanents or atom/system-table references).
+partial (no atom/system-table references).
 
-Next work includes split-point analysis, cross-function SSA assertions, full
-instruction inventory with per-predicate references, reusable back-end table
+`control.pl` computes split points from procedures, continuations, retry labels,
+cross-procedure references and stored code addresses. Shared local blocks
+are emitted in each function that reaches them. `assertions.pl` rejects SSA
+references from outside each function; LLVM also verifies dominance and
+musttail legality. Undefined/duplicate labels are errors. Separate-object
+external symbol and chain-file resolution are not implemented yet.
+
+Next work includes the full instruction inventory with per-predicate references, reusable back-end table
 construction, pragma facts, and verifying merged heap increments. No runtime
 port, library linkage or full-suite claim is made by these tests.

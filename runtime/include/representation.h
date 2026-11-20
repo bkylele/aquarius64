@@ -27,6 +27,20 @@
 #define AQ_B 36
 #define AQ_CP 37
 #define AQ_TCP 38
+#define AQ_ENV_CP 1
+#define AQ_ENV_E 2
+#define AQ_ENV_LAST_PERMANENT 3
+/* 1.0 configuration with SDA and BDA enabled; memory.h choicepoint offsets. */
+#define AQ_SDA_NEXT 42
+#define AQ_CHOICE_RETRY 1
+#define AQ_CHOICE_B 2
+#define AQ_CHOICE_CP 3
+#define AQ_CHOICE_E 4
+#define AQ_CHOICE_TR 5
+#define AQ_CHOICE_H 6
+#define AQ_CHOICE_SDA 7
+#define AQ_CHOICE_LAST_ARGUMENT 8
+#define AQ_TRAIL_ENTRY_WORDS 2
 
 typedef uintptr_t word;
 typedef word *location;

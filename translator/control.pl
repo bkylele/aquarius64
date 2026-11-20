@@ -1,0 +1,103 @@
+% Control-flow classification from BAM terms, not native instructions.
+% References: Appendix C instr(call), instr(choice); 1.0 procedural.cpp.
+:- module(bam_control, [control_plan/2, node/3, target/3, split/3,
+                       function_nodes/3, entry_symbol/2]).
+:- use_module(library(assoc)).
+:- use_module(library(error)).
+
+control_plan(Program, plan(Nodes,Definitions,Splits)) :-
+    must_be(ground, Program), must_be(list, Program),
+    ( Program=[procedure(_)|_] -> true ; throw(error(missing_procedure,_)) ),
+    findall(I-Term,nth0(I,Program,Term),Pairs), list_to_assoc(Pairs,Nodes),
+    findall(Label-I,(member(I-Term,Pairs),definition(Term,Label)),Defs),
+    pairs_keys(Defs,Keys), sort(Keys,Unique),
+    length(Keys,N), length(Unique,U),
+    ( N=:=U -> true ; throw(error(duplicate_bam_label,_)) ),
+    list_to_assoc(Defs,Definitions),
+    Plan0=plan(Nodes,Definitions,_),
+    findall(I-Symbol,
+      ( member(At-Term,Pairs), split_reason(Term,At,Plan0,I,Name),
+        entry_symbol(Name,Symbol) ),RawSplits),
+    % An entry can be both a label and a call continuation. Use one canonical
+    % symbol per instruction; target/3 resolves aliases by instruction index.
+    sort([-1-aq_fail|RawSplits],Sorted), canonical_splits(Sorted,Chosen),
+    maplist(prefer_definition(Nodes),Chosen,Canonical),
+    list_to_assoc(Canonical,Splits),
+    forall((member(_-Term,Pairs),direct_reference(Term,Label)),
+           resolve(Plan0,Label,_)).
+
+definition(procedure(P),P).
+definition(simple_procedure(P),P).
+definition(label(L),L).
+
+split_reason(procedure(P),At,_,At,P).
+split_reason(simple_procedure(P),At,_,At,P).
+split_reason(call(_),At,Plan,Next,continuation(P,Next)) :-
+    Next is At+1, require_node(Plan,Next), owner(Plan,At,P).
+split_reason(simple_call(_),At,Plan,Next,continuation(P,Next)) :-
+    Next is At+1, require_node(Plan,Next), owner(Plan,At,P).
+split_reason(choice(_,_,L),_,Plan,I,L) :- L\==fail, resolve(Plan,L,I).
+split_reason(Term,_,Plan,I,L) :- sub_term(&(L),Term), resolve(Plan,L,I).
+split_reason(Term,At,Plan,I,L) :-
+    direct_reference(Term,L), resolve(Plan,L,I),
+    owner(Plan,At,P), owner(Plan,I,Q), P\==Q.
+
+direct_reference(call(P),P).
+direct_reference(simple_call(P),P).
+direct_reference(jump(L),L).
+direct_reference(jump(_,_,_,_,L),L).
+direct_reference(equal(_,_,L),L).
+direct_reference(choice(_,_,L),L) :- L\==fail.
+direct_reference(Term,L) :- sub_term(&(L),Term).
+
+node(plan(Nodes,_,_),I,Term) :- get_assoc(I,Nodes,Term).
+require_node(Plan,I) :-
+    (node(Plan,I,_) -> true ; throw(error(bam_fallthrough_past_end(I),_))).
+resolve(_,fail,-1) :- !.
+resolve(plan(_,Defs,_),L,I) :-
+    (get_assoc(L,Defs,I) -> true ; throw(error(unresolved_bam_label(L),_))).
+target(Plan,Label,I) :- resolve(Plan,Label,I).
+split(plan(_,_,Splits),I,Symbol) :- gen_assoc(I,Splits,Symbol).
+owner(plan(Nodes,_,_),At,P) :-
+    assoc_to_list(Nodes,Pairs),
+    findall(I-Q,(member(I-T,Pairs),I=<At,
+                (T=procedure(Q);T=simple_procedure(Q))),Owners),
+    last(Owners,_-P).
+canonical_splits([],[]).
+canonical_splits([I-S|Rest],[I-S|Out]) :-
+    drop_same(Rest,I,Tail), canonical_splits(Tail,Out).
+drop_same([I-_|Rest],I,Tail) :- !, drop_same(Rest,I,Tail).
+drop_same(Rest,_,Rest).
+prefer_definition(_,-1-S,-1-S) :- !.
+prefer_definition(Nodes,I-S,I-Symbol) :-
+    get_assoc(I,Nodes,Term),
+    (definition(Term,Label) -> entry_symbol(Label,Symbol) ; Symbol=S).
+
+% A local block can be reached from more than one entry, e.g. a join after
+% a conditional call. Clone that block into each function; never promote
+% ordinary local jumps into spurious split points or carry SSA across entries.
+function_nodes(Plan,Entry,Nodes) :-
+    walk([Entry],Plan,Entry,[],Seen), sort(Seen,Nodes).
+walk([],_,_,Seen,Seen).
+walk([I|Todo],Plan,Entry,Seen,Out) :-
+    ( memberchk(I,Seen) -> walk(Todo,Plan,Entry,Seen,Out)
+    ; I\=Entry, split(Plan,I,_) -> walk(Todo,Plan,Entry,Seen,Out)
+    ; require_node(Plan,I), node(Plan,I,Term), successors(Term,I,Plan,Next),
+      append(Next,Todo,Queue), walk(Queue,Plan,Entry,[I|Seen],Out) ).
+successors(return,_,_,[]) :- !.
+successors(simple_return,_,_,[]) :- !.
+successors(jump_ind(_),_,_,[]) :- !.
+successors(call(_),_,_,[]) :- !.
+successors(simple_call(_),_,_,[]) :- !.
+successors(fail,_,_,[]) :- !.
+successors(jump(L),_,Plan,[I]) :- !, resolve(Plan,L,I).
+successors(jump(_,_,_,_,L),At,Plan,[I,Next]) :- !,
+    resolve(Plan,L,I), Next is At+1.
+successors(equal(_,_,L),At,Plan,[I,Next]) :- !,
+    resolve(Plan,L,I), Next is At+1.
+successors(_,At,_,[Next]) :- Next is At+1.
+
+entry_symbol(Label,Symbol) :-
+    term_to_atom(Label,Text), atom_codes(Text,Codes),
+    maplist(hex_code,Codes,Hex), atomic_list_concat([aq_|Hex],Symbol).
+hex_code(Code,Hex) :- format(atom(Hex),'~16r_',[Code]).

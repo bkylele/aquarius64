@@ -89,3 +89,34 @@ harness). The B and D approval gates still apply.
 Validation: `nix flake check` passes all three checks (original sources,
 reference interpreter and native instruction comparisons); staged diff has
 no whitespace errors.
+
+## Control-flow implementation toward B (2026-11-19)
+
+Added explicit split-point analysis, local-block sharing by duplication,
+named functions, call/simple-call continuations and an independent emitted-IR
+assertion rejecting references to SSA values from other functions. Added
+integer conditional branches, equality, stored code addresses, jump_ind,
+environments/permanents, choicepoints, cut, basic/BDA trailing and failure.
+Layout/lowering follows the 1.0 MIPS sources; SDA/BDA are enabled in the
+choicepoint/trail representation. No original sources were changed.
+
+The harness demonstrates a million nested calls (with matching returns), a
+million choicepoints, and a million indirect transfers at -O0 and -O2 with
+a 256 KiB C stack. It is still a test boundary, not the original C manager.
+The indirect stress test does not claim to be the library call/1 test.
+20 native differential cases and 12 control-plan/assertion checks are wired
+into the flake. Original reference tests remain in place.
+
+The manager allocation audit found an additional porting decision:
+SYSTEM_MALLOC does not replace its sbrk-based contiguous-growth contract.
+Expansion routines discard returned addresses and shift regions assuming
+contiguous growth. A direct malloc substitution is wrong. A concrete
+malloc-backed resizable-arena adaptation is documented for review in
+docs/runtime-allocation.md. It retains the GC but restructures allocation
+coordination, so approval is requested under the prompt's no-restructuring
+and design-change rules. No allocator implementation has been made.
+Checkpoint B is not reached: the manager port and actual library meta-call
+remain required, as do runtime/sanitizer integration and other BAM coverage.
+Final validation: all four `nix flake check` checks pass, including the
+12 control-plan/SSA tests, the 20 native differential cases, and the
+million-transfer/BDA tests. `git diff --cached --check` is clean.

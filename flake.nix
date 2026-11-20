@@ -28,6 +28,14 @@
         bash tests/llvm_suite/instructions.sh
         touch $out
       '';
+      llvm-control = pkgs.runCommand "aquarius-llvm-control" {
+        nativeBuildInputs = [ pkgs.swi-prolog pkgs.llvmPackages_23.clang ];
+      } ''
+        cd ${self}
+        swipl --traditional -q -s tests/llvm_suite/test_control.pl -g run_tests -t halt
+        bash tests/llvm_suite/control_stress.sh
+        touch $out
+      '';
       };
       devShells.${system}.default = pkgs.mkShell {
         packages = [
