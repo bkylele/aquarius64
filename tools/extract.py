@@ -79,6 +79,10 @@ def compiler(pdf):
     # Appendix G occupies PDF pages 60-317.
     return listing(pdf_pages(pdf, 60, 317))
 
+def semantics(pdf):
+    # Appendix C, printed pp. 189-207 (208 is blank).
+    return listing(pdf_pages(pdf, 17, 35), start='appendix_c.pl')
+
 def benchmarks(pdf):
     # Appendix F occupies PDF pages 55-58.  Each benchmark sits between
     # lines of '%' characters; its C and Prolog versions are separated by
@@ -103,7 +107,8 @@ def benchmarks(pdf):
 
 def main():
     what, pdf, out = sys.argv[1:4]
-    files={'compiler': compiler, 'benchmarks': benchmarks}[what](pdf)
+    files={'compiler': compiler, 'benchmarks': benchmarks,
+           'semantics': semantics}[what](pdf)
     os.makedirs(out, exist_ok=True)
     for name,body in files:
         trim(body)

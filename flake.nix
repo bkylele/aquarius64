@@ -16,7 +16,7 @@
       devShells.${system}.default = pkgs.mkShell {
         packages = [
           pkgs.swi-prolog pkgs.poppler-utils pkgs.python3 pkgs.ghostscript
-          pkgs.llvmPackages.clang pkgs.llvmPackages.llvm pkgs.gnumake
+          pkgs.llvmPackages_23.clang pkgs.llvmPackages_23.llvm pkgs.gnumake
         ];
       };
     };

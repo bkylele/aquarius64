@@ -12,3 +12,17 @@ No checkpoints have been reached. Next: extract Appendix C using the word
 position reconstruction in tools/extract.py, make it runnable under SWI,
 and build instruction-level differential checks for checkpoint A. Stop at
 checkpoints B and D as requested. No out-of-scope work is authorized.
+
+Initial commit: `18efde9`. `nix flake check` passed the immutable-source
+check. The pinned nixpkgs default LLVM is 21.1.8; explicitly selected
+`llvmPackages_23` from the same pin (23.1.3), matching the requested version.
+
+While reading Appendix C, found a behavioral conflict in negative integer
+arithmetic: its arithmetic helper takes absolute values, unlike the 1.0
+MIPS lowering. See `docs/source-disagreements.md` for the exact clauses,
+minimal example and proposed resolution. Pausing for developer direction
+under the prompt's explicit source-disagreement rule, before checkpoint A.
+No translator or runtime has been implemented and no semantic fixes made.
+Appendix C was extracted into `tests/llvm_suite/reference/appendix_c.pl`
+(1,020 lines), with its reproduction command alongside it. It is not yet
+runnable under SWI-Prolog. The extractor now accepts `semantics` as a mode.
