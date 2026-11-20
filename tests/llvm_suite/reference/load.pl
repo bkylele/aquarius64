@@ -13,7 +13,10 @@ step(Instruction, state(R,H,T,C,L), state(NR,NH,NT,NC,NL)) :-
 
 run(Instructions, Registers) :-
     code_terms(Instructions, 0, Code, Labels),
-    execute(leaf, Registers, leaf, _, leaf, _, Code, _, Labels, _, 0, _).
+    execute(leaf, Registers, leaf, _, leaf, _, Code, _, Labels, _, 0, _),
+    get(Registers, r(pc), Exit),
+    ( Exit == global_success/0 -> true
+    ; throw(error(bam_reference_failed(Exit), _)) ).
 
 code_terms([], _, Code, Labels) :- seal(Code), seal(Labels).
 code_terms([I|Is], PC, Code, Labels) :-

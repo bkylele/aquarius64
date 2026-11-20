@@ -21,6 +21,13 @@
         swipl --traditional -q -s tests/llvm_suite/reference/test_reference.pl -g run_tests -t halt
         touch $out
       '';
+      llvm-instructions = pkgs.runCommand "aquarius-llvm-instructions" {
+        nativeBuildInputs = [ pkgs.swi-prolog pkgs.llvmPackages_23.clang ];
+      } ''
+        cd ${self}
+        bash tests/llvm_suite/instructions.sh
+        touch $out
+      '';
       };
       devShells.${system}.default = pkgs.mkShell {
         packages = [

@@ -1,0 +1,49 @@
+/* Adapted from aquarius-1.0/src/include/{types,tags,memory}.h.
+ * Canonical representation parameters, also read by translator/config.pl.
+ * Changing word size requires a matching process ABI, not pointer truncation.
+ */
+#ifndef AQ_REPRESENTATION_H
+#define AQ_REPRESENTATION_H
+#include <stdint.h>
+#include <limits.h>
+
+#define AQ_WORD_BITS 64
+#define AQ_BYTE_BITS 8
+#define AQ_POINTER_TAG_BITS 2
+#define AQ_FLOAT_TAG_BITS 3
+#define AQ_ATOMIC_TAG_BITS 4
+#define AQ_TVAR 0
+#define AQ_TLST 1
+#define AQ_TSTR 2
+#define AQ_TFLT 3
+#define AQ_TINT 7
+#define AQ_TATM 15
+#define AQ_OFFBOARD_SIZE 320
+#define AQ_R0 64
+#define AQ_HB 32
+#define AQ_H 33
+#define AQ_TR 34
+#define AQ_E 35
+#define AQ_B 36
+#define AQ_CP 37
+#define AQ_TCP 38
+
+typedef uintptr_t word;
+typedef word *location;
+_Static_assert(sizeof(word) * CHAR_BIT == AQ_WORD_BITS, "word must match process ABI");
+_Static_assert(CHAR_BIT == AQ_BYTE_BITS, "byte width must match representation");
+#define AQ_WORD_BYTES (AQ_WORD_BITS / CHAR_BIT)
+#define AQ_INTEGER_BITS (AQ_WORD_BITS - AQ_ATOMIC_TAG_BITS)
+#define AQ_POINTER_MASK (((word)1 << AQ_POINTER_TAG_BITS) - 1)
+
+static inline word aq_integer(intptr_t value) {
+    return ((word)value << AQ_ATOMIC_TAG_BITS) | AQ_TINT;
+}
+/* Avoid implementation-defined signed right shifts and unsigned-to-signed
+ * conversions outside the signed range when observing test results. */
+static inline intptr_t aq_integer_value(word value) {
+    word payload = value >> AQ_ATOMIC_TAG_BITS;
+    word sign = (word)1 << (AQ_INTEGER_BITS - 1);
+    return (intptr_t)(payload & (sign - 1)) - (intptr_t)(payload & sign);
+}
+#endif

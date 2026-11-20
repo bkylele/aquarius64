@@ -60,3 +60,32 @@ The runnable Appendix C reference now restores TR after detrailing.
 All 14 reference tests pass, including repeated failures, restored variable
 cells and a nested choicepoint with a nonzero saved trail mark. The verbatim
 extraction remains unchanged. Continue toward checkpoint A.
+
+## Initial native instruction slice (2026-11-19)
+
+Added a Prolog textual LLVM emitter and the canonical representation header.
+It accepts a deliberately limited slice of the real 1.0 input dialect
+(typed arithmetic and explicit tagged integer immediates). Appendix C test
+fixtures are converted to that dialect in the test harness, not in the
+translator. Twelve native cases match the reference at `-O0` and `-O2`:
+signed integer arithmetic/bitwise operations, heap access, dereferencing
+chains, pointer increments, padding and ignored pragmas. The slice has an
+aligned tailcc entry and returns through an indirect musttail transfer via CP.
+No LLVM value survives that transfer. Unsupported instructions are rejected.
+
+The reference's program-run API now requires global success, so a failing
+program cannot accidentally yield a passing register comparison.
+The first Nix run exposed two integration issues, both fixed: traditional
+SWI string parsing of representation parameters, and Nix fortify flags
+conflicting with the required unoptimized builds. See docs/build.md and
+docs/llvm-instructions.md for commands, source references and limitations.
+
+Checkpoint A's basic native differential milestone is demonstrated for this
+instruction slice. Coverage remains partial: no full translator, split-point
+analysis, library or manager port yet. Checkpoint B has NOT been reached.
+Next: control-flow partitioning and its assertion pass, extend differential
+coverage, and port the original manager (do not replace it with the C test
+harness). The B and D approval gates still apply.
+Validation: `nix flake check` passes all three checks (original sources,
+reference interpreter and native instruction comparisons); staged diff has
+no whitespace errors.
