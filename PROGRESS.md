@@ -598,3 +598,60 @@ Not passing:
 `llvm.pl`. They are now assoc- and global-based. `lg_006` translates in 45 s
 instead of more than 30 minutes and now passes. Its 1.0 compile under SWI
 still takes about 7 minutes (`analyze` on a 512-clause fact table).
+
+## Checkpoint E reached; toward F (2026-11-20)
+
+The library, runtime BAM, top level and chain file are regenerated with the
+64-bit configuration, and the regression suite runs through the new
+pipeline. Details: `docs/pipeline.md`.
+
+- Library: `build_library.sh`. The library-mode chain reproduces the
+  shipped `library.x` exactly from the shipped BAM.
+- Runtime BAM: the hand-written runtime `.b` files come from cpp with the
+  64-bit configuration (byte-identical to the shipped ones).
+- Top level: the original top level, compiled under the MIPS settings,
+  equals the shipped BAM (`stage2.sh`). The 64-bit build uses
+  `aquarius64/top_level.pl`, the same code with a 64-bit banner, because the
+  original's banner `#if` has no branch for this configuration. The
+  interactive top level `aquarius` runs.
+- Driver and package: `aqpc` and `aquarius` in the flake package; `nix build`
+  works from a clean environment.
+
+Reading programs like the 1.0 compiler (`aquarius64/compat.pl`):
+- the backquote is a symbol character (`sm_010`, `md_025`, `lg_000`);
+- the operator table is exactly Aquarius's standard table plus the
+  compiler's own operators;
+- `op/3` on `|` below priority 1001 is skipped by the hosted compiler but
+  still executed at run time (`lg_007`).
+
+Harness: `tests/llvm_suite/run.sh`, following the `check_engine.cpp`
+protocol. Exit status 1 (global failure, or abort without a top level) is
+accepted, because `check_engine` compares only output files (`sm_038`).
+
+Results, all four option sets:
+- **O2: 781 of 784.** The only failures are `lg_006` in three option sets
+  (below). Two earlier failures came from editing `aqpc` during a run and
+  passed on rerun.
+- **ASan/UBSan: 776 of 780** (`lg_006` excluded). No sanitizer reports.
+  `lg_003` passes with identical output but needs 118 s under the
+  sanitizers, against the 60 s limit (24 s without them). The timeout was
+  not changed; the prompt reserves that change for the developer.
+
+Expected differences (`tests/llvm_suite/expected_differences.md`):
+- `lg_001`: the random-number files. Derived 64-bit files are produced by
+  `derive_lg_001_64.sh`, and the native build matches them.
+- `lg_007`: two float lines, pending developer approval. Evidence shows that
+  1.0 printed `1.75506` only because MIPS `single_to_29` rounds an exact tie
+  to even. The existing `aquarius_arith.pl` model rounds halves up and misses
+  this case.
+
+`lg_006` (a microcode simulator with a 512-clause fact table):
+- Translation was made linear: assoc-based walks, IR streamed to the file
+  and checked line by line, `--stack_limit=8g`.
+- Without `analyze`, the compiler emits one 106,184-instruction function
+  (76 MB of IR). clang compiles it in 104 s at O2.
+- The 1.0 compiler itself is slow on this program: with `notoption(analyze)`
+  plus `option(factor)`, compile time is quadratic in the size of the fact
+  table (128 clauses: 9 min, 256: 38 min; about 2.5 h expected for 512). A
+  profile is being taken to see whether this is inherent to `factor.cpp` or
+  SWI-specific.
