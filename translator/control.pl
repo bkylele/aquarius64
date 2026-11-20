@@ -96,22 +96,26 @@ prefer_definition(Nodes,I-S,I-Symbol) :-
 % A local block can be reached from more than one entry, e.g. a join after
 % a conditional call. Clone that block into each function; never promote
 % ordinary local jumps into spurious split points or carry SSA across entries.
+% Seen is an assoc: functions of large procedures (e.g. a 512-clause fact
+% table) have tens of thousands of nodes, so list membership is quadratic.
 function_nodes(Plan,Entry,Nodes) :-
-    walk([Entry],Plan,Entry,[],Seen), sort(Seen,Nodes).
+    empty_assoc(S0), walk([Entry],Plan,Entry,S0,Seen), assoc_to_keys(Seen,Nodes).
 % Emit transfer blocks only for actual outgoing CFG edges. Emitting every
 % program entry in every function produces quadratic IR for library-sized
 % inputs; it also hides accidentally missing successor classifications.
 function_exits(Plan,Nodes,Exits) :-
+    findall(I-x,member(I,Nodes),Pairs), list_to_assoc(Pairs,Inside),
     findall(To,(member(I,Nodes),node(Plan,I,T),successors(T,I,Plan,Next),
-                member(To,Next),\+memberchk(To,Nodes)),Targets),sort(Targets,Exits),
+                member(To,Next),\+get_assoc(To,Inside,_)),Targets),sort(Targets,Exits),
     forall(member(To,Exits),
       (split(Plan,To,_) -> true ; throw(error(unclassified_function_exit(To),_)))).
 walk([],_,_,Seen,Seen).
 walk([I|Todo],Plan,Entry,Seen,Out) :-
-    ( memberchk(I,Seen) -> walk(Todo,Plan,Entry,Seen,Out)
+    ( get_assoc(I,Seen,_) -> walk(Todo,Plan,Entry,Seen,Out)
     ; I\=Entry, split(Plan,I,_) -> walk(Todo,Plan,Entry,Seen,Out)
     ; require_node(Plan,I), node(Plan,I,Term), successors(Term,I,Plan,Next),
-      append(Next,Todo,Queue), walk(Queue,Plan,Entry,[I|Seen],Out) ).
+      append(Next,Todo,Queue), put_assoc(I,Seen,x,Seen1),
+      walk(Queue,Plan,Entry,Seen1,Out) ).
 successors(return,_,_,[]) :- !.
 successors(simple_return,_,_,[]) :- !.
 successors(jump_ind(_),_,_,[]) :- !.

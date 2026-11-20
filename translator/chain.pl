@@ -11,7 +11,8 @@
 % replaced by explicit Chain0/Chain arguments.
 :- module(bam_chain, [symbol_table/4, hash_name/4, symbol_ordinals/5,
                       encode_program/4, declare_procedures/4,
-                      declare_foreign/4, chain_procedures/2]).
+                      declare_foreign/4, chain_procedures/2,
+                      library_chain/2, write_chain/2]).
 :- use_module(config).
 
 symbol_table(Atom, Arity, Entry, ST) :-
@@ -125,3 +126,38 @@ functor_member(tree_2(A-(_,Ty),L,R), Arity, Type) :-
     ( nonvar(Ty), Arity = A, Type = Ty
     ; functor_member(L, Arity, Type)
     ; functor_member(R, Arity, Type) ).
+
+% Library mode (top.cpp back_end/4 with -library and an empty chain,
+% input_chain/1's end_of_file case; i3_to_i4.cpp): start with [] as ordinal
+% 0, then process every item in input order. Procedures are declared
+% compiled (initializers appended to IL), declare_foreign/2 directives
+% declare foreign routines, and every tatm^Symbol operand receives the next
+% ordinal when first seen. Intermediate-code sections are included: their
+% atoms were numbered by the same pass.
+library_chain(Terms, Chain) :-
+    functor(ST, tree_32, 32), symbol_table([], 0, (0, _), ST),
+    foldl(library_item, Terms, 1+ST+_, Chain).
+library_item((:- declare_foreign(P, R)), C0, C) :- !, declare_foreign(P, R, C0, C).
+library_item((:- _), C, C) :- !.
+library_item(Term, C0, C) :-
+    ( (Term = procedure(P) ; Term = simple_procedure(P)) ->
+        C0 = _+_+IL,
+        ( is_initializer(P) -> memberchk(P, IL) ; true ),
+        declare_compiled(P, C0, C)
+    ; foldl(atom_operand, [Term], C0, C) ).
+atom_operand(tatm^S, C0, C) :- !, symbol_ordinals(S, _, _, C0, C).
+atom_operand(T, C, C) :- \+ compound(T), !.
+atom_operand(T, C0, C) :- T =.. [_|As], foldl(atom_operand, As, C0, C).
+
+% top.cpp output_chain/1: chain_ac/1, chain_st/3 per bucket, chain_il/1.
+write_chain(Path, AC+ST+IL) :-
+    setup_call_cleanup(open(Path, write, S), write_chain_(S, AC+ST+IL), close(S)).
+write_chain_(S, AC+ST+IL) :-
+    format(S, '~q.~n', [chain_ac(AC)]),
+    forall(( between(1, 32, I), arg(I, ST, Row), nonvar(Row),
+             between(1, 32, J), arg(J, Row, Bucket), nonvar(Bucket) ),
+           ( copy_term(Bucket, B), numbervars(B, 0, _),
+             write_term(S, chain_st(I, J, B), [quoted(true), numbervars(true), character_escapes(false)]),
+             format(S, '.~n', []) )),
+    copy_term(IL, L), numbervars(L, 0, _),
+    write_term(S, chain_il(L), [quoted(true), numbervars(true), character_escapes(false)]), format(S, '.~n', []).

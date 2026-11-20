@@ -5,7 +5,6 @@
 :- use_module(control).
 :- use_module(assertions).
 :- use_module(library(error)).
-:- thread_local current_plan/1.
 
 % SSA names are local to each function and all BAM writes go to offboard
 % memory immediately, including before every guaranteed tail transfer.
@@ -14,8 +13,10 @@ translate(Instructions, Path) :-
 translate(Instructions, Externals, Path) :-
     must_be(list,Instructions),maplist(validate_instruction,Instructions),
     control_plan(Instructions,Externals,Plan),
-    setup_call_cleanup(asserta(current_plan(Plan),Ref),
-        with_output_to(string(Text),emit_module(Plan)),erase(Ref)),
+    % A backtrackable global: b_getval/2 returns the plan without copying it
+    % (a database fact would copy the whole plan on every access).
+    b_setval(aq_current_plan,Plan),
+    with_output_to(string(Text),emit_module(Plan)),
     assert_local_values(Text),
     setup_call_cleanup(open(Path, write, Stream),
         format(Stream,'~s',[Text]), close(Stream)).
@@ -473,7 +474,7 @@ value(r(Reg),V) :- !, load_register(Reg,V).
 value(p(I),V) :- !, permanent_address(I,P), load_pointer(P,V).
 value(Source+Offset,V) :- integer(Offset),!,value(Source,Base),offset_word(Base,Offset,V).
 value(&(Label),V) :- !,
-    current_plan(Plan), target(Plan,Label,I), split(Plan,I,Symbol), code_word(Symbol,V).
+    b_getval(aq_current_plan,Plan), target(Plan,Label,I), split(Plan,I,Symbol), code_word(Symbol,V).
 value([Source],V) :- !, value(Source,A), pointer(A,P), load_pointer(P,V).
 value(tint^N,V) :- !, must_be(integer,N), tagged_constant(N,V).
 value(tflt^N,V) :- !,

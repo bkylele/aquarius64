@@ -9,3 +9,4 @@
 /.codex/
 /.aws/
 __pycache__/
+/build/

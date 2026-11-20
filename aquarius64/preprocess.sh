@@ -3,13 +3,15 @@
 # as include/Makefile.m4 does: traditional cpp (the ULTRIX /lib/cpp was a
 # K&R preprocessor; GNU cpp -traditional-cpp reproduces it), then the
 # `simplify' filter (drop empty lines and lines starting with a comment).
-# Usage: preprocess.sh CONFIG OUT_DIR, CONFIG is mips (the shipped
-# MIPS/ULTRIX settings).
+# Usage: preprocess.sh CONFIG OUT_DIR. CONFIG is mips (the shipped
+# MIPS/ULTRIX settings) or llvm64 (the 64-bit configuration,
+# docs/configuration.md: MIPS code-generation family, no OS symbol).
 set -euo pipefail
 config=$1; out=$2
 src=aquarius-1.0/src
 case $config in
   mips) defines=(-DVERSION_preliminary -DMIPS -DULTRIX); include=$src/include ;;
+  llvm64) defines=(-DVERSION_preliminary -DMIPS); include=$src/include ;;
   *) echo "unknown configuration $config" >&2; exit 2 ;;
 esac
 mkdir -p "$out/compiler" "$out/library"

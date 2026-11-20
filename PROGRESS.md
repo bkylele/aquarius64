@@ -568,3 +568,33 @@ Found while doing this:
 - A program's entry is its first procedure, as in 1.0.
 - The compiler can emit calls to `'$ xor_error'/2`, which no 1.0 library
   defines (source disagreement 7). The test suite's options avoid it.
+
+## Stage 3 started: 64-bit library, driver, suite harness (2026-11-20)
+
+The developer gave the go-ahead after D.
+
+New pieces:
+- `aquarius64/build_library.sh` regenerates the library with the `llvm64`
+  configuration. It compiles the library with the hosted compiler, builds
+  `library.x` in library mode (`translator/chain.pl` `library_chain/2`,
+  `write_chain/2`), translates the library, and prebuilds the runtime and
+  library objects. Applied to the shipped MIPS BAM, the library-mode chain
+  port reproduces the shipped `library.x` exactly: same ordinals, symbol
+  table and initializer list.
+- `aquarius64/aqpc` is the Prolog-to-native driver (the role of 1.0's `apc`).
+- `tests/llvm_suite/run.sh` is the suite harness, following
+  `check_engine.cpp`: four option sets, inputs, and every output file.
+
+First full run (O0, option set a1_f1): 188 of 196 tests pass byte for byte.
+Not passing:
+- `lg_001`: the random-number files differ, an expected 64-bit difference;
+  stdout matches.
+- `lg_003`: hit the 60 s timeout at O0.
+- `sm_038`: fails at run time.
+- `lg_000`, `lg_006`, `lg_007`, `md_025`, `sm_010`: compile or link failure.
+
+`lg_006` exposed quadratic list scans in the translator (`control.pl`
+`walk/5` and `function_exits/3`, the SSA assertion pass) and plan copying in
+`llvm.pl`. They are now assoc- and global-based. `lg_006` translates in 45 s
+instead of more than 30 minutes and now passes. Its 1.0 compile under SWI
+still takes about 7 minutes (`analyze` on a 512-clause fact table).

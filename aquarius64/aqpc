@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# aqpc: compile a Prolog program to a native executable (the role of 1.0's
+# apc). Pipeline: modal entries + init directives + program through the 1.0
+# compiler under SWI-Prolog (BAM), the BAM -> LLVM translator linked against
+# the 64-bit library, and clang with the prebuilt runtime and library.
+# Usage: aqpc [-O0|-O2] [-sanitize] [-keep DIR] [-o OUT] FILE.pl
+# Environment: AQ64_ROOT (sources: translator/, aquarius64/, runtime/),
+# AQ64_BUILD (build_library.sh output). Both default to this checkout.
+set -euo pipefail
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+root=${AQ64_ROOT:-$(dirname "$here")}
+build=${AQ64_BUILD:-$root/build/aquarius64}
+opt=2 sanitize=no keep= out= src=
+while (( $# )); do
+  case $1 in
+    -O0) opt=0 ;; -O2) opt=2 ;;
+    -sanitize) sanitize=yes ;;
+    -keep) shift; keep=$1 ;;
+    -o) shift; out=$1 ;;
+    *.pl) src=$1 ;;
+    *) echo "aqpc: unknown argument $1" >&2; exit 2 ;;
+  esac
+  shift
+done
+[[ -n $src ]] || { echo "usage: aqpc [-O0|-O2] [-sanitize] [-keep DIR] [-o OUT] FILE.pl" >&2; exit 2; }
+src=$(realpath "$src")
+out=$(realpath -m "${out:-${src%.pl}}")
+objects=$build/objects-O$opt-$sanitize
+[[ -d $objects ]] || { echo "aqpc: no prebuilt objects in $objects" >&2; exit 2; }
+work=${keep:-$(mktemp -d)}
+mkdir -p "$work"
+[[ -n $keep ]] || trap 'rm -rf "$work"' EXIT
+lib=$build/lib
+cd "$root"
+cat "$lib/modal_entries.pl" "$lib/init_directives" "$src" |
+  swipl --traditional -q -g "use_module('aquarius64/compiler'), load_compiler('$build/build'), main" \
+    -t halt > "$work/program.b"
+swipl --traditional -q -g "use_module('translator/link'), use_module('translator/library'), \
+  read_bam('$work/program.b', P), \
+  program_module('$lib', P, '$work/program.ll', '$work/tables.ll', _)" -t halt
+flags=(-O"$opt" -Wno-override-module -Wno-unused-command-line-argument)
+if [[ $sanitize == yes ]]; then
+  flags+=(-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer)
+fi
+clang "${flags[@]}" -c "$work/program.ll" -o "$work/program.o"
+clang "${flags[@]}" -c "$work/tables.ll" -o "$work/tables.o"
+clang "${flags[@]}" "$objects"/*.o "$work/program.o" "$work/tables.o" -o "$out"
