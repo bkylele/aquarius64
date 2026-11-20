@@ -1,6 +1,6 @@
 # Ground-truth disagreements
 
-## 1. Negative operands in Appendix C arithmetic (awaiting direction)
+## 1. Negative operands in Appendix C arithmetic (resolved)
 
 Thesis Appendix C, printed p. 200, `arith/4`, calls
 `extract_value/2` on both operands before `arith_operation/4`. Printed p. 204
@@ -15,12 +15,41 @@ integer tag. `include/tags.h`, `tagged_integer` (line 86), encodes a signed
 integer by shifting it and adding TINT; it does not take its absolute value.
 For inputs -3 and 1, the resulting tagged integer therefore represents -2.
 
-The prompt says to follow 1.0 behavior, but also explicitly says to stop and
-ask when ground-truth sources disagree in a way that changes behavior.
-No semantic repair has been made. Proposed resolution for review: preserve
-the extracted Appendix C listing verbatim, and adapt arithmetic operand
-decoding (and conditional numeric comparisons) in a separately documented
-runnable reference to preserve the integer sign. Keep the absolute-value
-helper for tag/value decomposition where the thesis's tneg representation
-requires it. Add focused tests showing both the original discrepancy and
-the 1.0-compatible behavior; do not weaken LLVM differential tests.
+The developer resolved this on 2026-11-19: "Arithmetic should preserve the
+signs." The extracted listing remains unchanged. The runnable copy
+`tests/llvm_suite/reference/semantics.pl` preserves signed operands in
+`arith/4` and `instr(jump/4)`. The original absolute-value helper is retained
+for tag/value decomposition, where the thesis's tneg representation needs it.
+The reference tests verify negative addition, subtraction, multiplication,
+division, arithmetic shift and conditional comparison, as well as the
+unchanged tag/value decomposition.
+
+## 2. Failure does not restore the trail pointer in Appendix C (awaiting direction)
+
+Appendix C p. 195, `instr(fail)`, reads the choicepoint's saved trail index,
+then calls `detrail_rtn/2`. On p. 202 that helper resets the trailed heap cells
+but never writes `r(tr)`. Its recursive index is a local Prolog argument.
+Neither retry nor final `choice` updates the trail pointer either.
+
+Aquarius 1.0 `manager/sources/Assembly/support.cpp`, MIPS `procedure(fail)`
+(lines 1388-1410), loads the saved trail pointer and decrements `tr` itself
+by one word (two with BDA) while restoring cells, until it equals the saved value.
+`back_end/sources/Prolog/conditional.cpp`, MIPS `fail` (2164), jumps here.
+
+Reproduction with the runnable extracted interpreter:
+
+```
+nix develop --command swipl --traditional -q -s tests/llvm_suite/reference/probe_trail.pl -g probe -t halt
+```
+
+The program allocates one variable, creates a choicepoint at trail index 0,
+trails and binds the variable, then fails and takes the final alternative.
+It reports `trail_pointer_after_fail=1; saved_trail_pointer=0`.
+The 1.0 failure routine leaves TR at the saved index (0 in this model).
+This affects later trailing and repeated backtracking, independently of
+the approved signed-arithmetic correction.
+
+Proposed repair: after detrailing in the runnable reference's `instr(fail)`,
+store `OldTR` in `r(tr)`. Preserve the verbatim extraction and add tests for
+both cell restoration and trail-pointer restoration across repeated failures.
+No repair has been applied pending direction under the prompt's stop rule.

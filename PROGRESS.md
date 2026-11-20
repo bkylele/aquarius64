@@ -26,3 +26,27 @@ No translator or runtime has been implemented and no semantic fixes made.
 Appendix C was extracted into `tests/llvm_suite/reference/appendix_c.pl`
 (1,020 lines), with its reproduction command alongside it. It is not yet
 runnable under SWI-Prolog. The extractor now accepts `semantics` as a mode.
+
+## Signed arithmetic resolution and runnable reference (2026-11-19)
+
+The developer directed that arithmetic preserve signs. Implemented this in
+the separate `tests/llvm_suite/reference/semantics.pl` copy for arithmetic
+and conditional comparisons, retaining tag/value decomposition unchanged.
+The verbatim extraction is untouched. `load.pl` loads the original 1.0
+Extended DCG expander, adds SWI compatibility for the local `ground/1`, and
+exports state-step and program-run interfaces for differential testing.
+
+All 11 reference tests pass: signed arithmetic/comparison, tag decomposition,
+heap dereference, simple calls, environment-backed calls, and restoring
+arguments on backtracking. Added these checks to the flake. No LLVM
+translator or runtime has been implemented; checkpoint A remains incomplete.
+
+A further behavioral disagreement was reproduced: Appendix C restores
+trailed cells but fails to reset TR to the choicepoint's saved value.
+`probe_trail.pl` reports TR=1 after failing back to a choicepoint with TR=0;
+the MIPS runtime decrements TR back to its saved value. Evidence and proposed
+repair are in `docs/source-disagreements.md`, item 2. Pausing under the
+prompt's source-disagreement rule; no trail restoration repair applied yet.
+Validation: `nix flake check` passes both the original-source checksum check
+and the 11 reference tests. The unresolved trail probe is documented as a
+diagnostic, not represented as a passing correctness test.
