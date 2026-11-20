@@ -535,11 +535,11 @@ For the developer's decision at this gate:
 2. Integer overflow with `arithmetic_error_check`: **decided** by the
    developer, match 1.0 and wrap in both modes (recorded in the prompt's
    approved exceptions).
-3. Back-end reuse. Decision 2 / stage 2 asked to run the back end's
-   target-independent parts (chain, table construction) under the
-   compatibility layer. At checkpoint C they were adapted instead
-   (`translator/chain.pl`, `translator/tables.pl`) and are not run from the
-   1.0 back end. Please confirm adapting is acceptable.
+3. Back-end reuse: **decided**. The developer wants every part of the end
+   result to be LLVM, so the back end's table construction stays adapted
+   (`translator/chain.pl`, `translator/tables.pl`, emitting LLVM globals)
+   instead of running the MIPS back end. No cross-check against the MIPS back
+   end's assembly output is planned.
 
 Not done: rebuilding the compiler's own BAM, back end, top level and
 preprocessor from source (not needed for D), and the whole of stage 3.
