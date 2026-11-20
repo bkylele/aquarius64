@@ -43,3 +43,12 @@ user:op(P, T, Names) :-
     ( is_list(Names) -> exclude(standard_comma(P, T), Names, Ns) ; Ns = Names ),
     ( standard_comma(P, T, Ns) -> true ; Ns == [] -> true ; system:op(P, T, user:Ns) ).
 standard_comma(1000, xfy, ',').
+
+% Quintus expand_term/2 translated grammar rules the DEC-10 way, and the
+% compiler calls it on every clause it reads (compile.cpp read_expand/1,
+% preamble.cpp, standard.cpp). Use the same translation as for building the
+% compiler (dcg.pl, from the library's grammar.cpp), not SWI-Prolog's.
+:- use_module(dcg).
+:- redefine_system_predicate(user:expand_term(_,_)).
+user:expand_term(T, E) :- nonvar(T), T = (_ --> _), aq_dcg_rule(T, E0), !, E = E0.
+user:expand_term(T, T).

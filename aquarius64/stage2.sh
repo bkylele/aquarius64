@@ -26,6 +26,12 @@ echo "preprocessing: $count compiler and hand-written files, library.pl and moda
 swipl --traditional -q -g "use_module('aquarius64/verify'), \
   verify_expansion('$work','$src/compiler/preliminary/MIPS,ULTRIX/compiler.pl')" -t halt
 
+# Grammar rules read by the hosted compiler use the grammar.cpp translation.
+swipl --traditional -q -g "use_module('aquarius64/compat'), \
+  expand_term((a --> [x], b, {c}), E), \
+  E =@= (a(S0,S) :- 'C'(S0,x,S1), b(S1,S), c), \
+  writeln('grammar rules: Quintus/Aquarius translation')" -t halt
+
 # 3. Compile the library as apc -tb did: modal entries, init directives,
 #    library.pl through the compiler's pipe (QUINTUS3_comp_head.pl main/0).
 cat "$work/library/modal_entries.pl" "$work/library/init_directives" \

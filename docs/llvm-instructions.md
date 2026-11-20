@@ -45,8 +45,9 @@ The isolated test glue remains; runtime tests separately link the manager's
 real entry/exit and C-service gateway.
 IR has no target triple, target data layout, inline assembly or target intrinsics.
 
-Still unsupported (rejected, never silently omitted): other switch/hash forms,
-checked arithmetic and user instructions. Every instruction form in the shipped
+Still unsupported (rejected, never silently omitted): other switch/hash forms
+and user instructions. There is no separate checked-arithmetic instruction:
+`arithmetic_error_check` code is ordinary tests and jumps. Every instruction form in the shipped
 library BAM and the pure-BAM hand-written runtime files is supported; the
 complete library translates (`library-linking.md`). Floating exception handling
 remains partial; see `numeric-lowering.md`. System registers 0-19 are the

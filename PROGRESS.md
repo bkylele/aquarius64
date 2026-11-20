@@ -511,10 +511,34 @@ Prolog: the only fixed widths are arity 255 (8 arity bits, kept) and the
 - `HIGH_REG` 300 exceeds the 256 offboard argument registers, but the
   compiled library uses at most r(17).
 
-Decision for review at this gate: whether keeping the `MIPS` symbol for the
-64-bit configuration is acceptable. The alternative is no CPU symbol, which
-would drop the two MIPS/SPARC code-generation preferences listed in
-`docs/configuration.md`.
+Follow-ups found while closing D:
+
+- **Correction to checkpoint C.** The C notes said checked arithmetic was
+  "not in the shipped library BAM". In fact `arithmetic_error_check` is a
+  compiler default, so the shipped library was compiled with it. It only adds
+  operand type tests that jump to error routines (`'$ fadd_error'/2`), and
+  these are ordinary BAM, already translated and tested. No 1.0 component
+  detects integer overflow, in either mode. Docs corrected.
+- The hosted compiler calls `expand_term/2` on every clause it reads, so it
+  would have used SWI's grammar-rule translation for user programs.
+  `compat.pl` now routes it to the `grammar.cpp` translation; `stage2.sh`
+  checks this. The library has no grammar rules, so the D result is unchanged.
+- Integer literals wider than 60 bits are masked silently by the translator.
+  Recorded as a stage-3 hazard.
+
+For the developer's decision at this gate:
+
+1. Keeping the `MIPS` symbol for the 64-bit configuration. The alternative is
+   no CPU symbol, which drops the two MIPS/SPARC code-generation preferences
+   listed in `docs/configuration.md`.
+2. Integer overflow with `arithmetic_error_check`. Decision 1 says overflow
+   should raise the Aquarius error, but 1.0 has no overflow error: integers
+   wrap in both modes. Follow 1.0, or add a new error?
+3. Back-end reuse. Decision 2 / stage 2 asked to run the back end's
+   target-independent parts (chain, table construction) under the
+   compatibility layer. At checkpoint C they were adapted instead
+   (`translator/chain.pl`, `translator/tables.pl`) and are not run from the
+   1.0 back end. Please confirm adapting is acceptable.
 
 Not done: rebuilding the compiler's own BAM, back end, top level and
 preprocessor from source (not needed for D), and the whole of stage 3.

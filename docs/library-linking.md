@@ -144,8 +144,11 @@ Standard output, standard error and the exit status are compared exactly:
 
 ## Not covered at checkpoint C
 
-Checked arithmetic (`arithmetic_error_check`) is not in the shipped library
-BAM and remains for stage 3. Floating-point exceptions still exit with an
-embedding error. The interactive top level, signal handling, `-aP...`
+`arithmetic_error_check` needs no special lowering: the compiler option only
+adds operand type tests that jump to error routines such as
+`'$ fadd_error'/2`, all ordinary BAM. The shipped library was compiled with
+it on (a compiler default), and these paths are linked and tested (`is_error`).
+No 1.0 component detects integer overflow (`docs/configuration.md`).
+Floating-point exceptions still exit with an embedding error. The interactive top level, signal handling, `-aP...`
 manager options and arbitrary foreign code are not linked. Library-mode
 chain output (`output_chain`) is not needed until the stage-2 compiler.

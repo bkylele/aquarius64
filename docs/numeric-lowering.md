@@ -1,7 +1,9 @@
 # Numeric lowering toward C
 
 Integer payloads remain signed and unchecked integer operations wrap when
-retagged. Checked arithmetic remains incomplete.
+retagged. Aquarius 1.0 has no overflow-checked integer instructions: the
+`arithmetic_error_check` compiler option adds only type tests and error
+routines (`docs/configuration.md`), so integers wrap in both modes.
 
 ## Integer division and remainder
 
@@ -45,8 +47,7 @@ conversion truncates toward zero, as MIPS `trunc.w.s` does before retagging.
 Conversion is guarded against NaN and values outside the native signed-word
 range before LLVM `fptosi`; LLVM poison must not escape into BAM state.
 The current embedding boundary returns error status 2 for invalid conversion.
-That is **not** a completed port of the original fatal SIGFPE diagnostics or
-language-level checked arithmetic errors. Floating exception/trap behavior
+That is **not** a completed port of the original fatal SIGFPE diagnostics. Floating exception/trap behavior
 remains work for full runtime support.
 
 Native tests cover negative conversions, signed fractional division and

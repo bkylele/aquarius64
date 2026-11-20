@@ -51,6 +51,31 @@ runtime.
 | `COMPLEXITY` 0, `DEPTH_LIMIT` 2, `FIRSTARG` 0, `FLAT` 1, `FUNCTOR_LIMIT` 5, `HASH_SIZE` 5, `INLINE` 0, `LOW_PERM` 0, `LOW_REG` 0, `SAME_NUMBER_SOLUTIONS` 1, `SAME_ORDER_SOLUTIONS` 1, `SHORT_BLOCK` 6 | as listed | unchanged | Unconditional analysis/optimization limits, unrelated to word size |
 | `HIGH_REG` 300 | 300 | unchanged | Highest temporary register. The offboard area (`memory.h`, 320 words from `R0_OFFSET` 64) holds r(0)..r(255); the translator rejects a higher register rather than overflow the area. The compiled library uses at most r(17) |
 
+## Compiler options
+
+Compiler options also determine the BAM. `compile.cpp` `default_option/1`
+turns on: `write`, `peep`, `compile`, `factor`, `select_limit(1)`,
+`include_limit(8)`, `analyze_uninit_reg`, `protect_builtins`,
+`arithmetic_error_check` and `float`. The library is compiled with the
+`library.pl` header `option(analyze)`, `option(float)`, `notoption(comment)`,
+`notoption(protect_builtins)`; everything else is a default, including
+`arithmetic_error_check`. Stage 3 keeps these for the 64-bit library. The test
+suite (`tests/sources/misc/check_engine.cpp`) compiles each program four
+times, with `analyze` (plus `analyze_uninit_reg`) on or off and `factor` on or
+off, always with `notoption(arithmetic_error_check)`.
+
+**What `arithmetic_error_check` does in 1.0.** Compiling
+`p(X,Y,Z) :- Z is X+Y.` both ways with the stage-2 compiler shows that the
+option adds operand type tests and a jump to an error routine
+(`'$ fadd_error'/2`) when an operand is not a number (`conditions.cpp`
+`arith_error/3`). Integer `add(ti,...)` is the same unchecked instruction in
+both modes. The 1.0 back end (`arithmetic.cpp`) has no overflow-checking
+lowering, and the library has no overflow error message. So in Aquarius 1.0
+integer overflow wraps in both modes; the option controls type errors only.
+Decision 1 assumes the option makes overflow raise an Aquarius error;
+**this needs the developer's direction** before stage 3 (follow 1.0 and wrap
+in both modes, or add a new overflow error).
+
 ## Representation-related constants in the Prolog sources
 
 - Arity limit 255 (`terms.cpp`, `grammar.cpp`, `load.cpp`, `sets.cpp`,
@@ -76,6 +101,15 @@ runtime.
   how many digits to print. Its output with 64-bit immediate floats has to be
   checked against `test_lg_007` and the derived expected outputs for
   `test_lg_001`.
+- **Integer literals.** Under SWI-Prolog, integer constants wider than the
+  60-bit payload can reach the translator (Quintus integers were 32-bit).
+  `translator/llvm.pl` `tagged_constant/2` masks them to the word width
+  silently; they should be rejected or given the run-time wrapping semantics
+  explicitly.
+- **Grammar rules in compiled programs.** The compiler calls `expand_term/2`
+  on every clause it reads; `aquarius64/compat.pl` makes it use the
+  `grammar.cpp` translation (as Quintus and Aquarius did), not SWI-Prolog's.
+  `test_lg_002` depends on this.
 - **Host-Prolog artifacts** in the stage-2 build: label numbering (the order
   of unbound variables in `sort/2`) and `writeq` spacing. They do not change
   the meaning of the BAM (`docs/stage2-compiler.md`).
