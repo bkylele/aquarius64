@@ -462,3 +462,59 @@ Checkpoint C is complete as scoped by the developer. The developer asked
 to stop at the next checkpoint, so work stops here. Next is checkpoint D:
 run the 1.0 compiler under SWI-Prolog and reproduce the shipped `library.b`
 with the MIPS settings (stage 2). D ends at a stop gate.
+
+## Checkpoint D: 1.0 compiler under SWI-Prolog reproduces the MIPS library (2026-11-20)
+
+The developer asked to continue to checkpoint D. D is a stop gate: stopping
+here for the developer's go-ahead before stage 3.
+
+The 1.0 compiler is built from `compiler/sources/Prolog/*.cpp` and runs
+under SWI-Prolog. With the shipped MIPS settings it compiles the library to
+BAM that equals the shipped `library.b.Z` except for listed, explained
+differences. Details: `docs/stage2-compiler.md`. Run with
+`bash aquarius64/stage2.sh` (flake check `stage2-mips`, about 2.5 minutes).
+
+Each stage is checked against the shipped intermediates:
+
+- GNU `cpp -traditional-cpp` plus the Makefile's `simplify` filter
+  reproduces byte for byte the 28 compiler `.pl` files, `library.pl`,
+  `modal_entries.pl` and the 11 hand-written `.b` files.
+- `aquarius64/preprocessor.pl` (driver port, unchanged `accumulator.pl`) and
+  `aquarius64/dcg.pl` (grammar rules, adapted from the library's
+  `grammar.cpp`) give the 3,917 clauses of the shipped `compiler.pl` as
+  variants.
+- The compiled library: same 633 procedures in the same order and the same
+  62,177 instruction terms. 595 procedures are identical. 37 differ only by a
+  one-to-one renaming of their own labels: label variables are numbered in
+  `sort/2` order of unbound variables, which differs between Quintus and SWI.
+  One, `'$ statistics_memory'/3`, comes from RCS revision 1.2 of
+  `garbage_collect.cpp`; the distribution has the 1.3 fix. Comments are
+  equal as terms, except one shipped line that Quintus `writeq` printed
+  unreadably. All listed in `aquarius64/library_differences.pl`; the check
+  fails on anything else.
+
+SWI-Prolog compatibility (`aquarius64/compat.pl`): Quintus read flags, the
+`mode`/`public`/`spy`/`nospy` operators, failing `arg/3`, a no-op
+`op(1000,xfy,',')`, and `prolog_flag/3` for character escapes. No original
+source is changed.
+
+Planned 64-bit configuration (`docs/configuration.md`): every `config.h` and
+`compile_options.h` switch, with reasons. The plan keeps `MIPS` (in the Prolog
+sources it only selects two code-generation preferences) and drops `ULTRIX`
+(unused). This preprocesses to the same compiler and library sources as the
+verified MIPS build. Word size is not visible to the compiler or library
+Prolog: the only fixed widths are arity 255 (8 arity bits, kept) and the
+1024-entry name hash. Hazards recorded for stage 3:
+
+- the compiler folds constant arithmetic with the host Prolog;
+- the library's float printing has to be checked with 64-bit floats;
+- `HIGH_REG` 300 exceeds the 256 offboard argument registers, but the
+  compiled library uses at most r(17).
+
+Decision for review at this gate: whether keeping the `MIPS` symbol for the
+64-bit configuration is acceptable. The alternative is no CPU symbol, which
+would drop the two MIPS/SPARC code-generation preferences listed in
+`docs/configuration.md`.
+
+Not done: rebuilding the compiler's own BAM, back end, top level and
+preprocessor from source (not needed for D), and the whole of stage 3.

@@ -23,6 +23,13 @@
         bash tests/llvm_suite/link.sh
         touch $out
       '';
+      stage2-mips = pkgs.runCommand "aquarius-stage2-mips" {
+        nativeBuildInputs = [ pkgs.swi-prolog pkgs.gcc pkgs.gzip ];
+      } ''
+        cd ${self}
+        bash aquarius64/stage2.sh
+        touch $out
+      '';
       runtime-arena = pkgs.runCommand "aquarius-runtime-arena" {
         nativeBuildInputs = [ pkgs.llvmPackages_23.clang ];
       } ''

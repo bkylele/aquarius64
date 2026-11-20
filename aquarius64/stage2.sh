@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Checkpoint D: build the Aquarius 1.0 compiler under SWI-Prolog with the
+# shipped MIPS/ULTRIX settings and recompile the library, comparing every
+# stage with the shipped artifacts in aquarius-1.0/src/*/preliminary/.
+set -euo pipefail
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+src=aquarius-1.0/src
+bash aquarius64/preprocess.sh mips "$work"
+
+# 1. C preprocessing reproduces the shipped intermediates byte for byte.
+count=0
+while read -r f; do
+  shipped=$src/compiler/preliminary/MIPS,ULTRIX/$f.pl
+  [[ -f $shipped ]] || continue
+  cmp "$work/compiler/$f.pl" "$shipped"; count=$((count+1))
+done < "$work/compiler/ORDER"
+cmp "$work/library/library.pl" $src/library/preliminary/MIPS,ULTRIX/library.pl
+cmp "$work/library/modal_entries.pl" $src/library/preliminary/MIPS,ULTRIX/modal_entries.pl
+for b in "$work"/assembly/*.b; do
+  cmp "$b" "$src/library/preliminary/MIPS,ULTRIX/$(basename "$b")"; count=$((count+1))
+done
+echo "preprocessing: $count compiler and hand-written files, library.pl and modal_entries.pl identical"
+
+# 2. Grammar and EDCG expansion equals the shipped compiler.pl.
+swipl --traditional -q -g "use_module('aquarius64/verify'), \
+  verify_expansion('$work','$src/compiler/preliminary/MIPS,ULTRIX/compiler.pl')" -t halt
+
+# 3. Compile the library as apc -tb did: modal entries, init directives,
+#    library.pl through the compiler's pipe (QUINTUS3_comp_head.pl main/0).
+cat "$work/library/modal_entries.pl" "$work/library/init_directives" \
+    "$work/library/library.pl" > "$work/library/input.pl"
+swipl --traditional -q -g "use_module('aquarius64/compiler'), load_compiler('$work'), main" \
+  -t halt < "$work/library/input.pl" > "$work/library/library.b"
+
+# 4. Compare with the shipped library BAM; every difference must be listed.
+gzip -dc $src/library/preliminary/MIPS,ULTRIX/library.b.Z > "$work/library/shipped.b"
+swipl --traditional -q -g "use_module('aquarius64/verify'), \
+  verify_library('$work/library/shipped.b','$work/library/library.b', \
+                 'aquarius64/library_differences.pl')" -t halt
+echo 'Stage 2: 1.0 compiler under SWI-Prolog reproduces the shipped MIPS library'
