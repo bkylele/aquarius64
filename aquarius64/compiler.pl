@@ -25,6 +25,7 @@ load_compiler(Build) :-
     module_property(aq_compiler, file(Self)), file_directory_name(Self, Dir),
     atom_concat(Dir, '/../aquarius-1.0/src/compiler/sources/Prolog/QUINTUS3_comp_head.pl', Head),
     load_files(user:Head, [if(true)]),
+    aq_aquarius_ops,
     compiler_clauses(Build, Clauses0),
     fold_with_runtime_semantics(Clauses0, Clauses),
     install_clauses(Clauses).
