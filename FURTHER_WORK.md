@@ -112,3 +112,46 @@ misses.
   the Aquarius interpreter (the top level). Building the top level with the
   new pipeline and running the suite through it would test the interpreter
   too.
+
+## Found while building the proof of concept
+
+### Code size: shared continuation tails
+
+Each call's continuation is its own LLVM function (decision 5), and the
+translator copies local blocks reachable from several functions into each of
+them (`translator/control.pl`, `function_nodes/3`). Clause bodies with
+generic arithmetic share long tails, so the copies add up: `Benchmarks/fib.pl`
+gives 2,209 lines of IR, three continuations of 416 lines each being mostly
+the same `F is F1+F2` code, and LLVM -O2 cannot merge them. Making large
+shared regions their own functions (a split point reached by `musttail`)
+would remove the duplication; this changes decision 5's split-point rules.
+Emission is also unoptimized (every register use recomputes its offboard
+address; every BAM instruction is a basic block), which LLVM mostly cleans up.
+
+### Speed of the SWI-hosted 1.0 compiler
+
+The compiler's clause-selection analysis (`mutex.cpp`, `conditions.cpp`
+simplification) is slow on large fact tables: `test_lg_006` (a 512-clause
+table) takes 7 to 19 minutes per option set. One quadratic peephole pass was
+replaced by an equivalent set-based version (`aquarius64/peephole_sets.pl`);
+the rest is the original algorithm. Self-hosting (below) would run it natively.
+
+### Runtime features not ported
+
+- Arbitrary user foreign C routines: `'@ call_c'/4` calls only the 21
+  registered `foreigns.c` routines (`runtime/foreigns.c`).
+- Signal and interrupt handling, and `abort` back to an interactive top level
+  (`manager/sources/C/signal.c`; `'@ abort'/0` with a top-level choicepoint
+  is implemented but untested).
+- The `-aP...` memory-size options of `startUp.c` `processArgs`.
+- Floating-point exception reporting: invalid conversions and division by
+  zero exit with a generic runtime error (status 2) instead of the original
+  diagnostics.
+
+### Known 1.0 inconsistency
+
+With `arithmetic_error_check` (a compiler default), the 1.0 compiler emits
+calls to `'$ xor_error'/2`, which no 1.0 library defines
+(`docs/source-disagreements.md`, item 7). Programs using `xor` with that
+option cannot be linked; the regression suite never enables the option.
+Adding the missing error routine would be a library change.
