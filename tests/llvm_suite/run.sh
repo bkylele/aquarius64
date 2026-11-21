@@ -57,7 +57,11 @@ compile_one() {
   return 0
 }
 run_one() {
-  local t=$1 set=$2 dir=$work/$1.$2 status=pass
+  local t=$1 set=$2 dir=$work/$1.$2 status=pass limit=$timeout
+  # Developer-approved exception (BAM_LLVM_PROMPT.md): test_lg_003, a BAM
+  # simulator, takes ~24 s normally but ~118 s with ASan/UBSan; under the
+  # sanitizers only, its limit is 300 s. Every other limit is unchanged.
+  [[ -n $sanitize && $t == test_lg_003 ]] && limit=300
   [[ -e $dir/result ]] && { cat "$dir/result"; return 0; }
   local inputs=()
   for i in "$suite"/Input/"$t"*.input; do [[ -e $i ]] && inputs+=("$i"); done
@@ -71,7 +75,7 @@ run_one() {
     # is accepted; a timeout, signal or runtime error (status 2) is not.
     local rc=0
     ( cd "$dir"; ulimit -s 8192
-      timeout "$timeout" "./$t" > "$base.output" 2> "$base.stderr" < "$i" ) || rc=$?
+      timeout "$limit" "./$t" > "$base.output" 2> "$base.stderr" < "$i" ) || rc=$?
     if (( rc > 1 )); then
       echo "FAIL $t $set (exit $rc input $(basename "$i"))"; status=fail; continue
     fi

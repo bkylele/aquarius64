@@ -687,7 +687,8 @@ Done since E:
   `/usr/bin/env`).
 
 Open for the developer:
-1. `test_lg_003` timeout under sanitizers (118 s measured).
+1. `test_lg_003` timeout under sanitizers: **approved** (2026-11-20),
+   300 s for that test in sanitized runs only.
 2. `test_lg_007` in `tests/llvm_suite/expected_differences.md`:
    **approved** (2026-11-20), with the rounding strategies documented.
 3. Review the derived `expected64/test_lg_001.output.91xx` files.

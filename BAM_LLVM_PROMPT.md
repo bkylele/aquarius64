@@ -675,6 +675,10 @@ All other decisions, read-only protections and checkpoint gates still apply.
   overflow error; the option only adds operand type checks and their error
   routines (`docs/configuration.md`). This replaces decision 1's requirement
   that overflow raise an error when the option is on.
+- **test_lg_003 timeout under sanitizers:** the developer approved raising
+  the per-run limit for `test_lg_003` to 300 s in ASan/UBSan runs only. It
+  takes ~24 s normally and ~118 s sanitized, with identical output. All other
+  tests and all normal builds keep the 60 s limit.
 - **Checkpoint C scope:** the developer chose the full reading of C.
   `write/1`, `is/2` and `setof/3` must run natively using the shipped
   library BAM, with their complete dependency closure (about 55,500

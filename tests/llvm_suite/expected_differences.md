@@ -52,3 +52,10 @@ from decision 1 (64-bit words), not from a bug. Derived expected files are in
   then decides the printed digit from those differently rounded values.
 - **Status:** approved by the developer (2026-11-20).
   `expected64/test_lg_007.output` is derived.
+
+## Timeout exception: test_lg_003 under ASan/UBSan (approved)
+
+Not an output difference. `test_lg_003` (a BAM simulator) runs in ~24 s at
+O2 and ~118 s with ASan/UBSan, with identical output and no sanitizer
+reports. With the developer's approval (2026-11-20), `run.sh -sanitize`
+gives it a 300 s limit; every other test, and every normal build, keeps 60 s.
