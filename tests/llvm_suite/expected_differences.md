@@ -21,7 +21,7 @@ from decision 1 (64-bit words), not from a bug. Derived expected files are in
 - **Still compared against the original:** `test_lg_001.output` (stdout).
 - **Status:** listed by the prompt; the derived files need review.
 
-## test_lg_007: `test_lg_007.output` (two lines) — pending developer approval
+## test_lg_007: `test_lg_007.output` (two lines) — approved
 
 - **Difference:** `Raw speed-up is: 1.75506` and
   `Average parallelism for this run: 1.75506` print as `1.75507`. The rest of
@@ -42,6 +42,13 @@ from decision 1 (64-bit words), not from a bug. Derived expected files are in
   (`tests/aquarius_suite/aquarius_arith.pl` `f20/2` rounds halves up and so
   does not model this tie; it was inferred from `test_lg_001`, which has
   none.)
-- **Status:** the prompt asks for developer approval before adding a test
-  here. Added pending that approval, because the developer asked for work to
-  continue without stopping; `expected64/test_lg_007.output` is derived.
+- **Rounding strategies:** both configurations round to nearest, ties to
+  even, but at different points. 1.0 on 32-bit machines rounds twice: the
+  FPU result to IEEE single (24 bits), then `single_to_29` to the 20-bit
+  immediate format, so a value can land exactly on a 20-bit tie and be
+  rounded down. The 64-bit configuration rounds the IEEE double result once
+  to 49 fraction bits (`aq_box`), which keeps this quotient above the
+  printing routine's halfway digit. The library's `'$ rounding_direction'/3`
+  then decides the printed digit from those differently rounded values.
+- **Status:** approved by the developer (2026-11-20).
+  `expected64/test_lg_007.output` is derived.

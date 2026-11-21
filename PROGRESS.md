@@ -688,6 +688,6 @@ Done since E:
 
 Open for the developer:
 1. `test_lg_003` timeout under sanitizers (118 s measured).
-2. Approve `test_lg_007` in `tests/llvm_suite/expected_differences.md`
-   (float tie rounding; evidence in `tests/llvm_suite/evidence/`).
+2. `test_lg_007` in `tests/llvm_suite/expected_differences.md`:
+   **approved** (2026-11-20), with the rounding strategies documented.
 3. Review the derived `expected64/test_lg_001.output.91xx` files.
