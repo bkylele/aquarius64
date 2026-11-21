@@ -692,3 +692,18 @@ Open for the developer:
 2. `test_lg_007` in `tests/llvm_suite/expected_differences.md`:
    **approved** (2026-11-20), with the rounding strategies documented.
 3. Review the derived `expected64/test_lg_001.output.91xx` files.
+
+## Checkpoint F: done (2026-11-20)
+
+`nix flake check` passes completely at `30ba8ce` (all checks, about 1.5 h):
+- the regression suite passes **784 of 784** (196 tests × 4 option sets) at
+  O2, and **784 of 784** with ASan/UBSan (`test_lg_003` with the approved
+  300 s sanitizer limit);
+- the four Appendix F benchmarks give correct answers; times are recorded in
+  the suite check log;
+- constant-stack tests, earlier checkpoints, stage 2 and constant folding
+  all pass.
+
+Expected differences: `test_lg_001` (derived 64-bit files) and `test_lg_007`
+(approved). Remaining review item: the derived `test_lg_001` files. Further
+work, including items found during this task, is in `FURTHER_WORK.md`.
