@@ -30,7 +30,7 @@ call to `aq_runtime_service`, which synchronised all section descriptors and
 ran the overflow check over every dynamic section, whether or not any was
 near full.
 
-## Step 1: inline overflow check at entry (`bench/results/`)
+## Step 1: inline overflow check at entry (`bench/results-step1/`)
 
 Code at `3a7e756`. Run 2026-12-06 17:47, all systems, 3 rounds, counts for
 every system.
@@ -64,3 +64,43 @@ the entry check's limits. Without analyze, about half the time is one call:
 `unify/5` goes to the C general unifier (`aq_unify_terms`, which mallocs a
 work vector per call) for every mode, where the 1.0 back end handles the
 modes with a variable inline. Next: inline `unify/5`.
+
+## Step 2: inline `unify/5` (`bench/results/`)
+
+Code at `21ace0a`. Run 2026-12-06, all systems, 3
+rounds, counts for every system.
+
+Change: `unify/5` follows the MIPS cases of `unification.cpp`. Every mode
+involving a variable is inline (bind, trail against HB, update the variable
+operand's register); nonvar/nonvar succeeds on equal words, fails unless
+both words are compound, and only then calls the C unifier. The C unifier
+uses an on-stack work vector (malloc only when it outgrows it), and the
+runtime no longer republishes the overflow limits after a unification.
+
+| | tak | fib | hanoi | quicksort |
+|---|---|---|---|---|
+| Aquarius, time | 17.3 (0.43×) | 18.9 (0.51×) | 10.8 (1.00×) | 19.3 (0.75×) |
+| Aquarius analyze, time | 11.8 (1.00×) | 12.3 (0.98×) | 10.7 (1.01×) | 15.0 (1.01×) |
+| Aquarius, instructions | 290 M (0.37×) | 319 M (0.46×) | 147 M (1.00×) | 369 M (0.72×) |
+| Aquarius analyze, instructions | 176 M (1.00×) | 183 M (1.00×) | 136 M (1.00×) | 243 M (1.00×) |
+
+Ratios are to step 1. The analyze builds were already free of general
+unification calls in these benchmarks, so they are unchanged. GCC's
+instruction counts are unchanged; its times moved by up to 1.8× between the
+two runs (quicksort 2.6 → 4.6 ms), which shows how noisy millisecond wall
+times are here and why the counts are kept.
+
+Headline (geometric mean, Aquarius with analyze): 3.8× GCC's run time,
+7.7× faster than GNU Prolog native, 53× faster than SWI-Prolog. The gap
+between the two Aquarius builds narrows: analyze now saves 24% of the time
+(51% at step 1), because the build without it lost most of its overhead.
+
+Regression suite (`tests/llvm_suite/run.sh -counts`, all 784 runs of the
+196 tests × 4 option sets; files in `bench/suite-counts/`, compared with
+`tests/llvm_suite/compare_counts.py`):
+
+- total instructions over the 788 counted runs: 208.6 G → 167.2 G (0.80×);
+- runs of at least 5 M instructions (121): geometric mean 0.76×, median
+  0.80×, best 0.39× (`test_sm_139`), worst 1.01× (`test_sm_145`).
+
+Suite: 784 of 784 at O2 and 784 of 784 with ASan/UBSan.
