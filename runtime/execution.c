@@ -45,10 +45,11 @@ void aq_runtime_exit(location regs, int status) {
 static int service(location regs, size_t active, int action);
 
 /* Every return to compiled code republishes the soft overflow limits, since
- * collection, growth and natives may move or resize sections. */
+ * collection, growth and natives may move or resize sections. General
+ * unification (action 4) only binds and trails, so it moves nothing. */
 int aq_runtime_service(location regs, size_t active, int action) {
     int result = service(regs, active, action);
-    if (running && regs == running->statics[AQ_OFFBOARD_SECTION].first)
+    if (action != 4 && running && regs == running->statics[AQ_OFFBOARD_SECTION].first)
         aq_manager_publish_limits(running);
     return result;
 }

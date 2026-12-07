@@ -5,6 +5,7 @@
  */
 #include "include/manager.h"
 #include <stdlib.h>
+#include <string.h>
 typedef struct { word left, right; } pair;
 static word dereference(word v) {
     while ((v & AQ_POINTER_MASK) == AQ_TVAR) {
@@ -15,9 +16,9 @@ static word dereference(word v) {
     return v;
 }
 int aq_unify_terms(aq_manager *m, word left, word right) {
-    size_t capacity = 32, count = 1;
-    pair *work = malloc(capacity * sizeof(*work));
-    if (!work) return 2;
+    /* Most unifications fit the on-stack vector; larger ones move to malloc. */
+    pair local[32], *work = local;
+    size_t capacity = sizeof(local) / sizeof(*local), count = 1;
     work[0] = (pair){left,right};
     location regs = m->statics[AQ_OFFBOARD_SECTION].first;
     int result = 0;
@@ -54,8 +55,10 @@ int aq_unify_terms(aq_manager *m, word left, word right) {
         if (n > SIZE_MAX / sizeof(*work) - count) { result=2; break; }
         if (count + n > capacity) {
             size_t needed = count + n;
-            pair *larger = realloc(work, needed * sizeof(*work));
+            pair *larger = work == local ? malloc(needed * sizeof(*work))
+                                         : realloc(work, needed * sizeof(*work));
             if (!larger) { result=2; break; }
+            if (work == local) memcpy(larger, local, count * sizeof(*work));
             work=larger; capacity=needed;
         }
         /* Lists: head first. Structures in the original MIPS code traverse
@@ -63,6 +66,6 @@ int aq_unify_terms(aq_manager *m, word left, word right) {
         if (ta == AQ_TLST) for (size_t i = n; i-- > 0;) work[count++] = (pair){x[i],y[i]};
         else for (size_t i = 0; i < n; ++i) work[count++] = (pair){x[i],y[i]};
     }
-    free(work);
+    if (work != local) free(work);
     return result;
 }

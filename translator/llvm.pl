@@ -134,29 +134,76 @@ control_instruction(call_c(Name),I,_) :-
     format('  switch i32 ~w, label %~w [ i32 ~d, label %b~d~n    i32 ~d, label %~w ]~n',
            [R,Exit,Continue,Next,Fail,Failed]),
     format('~w:~n',[Failed]),tail_call(aq_fail),format('~w:~n  ret void~n',[Exit]).
+% MIPS unification.cpp unify/5: the modes are dispatched as in the 1.0
+% back end, every case with a variable is inline, and only nonvar/nonvar
+% calls the general unifier (support.cpp general_unify, runtime/unify.c).
 control_instruction(unify(A,B,MA,MB,Label),I,Plan) :-
     memberchk(MA,[any,var,nonvar]),memberchk(MB,[any,var,nonvar]),
-    value(A,X),value(B,Y),load_register(u0,Old),store(r(u0),Y),
-    fresh(Result),word_type(W),
+    value(A,X),value(B,Y),N is I+1,target(Plan,Label,To),
+    format(atom(Done),'b~d',[N]),format(atom(Fail),'b~d',[To]),
+    unify_dispatch(MA,MB,A-X,B-Y,Done-Fail).
+
+unify_dispatch(nonvar,nonvar,S1,S2,K) :- unify_mode(nonvar,nonvar,S1,S2,K).
+unify_dispatch(nonvar,var,S1,S2,K) :- unify_mode(nonvar,var,S1,S2,K).
+unify_dispatch(nonvar,any,S1,S2,K) :- unify_mode(nonvar,any,S1,S2,K).
+unify_dispatch(var,nonvar,S1,S2,K) :- unify_mode(nonvar,var,S2,S1,K).
+unify_dispatch(var,var,S1,S2,K) :- unify_mode(var,var,S1,S2,K).
+unify_dispatch(var,any,S1,S2,K) :- unify_mode(var,any,S1,S2,K).
+unify_dispatch(any,nonvar,S1,S2,K) :- unify_mode(nonvar,any,S2,S1,K).
+unify_dispatch(any,var,S1,S2,K) :- unify_mode(var,any,S2,S1,K).
+unify_dispatch(any,any,S1,S2,K) :- unify_mode(any,any,S1,S2,K).
+
+% Each case ends by branching to Done (success) or Fail.
+unify_mode(nonvar,nonvar,_-X,_-Y,K) :- general_unify(X,Y,K).
+unify_mode(nonvar,var,_-X,S2-Y,Done-_) :-
+    pointer(Y,P),store_pointer(P,X),trail_word(Y,variable),
+    unify_register_result(S2,X),format('  br label %~w~n',[Done]).
+unify_mode(nonvar,any,S1,S2-Y,K) :-
+    unify_if_var(Y,unify_mode(nonvar,var,S1,S2-Y,K),unify_mode(nonvar,nonvar,S1,S2-Y,K)).
+unify_mode(var,var,_-X,_-Y,Done-_) :-
+    compare_words(uge,X,Y,Younger),fresh_label(BindX),fresh_label(BindY),
+    format('  br i1 ~w, label %~w, label %~w~n~w:~n',[Younger,BindX,BindY,BindX]),
+    pointer(X,PX),store_pointer(PX,Y),trail_word(X,variable),
+    format('  br label %~w~n~w:~n',[Done,BindY]),
+    pointer(Y,PY),store_pointer(PY,X),trail_word(Y,variable),
+    format('  br label %~w~n',[Done]).
+unify_mode(var,any,S1,S2-Y,K) :-
+    unify_if_var(Y,unify_mode(var,var,S1,S2-Y,K),unify_mode(nonvar,var,S2-Y,S1,K)).
+unify_mode(any,any,S1,S2-Y,K) :-
+    unify_if_var(Y,unify_mode(var,any,S2-Y,S1,K),unify_mode(nonvar,any,S2-Y,S1,K)).
+
+unify_if_var(V,IfVar,Else) :-
+    tag_test(eq,tvar,V,Var),fresh_label(L1),fresh_label(L2),
+    format('  br i1 ~w, label %~w, label %~w~n~w:~n',[Var,L1,L2,L1]),
+    call(IfVar),format('~w:~n',[L2]),call(Else).
+
+% support.cpp general_unify compares the two words first; equal words
+% unify, and unequal words unify only when both are compound. Otherwise
+% the runtime unifier binds and trails as the MIPS routine does.
+general_unify(X,Y,Done-Fail) :-
+    compare_words(eq,X,Y,Same),fresh_label(Differ),
+    format('  br i1 ~w, label %~w, label %~w~n~w:~n',[Same,Done,Differ,Differ]),
+    compound_test(X,CX),compound_test(Y,CY),fresh(Both),fresh_label(Call),
+    format('  ~w = and i1 ~w, ~w~n',[Both,CX,CY]),
+    format('  br i1 ~w, label %~w, label %~w~n~w:~n',[Both,Call,Fail,Call]),
+    load_register(u0,Old),store(r(u0),Y),fresh(Result),word_type(W),
     format('  ~w = call i32 @aq_runtime_service(ptr %regs, ~w ~w, i32 4)~n',[Result,W,X]),
     store(r(u0),Old),fresh(Ok),fresh_label(Check),fresh_label(Error),
-    format('  ~w = icmp eq i32 ~w, 0~n',[Ok,Result]),N is I+1,
-    fresh_label(Success),
-    format('  br i1 ~w, label %~w, label %~w~n~w:~n',[Ok,Success,Check,Success]),
-    unify_register_result(A,X,Y),unify_register_result(B,Y,X),
-    format('  br label %b~d~n~w:~n',[N,Check]),
-    fresh(Failed),format('  ~w = icmp eq i32 ~w, 1~n',[Failed,Result]),target(Plan,Label,To),
-    format('  br i1 ~w, label %b~d, label %~w~n~w:~n',[Failed,To,Error,Error]),
+    format('  ~w = icmp eq i32 ~w, 0~n',[Ok,Result]),
+    format('  br i1 ~w, label %~w, label %~w~n~w:~n',[Ok,Done,Check,Check]),
+    fresh(Failed),format('  ~w = icmp eq i32 ~w, 1~n',[Failed,Result]),
+    format('  br i1 ~w, label %~w, label %~w~n~w:~n',[Failed,Fail,Error,Error]),
     fresh(Exit),format('  ~w = call i32 @aq_runtime_service(ptr %regs, ~w 2, i32 5)~n  ret void~n',[Exit,W]).
+compound_test(V,T) :-
+    tag_test(eq,tlst,V,L),tag_test(eq,tstr,V,S),fresh(T),
+    format('  ~w = or i1 ~w, ~w~n',[T,L,S]).
 
 % MIPS unification.cpp unify(nonvar,var,...) also overwrites the variable
-% operand's register. Permanent/memory operands are loaded into temporaries
-% by the original backend, so only explicit registers get this update.
-unify_register_result(r(R),X,Y) :- !,
-    tag_test(eq,tvar,X,Var),tag_test(ne,tvar,Y,Nonvar),fresh(Update),
-    format('  ~w = and i1 ~w, ~w~n',[Update,Var,Nonvar]),fresh(Result),word_type(W),
-    format('  ~w = select i1 ~w, ~w ~w, ~w ~w~n',[Result,Update,W,Y,W,X]),store(r(R),Result).
-unify_register_result(_,_,_).
+% operand's register with the value (TG 1/12/93). Permanent/memory operands
+% are loaded into temporaries by the original back end, so only explicit
+% registers get this update.
+unify_register_result(r(R),V) :- !, store(r(R),V).
+unify_register_result(_,_).
 
 tag_test(Condition,Tag,V,Test) :-
     memberchk(Tag-Key,[tvar-'AQ_TVAR',tlst-'AQ_TLST',tstr-'AQ_TSTR',
