@@ -233,6 +233,15 @@
           llvmPackages_23.clang
           llvmPackages_23.llvm
           gnumake
+          # Benchmark comparison (bench/run.sh): other Prolog systems, both
+          # C compilers, the timing tool and the instruction counter.
+          gprolog
+          scryer-prolog
+          trealla
+          # yap: fails to build from source in this nixpkgs revision
+          gcc
+          hyperfine
+          perf
         ];
       };
     };

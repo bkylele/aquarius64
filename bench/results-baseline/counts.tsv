@@ -1,0 +1,26 @@
+system	label	benchmark	instructions	cycles	branch_misses
+gcc	C, GCC 16.2.0 -O2	tak	41808047	13105592	4107
+gcc	C, GCC 16.2.0 -O2	fib	18826045	4506940	7750
+gcc	C, GCC 16.2.0 -O2	hanoi	6240087	15643250	6052
+gcc	C, GCC 16.2.0 -O2	quicksort	32131839	8431387	2875
+gcc	C, GCC 16.2.0 -O2	null	177971	210082	2488
+aquarius64a	Aquarius 1.0 → LLVM -O2, analyze	tak	1056621985	212956127	359116
+aquarius64a	Aquarius 1.0 → LLVM -O2, analyze	fib	1133533456	224297810	421052
+aquarius64a	Aquarius 1.0 → LLVM -O2, analyze	hanoi	877915356	176848033	398053
+aquarius64a	Aquarius 1.0 → LLVM -O2, analyze	quicksort	1584498364	314568815	545751
+aquarius64a	Aquarius 1.0 → LLVM -O2, analyze	null	1305638	2768876	6665
+aquarius64	Aquarius 1.0 → LLVM -O2	tak	1560048262	315827369	496305
+aquarius64	Aquarius 1.0 → LLVM -O2	fib	1558755355	321318202	737238
+aquarius64	Aquarius 1.0 → LLVM -O2	hanoi	888401091	179609591	405306
+aquarius64	Aquarius 1.0 → LLVM -O2	quicksort	1816968099	380997196	803043
+aquarius64	Aquarius 1.0 → LLVM -O2	null	1305638	2810470	5921
+swipl	SWI-Prolog 10.0.2 (-O)	tak	3412618021	2564472846	2233818
+swipl	SWI-Prolog 10.0.2 (-O)	fib	4019608711	3439456115	2512671
+swipl	SWI-Prolog 10.0.2 (-O)	hanoi	2000037442	1507271135	2088503
+swipl	SWI-Prolog 10.0.2 (-O)	quicksort	3098385786	914874269	3009723
+swipl	SWI-Prolog 10.0.2 (-O)	null	153332715	68227744	433635
+gprolog	GNU Prolog 1.5.0 (byte code)	tak	3214915330	1035802624	1491362
+gprolog	GNU Prolog 1.5.0 (byte code)	fib	4148576747	1320292105	2295820
+gprolog	GNU Prolog 1.5.0 (byte code)	hanoi	2330685680	726013371	752806
+gprolog	GNU Prolog 1.5.0 (byte code)	quicksort	4398569990	1365918546	3150035
+gprolog	GNU Prolog 1.5.0 (byte code)	null	19578845	10355394	98272
