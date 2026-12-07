@@ -7,12 +7,17 @@
 # original expected file when present (derived 64-bit outputs, see
 # tests/llvm_suite/expected_differences.md). Nothing under
 # aquarius-1.0/src/tests is modified.
-# Usage: run.sh [-sanitize] [-O0|-O2] [-sets "a0_f0 ..."] [-j N] [-run-j N] [-keep DIR] [TEST ...]
+# Usage: run.sh [-sanitize] [-O0|-O2] [-sets "a0_f0 ..."] [-j N] [-run-j N] [-keep DIR]
+#               [-counts FILE] [TEST ...]
+# -counts FILE: run each program under `perf stat` and write the user-space
+# instruction count of every passing run to FILE (test, set, input,
+# instructions). Compare two such files with compare_counts.py. Needs perf
+# and perf_event_paranoid <= 2, so it is for local use, not the flake checks.
 set -euo pipefail
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 suite=$root/aquarius-1.0/src/tests/sources
 expected64=$root/tests/llvm_suite/expected64
-sets="a0_f0 a0_f1 a1_f0 a1_f1" opt=2 sanitize= jobs=$(nproc) run_jobs=2 keep= timeout=${AQ_TEST_TIMEOUT:-60}
+sets="a0_f0 a0_f1 a1_f0 a1_f1" opt=2 sanitize= jobs=$(nproc) run_jobs=2 keep= counts= timeout=${AQ_TEST_TIMEOUT:-60}
 tests=()
 while (( $# )); do
   case $1 in
@@ -22,6 +27,7 @@ while (( $# )); do
     -j) shift; jobs=$1 ;;
     -run-j) shift; run_jobs=$1 ;;
     -keep) shift; keep=$1 ;;
+    -counts) shift; counts=$(realpath -m "$1") ;;
     *) tests+=("$1") ;;
   esac
   shift
@@ -69,13 +75,15 @@ run_one() {
   for i in "${inputs[@]}"; do
     local base=$t
     [[ $i == /dev/null ]] || base=$(basename "$i" .input)
-    rm -f "$dir/$base".output*
+    rm -f "$dir/$base".output* "$dir/$base.perf"
+    local wrap=()
+    [[ -z $counts ]] || wrap=(perf stat -x $'\t' -e instructions:u -o "$base.perf" --)
     # check_engine.cpp compares output files only. Exit status 1 is Aquarius
     # global failure (also the result of abort without a top level), so it
     # is accepted; a timeout, signal or runtime error (status 2) is not.
     local rc=0
     ( cd "$dir"; ulimit -s 8192
-      timeout "$limit" "./$t" > "$base.output" 2> "$base.stderr" < "$i" ) || rc=$?
+      timeout "$limit" "${wrap[@]}" "./$t" > "$base.output" 2> "$base.stderr" < "$i" ) || rc=$?
     if (( rc > 1 )); then
       echo "FAIL $t $set (exit $rc input $(basename "$i"))"; status=fail; continue
     fi
@@ -91,11 +99,22 @@ run_one() {
   return 0
 }
 export -f compile_one run_one header
-export root suite expected64 work opt sanitize timeout
+export root suite expected64 work opt sanitize timeout counts
 jobs_list() { for t in "${tests[@]}"; do for s in $sets; do echo "$t $s"; done; done; }
 jobs_list | xargs -P "$jobs" -n 2 bash -c 'compile_one "$0" "$1"'
 jobs_list | xargs -P "$run_jobs" -n 2 bash -c 'run_one "$0" "$1"' | sort | tee "$work/results"
 pass=$(grep -c '^PASS' "$work/results" || true)
 total=$(( ${#tests[@]} * $(wc -w <<< "$sets") ))
 echo "suite: $pass of $total passed (O$opt${sanitize:+, sanitizers})"
+if [[ -n $counts ]]; then
+  printf 'test\tset\tinput\tinstructions\n' > "$counts"
+  grep '^PASS' "$work/results" | while read -r _ t set; do
+    for f in "$work/$t.$set"/*.perf; do
+      [[ -e $f ]] || continue
+      n=$(awk -F'\t' '/^[0-9]/ { print $1; exit }' "$f")
+      printf '%s\t%s\t%s\t%s\n' "$t" "$set" "$(basename "$f" .perf)" "$n"
+    done
+  done >> "$counts"
+  echo "counts: $counts"
+fi
 (( pass == total ))
