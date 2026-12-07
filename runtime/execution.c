@@ -24,6 +24,7 @@ int aq_execute(aq_manager *m, word entry) {
     exit_status = 2; /* falling out without the exit path is an error */
     location regs = m->statics[AQ_OFFBOARD_SECTION].first;
     regs[AQ_PROLOG_CONTEXT] = 1;
+    aq_manager_publish_limits(m);
     aq_enter(regs, (void *)entry);
     regs[AQ_PROLOG_CONTEXT] = 0;
     running = NULL;
@@ -41,7 +42,18 @@ void aq_runtime_exit(location regs, int status) {
  * register immediately; this helper receives only the authoritative offboard
  * state. Native ABI saving handles C machine registers, not hidden BAM roots.
  */
+static int service(location regs, size_t active, int action);
+
+/* Every return to compiled code republishes the soft overflow limits, since
+ * collection, growth and natives may move or resize sections. */
 int aq_runtime_service(location regs, size_t active, int action) {
+    int result = service(regs, active, action);
+    if (running && regs == running->statics[AQ_OFFBOARD_SECTION].first)
+        aq_manager_publish_limits(running);
+    return result;
+}
+
+static int service(location regs, size_t active, int action) {
     if (!running || regs != running->statics[AQ_OFFBOARD_SECTION].first) return 2;
     regs[AQ_PROLOG_CONTEXT] = 0;
     if (action == 5) {

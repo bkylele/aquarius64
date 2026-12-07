@@ -43,6 +43,7 @@ emit_module(Plan) :-
     flag(aq_ssa, _, 0), word_type(W), word_bytes(Align),
     format('; Aquarius BAM continuation-passing LLVM~n'),
     format('declare i32 @aq_runtime_service(ptr, ~w, i32)~n',[W]),
+    format('declare i1 @llvm.expect.i1(i1, i1)~n'),
     deref_helper(W, Align),
     float_box_helper,
     fail_helper,
@@ -295,12 +296,28 @@ instruction(allocate(N)) :-
     parameter('AQ_ENV_E',EO), NegE is -EO, memory_at(End,NegE,EP), store_pointer(EP,E),
     load_register(cp,CP), parameter('AQ_ENV_CP',CO), NegCP is -CO,
     memory_at(End,NegCP,CPP), store_pointer(CPP,CP), store(r(e),End).
-% MIPS procedural.cpp entry/2 calls handle_overflows with ActiveRegs.
-% Poll synchronously at the same safe points; no hidden registers need spilling.
+% MIPS procedural.cpp entry/2 calls handle_overflows with ActiveRegs when
+% the overflow flag is set. Here the flag is set by no timer, so the entry
+% compares each dynamic section's end with its soft limit (AQ_LIMIT_*,
+% published by the runtime) and calls the overflow handler only when one is
+% reached or the flag is set. No hidden registers need spilling.
 instruction(entry(_,Active)) :-
     must_be(nonneg,Active),parameter('AQ_OFFBOARD_SIZE',Size),parameter('AQ_R0',R0),
     (Active =< Size-R0 -> true ; throw(error(invalid_active_registers(Active),_))),
-    word_type(W),fresh(Result),fresh(Ok),fresh_label(Resume),fresh_label(Error),
+    word_type(W),
+    findall(T,( member(End-Limit,[h-'AQ_LIMIT_HEAP',tr-'AQ_LIMIT_TRAIL',
+                  e-'AQ_LIMIT_STACK',b-'AQ_LIMIT_STACK',firm_heap_next-'AQ_LIMIT_FIRM',
+                  system_heap_next-'AQ_LIMIT_SYSTEM',atom_count-'AQ_LIMIT_ATOMS',
+                  sda_queue_next-'AQ_LIMIT_SDA']),
+                load_register(End,V), load_offboard(Limit,L), fresh(T),
+                format('  ~w = icmp uge ~w ~w, ~w~n',[T,W,V,L]) ),Tests),
+    load_offboard('AQ_OVERFLOW',Flag), fresh(Pending),
+    format('  ~w = icmp ne ~w ~w, 0~n',[Pending,W,Flag]),
+    foldl(or_i1,Tests,Pending,Any),
+    fresh(Expect),format('  ~w = call i1 @llvm.expect.i1(i1 ~w, i1 false)~n',[Expect,Any]),
+    fresh_label(Check),fresh_label(Resume),fresh_label(Error),
+    format('  br i1 ~w, label %~w, label %~w~n~w:~n',[Expect,Check,Resume,Check]),
+    fresh(Result),fresh(Ok),
     format('  ~w = call i32 @aq_runtime_service(ptr %regs, ~w ~d, i32 3)~n',[Result,W,Active]),
     format('  ~w = icmp eq i32 ~w, 0~n',[Ok,Result]),
     format('  br i1 ~w, label %~w, label %~w~n~w:~n',[Ok,Resume,Error,Error]),
@@ -458,6 +475,11 @@ register_address(Reg, P) :-
     register_index(Reg,I), fresh(P), word_type(W),
     format('  ~w = getelementptr ~w, ptr %regs, ~w ~d~n',[P,W,W,I]).
 load_register(Reg,V) :- register_address(Reg,P), load_pointer(P,V).
+or_i1(X,A0,A) :- fresh(A), format('  ~w = or i1 ~w, ~w~n',[A,A0,X]).
+% An offboard runtime slot with no BAM register name.
+load_offboard(Key,V) :-
+    parameter(Key,I), fresh(P), word_type(W),
+    format('  ~w = getelementptr ~w, ptr %regs, ~w ~d~n',[P,W,W,I]), load_pointer(P,V).
 load_pointer(P,V) :-
     fresh(V), word_type(W), word_bytes(A),
     format('  ~w = load ~w, ptr ~w, align ~d~n',[V,W,P,A]).

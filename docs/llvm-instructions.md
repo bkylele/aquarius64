@@ -29,7 +29,7 @@ Tests explicitly adapt their Appendix C fixtures to this dialect.
 | `choice/3`, `cut/1` | `conditional.cpp` MIPS; `memory.h` | Original SDA-enabled choicepoint layout; saved argument restoration |
 | `fail` | Manager `support.cpp` MIPS `procedure(fail)` | Restore saved state, untrail BDA entries, restore TR, tail-transfer to retry |
 | `trail/1`, `trail_bda/1` | `unification.cpp` MIPS `trail_register`, `trail_bda` | Compare with HB; save address/old-value pair |
-| `entry/2` | `procedural.cpp` MIPS `entry`; manager `overflows.c` | Call single runtime gateway with active register count at the original safe point |
+| `entry/2` | `procedural.cpp` MIPS `entry`; manager `overflows.c` | Inline compare of every dynamic section end with its published soft limit (`AQ_LIMIT_*`) and of the overflow flag; only then call the runtime gateway with the active register count, at the original safe point |
 | `test/4`, `switch/5` | `conditional.cpp` MIPS clauses | Width-correct tag masking and conditional branches |
 | `hash/3` (structure, denumerable) | `conditional.cpp` MIPS `hash` | Exact key comparisons, local branches, fallthrough on miss; linear lowering for now |
 | `unify/5` (`any`, `var`, `nonvar`) | `unification.cpp` MIPS clauses; manager `support.cpp` general/argument unification | Runtime gateway to explicit pair work vector, dereference, younger-variable binding and BDA-layout trailing; failure goes to supplied label; variable/nonvariable binding updates the explicit variable operand register |

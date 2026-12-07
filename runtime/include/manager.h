@@ -75,4 +75,16 @@ bool aq_manager_sync(aq_manager *);
  * follows the original manager contract. Not reentrant or signal-safe. */
 bool aq_manager_collect(aq_manager *, size_t section, size_t active_arguments);
 bool aq_manager_check_overflows(aq_manager *, size_t active_arguments);
+/* Write the soft overflow limits (AQ_LIMIT_*) into the offboard registers.
+ * Call before control returns to compiled code after anything that may move,
+ * resize or re-margin a dynamic section. */
+void aq_manager_publish_limits(aq_manager *);
+_Static_assert(AQ_LIMIT_SYSTEM - AQ_LIMIT_FIRM == AQ_SYSTEM &&
+               AQ_LIMIT_ATOMS - AQ_LIMIT_FIRM == AQ_ATOMS &&
+               AQ_LIMIT_HEAP - AQ_LIMIT_FIRM == AQ_HEAP &&
+               AQ_LIMIT_TRAIL - AQ_LIMIT_FIRM == AQ_TRAIL &&
+               AQ_LIMIT_STACK - AQ_LIMIT_FIRM == AQ_STACK &&
+               AQ_LIMIT_SDA - AQ_LIMIT_FIRM == AQ_SDA &&
+               AQ_LIMIT_FIRM + AQ_DYNAMIC_COUNT <= AQ_R0,
+               "limit slots follow the dynamic section order");
 #endif

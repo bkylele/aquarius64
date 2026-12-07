@@ -48,6 +48,19 @@
 #define AQ_PROLOG_CONTEXT 39
 #define AQ_SDA_QUEUE 41
 #define AQ_OVERFLOW 43
+/* Soft overflow limits, one per dynamic section in manager.h order, in the
+ * offboard expansion space (1.0 memory.h leaves 44..63 free). Each is the
+ * end value at which aq_manager_check_overflows has work to do: a pointer,
+ * except for the atom section, whose end is AQ_ATOM_COUNT. Compiled entry
+ * code compares against them and calls the runtime only when one is reached;
+ * aq_manager_publish_limits rewrites them whenever sections change. */
+#define AQ_LIMIT_FIRM 48
+#define AQ_LIMIT_SYSTEM 49
+#define AQ_LIMIT_ATOMS 50
+#define AQ_LIMIT_HEAP 51
+#define AQ_LIMIT_TRAIL 52
+#define AQ_LIMIT_STACK 53
+#define AQ_LIMIT_SDA 54
 #define AQ_HB 32
 #define AQ_H 33
 #define AQ_TR 34

@@ -38,3 +38,16 @@ bool aq_manager_check_overflows(aq_manager *m, size_t active) {
     m->statics[AQ_OFFBOARD_SECTION].first[AQ_OVERFLOW] = 0;
     return true;
 }
+
+/* The trigger above is used + 1 > size - margin, i.e. next >= first +
+ * size - margin; a hard overflow (used >= size, or margin >= size) is past
+ * that limit too, so compiled code reaches this function in every case the
+ * unconditional per-entry call did. */
+void aq_manager_publish_limits(aq_manager *m) {
+    location r = m->statics[AQ_OFFBOARD_SECTION].first;
+    for (size_t i = 0; i < AQ_DYNAMIC_COUNT; ++i) {
+        aq_dynamic_section *d = &m->dynamics[i];
+        size_t soft = d->margin < d->size ? d->size - d->margin : 0;
+        r[AQ_LIMIT_FIRM + i] = i == AQ_ATOMS ? (word)soft : (word)(d->first + soft);
+    }
+}

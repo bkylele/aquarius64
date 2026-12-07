@@ -28,8 +28,15 @@ roots can be supplied explicitly; complete library-held-root enumeration is
 still required when the library/foreign interface is linked.
 
 Collection requires the original spare forwarding cell at the heap's next
-pointer. Hard-full regions are rejected. At `entry/2` safe points the current
-embedding profile checks synchronously, collects overflowing specialized
+pointer. Hard-full regions are rejected. At `entry/2` safe points compiled
+code compares each dynamic section's end (H, TR, E and B, the firm and system
+heap pointers, the atom count, the SDA queue pointer) with its soft limit in
+offboard slots `AQ_LIMIT_*` (48..54, in 1.0's free expansion space), and
+tests the overflow flag. Only when one is reached does it call the runtime
+(action 3). The runtime rewrites the limits (`aq_manager_publish_limits`)
+before entering compiled code and on every return from `aq_runtime_service`,
+so collection, growth and natives keep them current. The runtime then
+checks synchronously, collects overflowing specialized
 sections first, then grows remaining overflowing sections in one transaction.
 The supplied capacities use half-capacity initial margins, quarter-capacity
 reclamation thresholds, and the original quarter-size expansion factor.
@@ -87,7 +94,8 @@ not installed by this embedding boundary. Those belong in a named runtime
 signal module when the library's abort/top-level path is linked. There is no
 claim here of the original interactive shell, argv parser, timer scheduling,
 tracing UI, complete foreign interface or full regression-suite runtime.
-`entry/2` synchronously checks overflow instead of relying on a virtual timer.
+`entry/2` checks overflow inline against published limits instead of relying
+on a virtual timer to set the overflow flag.
 `runtime/main.c` is the program entry for linked programs (from `startUp.c`):
 original MIPS/ULTRIX default section sizes enlarged for the initial images,
 no `-aP...` option parsing, exit status 0/1 for global success/failure and 2
