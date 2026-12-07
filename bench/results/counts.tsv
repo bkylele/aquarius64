@@ -1,0 +1,46 @@
+system	label	benchmark	instructions	cycles	branch_misses
+gcc	C, GCC 16.2.0 -O2	tak	41807551	12993185	3460
+gcc	C, GCC 16.2.0 -O2	fib	18825553	4460674	7114
+gcc	C, GCC 16.2.0 -O2	hanoi	6239583	15630214	5274
+gcc	C, GCC 16.2.0 -O2	quicksort	32131334	8437335	2752
+gcc	C, GCC 16.2.0 -O2	null	177481	216719	2250
+clang	C, Clang 23.1.3 -O2	tak	57244884	14357397	3952
+clang	C, Clang 23.1.3 -O2	fib	29921938	7941277	18091
+clang	C, Clang 23.1.3 -O2	hanoi	29539090	14611902	25445
+clang	C, Clang 23.1.3 -O2	quicksort	30285496	7216192	3018
+clang	C, Clang 23.1.3 -O2	null	178962	205875	2448
+aquarius64a	Aquarius 1.0 → LLVM -O2, analyze	tak	175674433	45865768	78444
+aquarius64a	Aquarius 1.0 → LLVM -O2, analyze	fib	182889854	49422904	115707
+aquarius64a	Aquarius 1.0 → LLVM -O2, analyze	hanoi	136404242	40024834	31567
+aquarius64a	Aquarius 1.0 → LLVM -O2, analyze	quicksort	242745242	65253715	6659
+aquarius64a	Aquarius 1.0 → LLVM -O2, analyze	null	1137479	2815878	6137
+aquarius64	Aquarius 1.0 → LLVM -O2	tak	793181943	178673082	325197
+aquarius64	Aquarius 1.0 → LLVM -O2	fib	690249453	162095352	351141
+aquarius64	Aquarius 1.0 → LLVM -O2	hanoi	146889994	41184523	56679
+aquarius64	Aquarius 1.0 → LLVM -O2	quicksort	513414896	113952770	168424
+aquarius64	Aquarius 1.0 → LLVM -O2	null	1137479	2739263	5436
+gplc	GNU Prolog 1.5.0 (gplc, native)	tak	547763395	240602416	522040
+gplc	GNU Prolog 1.5.0 (gplc, native)	fib	718238230	313367742	953099
+gplc	GNU Prolog 1.5.0 (gplc, native)	hanoi	400308999	155293409	381669
+gplc	GNU Prolog 1.5.0 (gplc, native)	quicksort	1248496334	448124511	1479725
+gplc	GNU Prolog 1.5.0 (gplc, native)	null	6020184	3115420	28007
+swipl	SWI-Prolog 10.0.2 (-O)	tak	3412616348	2872959376	2221265
+swipl	SWI-Prolog 10.0.2 (-O)	fib	4019596261	3850151122	2595992
+swipl	SWI-Prolog 10.0.2 (-O)	hanoi	2000031449	1677650275	1990153
+swipl	SWI-Prolog 10.0.2 (-O)	quicksort	3098373414	913234603	2993898
+swipl	SWI-Prolog 10.0.2 (-O)	null	153325830	67088979	431370
+gprolog	GNU Prolog 1.5.0 (byte code)	tak	3214912210	1038245354	1560332
+gprolog	GNU Prolog 1.5.0 (byte code)	fib	4148573690	1322476627	2232680
+gprolog	GNU Prolog 1.5.0 (byte code)	hanoi	2330682568	747686624	716974
+gprolog	GNU Prolog 1.5.0 (byte code)	quicksort	4398566782	1368893328	3165890
+gprolog	GNU Prolog 1.5.0 (byte code)	null	19575884	10149528	97477
+trealla	Trealla 3.13.13	tak	9283864078	3544998283	1860944
+trealla	Trealla 3.13.13	fib	10116736825	3598532467	2558388
+trealla	Trealla 3.13.13	hanoi	7110290093	2524401590	2021733
+trealla	Trealla 3.13.13	quicksort	16505381641	5195267760	4946515
+trealla	Trealla 3.13.13	null	183632479	80074188	457630
+scryer	Scryer 0.10.0	tak	6371718561	1945021342	3563579
+scryer	Scryer 0.10.0	fib	7571642808	2305826506	4144014
+scryer	Scryer 0.10.0	hanoi	4171094288	1304901459	2917511
+scryer	Scryer 0.10.0	quicksort	10839323000	3181875064	7382035
+scryer	Scryer 0.10.0	null	637220753	300703184	2107813
